@@ -11,7 +11,10 @@ use diwe::config::{
     MarkdownOptions, NoteTemplate, DEFAULT_KEY_DATE_FORMAT,
 };
 use diwe::find::{DocumentFinder, FindOptions, FindOutput};
-use diwe::fs::{key_escapes_workspace, new_for_path, new_from_hashmap, workspace_document_path};
+use diwe::fs::{
+    key_escapes_workspace, new_for_path, new_from_hashmap, path_crosses_symlink,
+    workspace_document_path,
+};
 use diwe::require_documents;
 use diwe::retrieve::{DocumentReader, RetrieveOptions, RetrieveOutput};
 use diwe::schema::{
@@ -984,6 +987,12 @@ impl IweServer {
                 if key.has_hidden_or_empty_segment() {
                     return Err(McpError::invalid_params(
                         format!("Key '{k}' has a segment that is empty or starts with '.'"),
+                        None,
+                    ));
+                }
+                if self.key_crosses_symlink(&key) {
+                    return Err(McpError::invalid_params(
+                        format!("Key '{k}' passes through a symbolic link"),
                         None,
                     ));
                 }
@@ -2022,6 +2031,13 @@ impl IweServer {
         let base_path = self.base_path.as_ref()?;
         let extension = self.config.format.extension();
         workspace_document_path(base_path, key.as_str(), extension).ok()
+    }
+
+    fn key_crosses_symlink(&self, key: &Key) -> bool {
+        self.base_path.as_ref().is_some_and(|base_path| {
+            let file_name = format!("{}.{}", key, self.config.format.extension());
+            path_crosses_symlink(base_path, &base_path.join(file_name))
+        })
     }
 
     fn document_file_exists(&self, key: &Key) -> bool {

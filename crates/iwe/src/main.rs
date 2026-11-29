@@ -7,7 +7,7 @@ static GLOBAL: MiMalloc = MiMalloc;
 
 use std::env;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command as ProcessCommand;
 
 use clap::{Args, CommandFactory, Parser, Subcommand};
@@ -20,7 +20,7 @@ use itertools::Itertools;
 use diwe::config::{
     load_config, ActionDefinition, Configuration, InlineType, LinkType, IWE_MARKER,
 };
-use diwe::fs::{key_escapes_workspace, write_file_if_changed};
+use diwe::fs::{key_escapes_workspace, workspace_document_path, write_file_if_changed};
 use diwe::schema::{
     explain_documents, explain_documents_against_file, pending_from_changes, render_reports_text,
     validate_pending_documents,
@@ -2758,7 +2758,7 @@ fn normalize_command(args: Normalize) {
             );
             std::process::exit(1);
         }
-        let path = workspace_path.join(format!("{}.{}", key, configuration.format.extension()));
+        let path = document_file_path(&workspace_path, &key, configuration.format.extension());
 
         let raw = match std::fs::read_to_string(&path) {
             Ok(raw) => raw,
@@ -2853,6 +2853,13 @@ fn get_workspace_path(configuration: &Configuration) -> PathBuf {
     }
 
     workspace_path
+}
+
+fn document_file_path(workspace_path: &Path, key: &Key, extension: &str) -> PathBuf {
+    workspace_document_path(workspace_path, key.as_str(), extension).unwrap_or_else(|error| {
+        eprintln!("Error: {}", error);
+        std::process::exit(1);
+    })
 }
 
 fn parse_sort_arg(s: &str) -> Result<QuerySort, String> {
@@ -3852,7 +3859,7 @@ fn update_body(args: Update) {
 
     let content_len = content.len();
     let workspace_path = get_workspace_path(&config);
-    let file_path = workspace_path.join(format!("{}.{}", key, config.format.extension()));
+    let file_path = document_file_path(&workspace_path, &key, config.format.extension());
 
     let existing = std::fs::read_to_string(&file_path).unwrap_or_default();
     let output = if split_raw_frontmatter(&content).0.is_some() {
@@ -4010,7 +4017,7 @@ fn update_mutation(args: Update) {
         let docs = keys
             .into_iter()
             .filter_map(|key| {
-                let file_path = workspace_path.join(format!("{}.{}", key, ext));
+                let file_path = document_file_path(&workspace_path, &key, ext);
                 let raw_content = std::fs::read_to_string(&file_path).ok()?;
                 let (_, body) = split_raw_frontmatter(&raw_content);
                 let original = graph.frontmatter(&key).cloned().unwrap_or_default();
@@ -4111,7 +4118,7 @@ fn write_changed_documents(
 ) -> usize {
     let mut changed = 0;
     for (key, content) in docs {
-        let file_path = workspace_path.join(format!("{}.{}", key, ext));
+        let file_path = document_file_path(workspace_path, key, ext);
         let existing = std::fs::read_to_string(&file_path).unwrap_or_default();
         if *content == existing {
             continue;
@@ -4269,7 +4276,7 @@ fn attach_command(args: Attach) {
         }
 
         let target_path =
-            workspace_path.join(format!("{}.{}", target_key, config.format.extension()));
+            document_file_path(&workspace_path, &target_key, config.format.extension());
         if let Some(parent) = target_path.parent() {
             std::fs::create_dir_all(parent).ok();
         }
