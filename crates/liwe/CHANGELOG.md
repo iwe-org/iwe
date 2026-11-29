@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.36.1](https://github.com/iwe-org/iwe/compare/liwe-v0.36.0...liwe-v0.36.1) - 2026-11-29
+
+### Changed
+- `walk_md_paths` skips symlinked files (previously the file a symlink points to was loaded)
+
 ## [0.36.0](https://github.com/iwe-org/iwe/compare/liwe-v0.35.1...liwe-v0.36.0) - 2026-11-27
 
 ### Added

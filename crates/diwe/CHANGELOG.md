@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.36.1](https://github.com/iwe-org/iwe/compare/diwe-v0.36.0...diwe-v0.36.1) - 2026-11-29
+
+### Added
+- `path_crosses_symlink` to check whether a path inside the workspace goes through a symlink
+
+### Changed
+- `workspace_document_path` refuses paths that go through a symlink below the workspace root (previously it returned them)
+
 ## [0.36.0](https://github.com/iwe-org/iwe/compare/diwe-v0.35.1...diwe-v0.36.0) - 2026-11-27
 
 Workspace version bump — no user-visible changes in this crate.

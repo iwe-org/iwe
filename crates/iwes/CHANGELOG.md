@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.36.1](https://github.com/iwe-org/iwe/compare/iwes-v0.36.0...iwes-v0.36.1) - 2026-11-29
+
+### Changed
+- Symlinked notes are no longer loaded or reloaded from disk (previously a symlink could expose files outside the workspace)
+
 ## [0.36.0](https://github.com/iwe-org/iwe/compare/iwes-v0.35.1...iwes-v0.36.0) - 2026-11-27
 
 ### Fixed

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.36.1](https://github.com/iwe-org/iwe/compare/iwec-v0.36.0...iwec-v0.36.1) - 2026-11-29
+
+### Changed
+- Symlinked notes are no longer loaded and tools refuse to write through a symlinked file or folder (previously a symlink could read or overwrite files outside the workspace)
+- `iwe_create` fails when the key's file is a symlink or sits in a symlinked folder, including with `if_exists: "skip"` (previously it skipped the note or wrote through the link)
+
 ## [0.36.0](https://github.com/iwe-org/iwe/compare/iwec-v0.35.1...iwec-v0.36.0) - 2026-11-27
 
 ### Fixed
