@@ -831,3 +831,40 @@ fn test_new_with_invalid_date_format_fails_without_crashing() {
         )
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn test_new_refuses_a_key_taken_by_a_symlink_in_every_mode() {
+    let temp_dir = setup_iwe_project();
+    let temp_path = working_directory(temp_dir.path());
+    let outside = TempDir::new().unwrap();
+    std::fs::write(outside.path().join("target.md"), "# Target\n").unwrap();
+    std::os::unix::fs::symlink(
+        outside.path().join("target.md"),
+        temp_path.join("linked.md"),
+    )
+    .unwrap();
+
+    let stderrs: Vec<String> = ["suffix", "override", "skip", "fail"]
+        .iter()
+        .map(|mode| {
+            let output = Command::new(crate::common::get_iwe_binary_path())
+                .args(["new", "Title", "--key", "linked", "--if-exists", mode])
+                .current_dir(&temp_path)
+                .output()
+                .expect("Failed to execute iwe new");
+            assert!(!output.status.success());
+            String::from_utf8_lossy(&output.stderr).to_string()
+        })
+        .collect();
+
+    assert_eq!(
+        stderrs,
+        vec!["Error: Key 'linked' passes through a symbolic link\n".to_string(); 4]
+    );
+    assert_eq!(
+        read_to_string(outside.path().join("target.md")).unwrap(),
+        "# Target\n"
+    );
+    assert!(!temp_path.join("linked-1.md").exists());
+}

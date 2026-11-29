@@ -132,7 +132,12 @@ impl<'a> DocumentCreator<'a> {
             ));
         }
 
-        let file_exists = self.workspace_path.join(&path_str).exists();
+        let base_path = self.workspace_path.join(&path_str);
+        if path_crosses_symlink(&self.workspace_path, &base_path) {
+            return Err(format!("Key '{}' passes through a symbolic link", base_key));
+        }
+
+        let file_exists = base_path.exists();
         let final_key = match if_exists {
             IfExists::Skip if file_exists => return Ok(None),
             IfExists::Fail if file_exists => {

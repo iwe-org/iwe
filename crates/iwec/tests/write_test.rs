@@ -675,3 +675,108 @@ async fn a_failed_create_leaves_the_graph_unchanged() {
         "Document 'dir/note' not found"
     );
 }
+
+#[cfg(unix)]
+fn workspace_with_symlinks() -> (tempfile::TempDir, std::path::PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let workspace = root.join("workspace");
+    std::fs::create_dir_all(&workspace).unwrap();
+    std::fs::create_dir_all(root.join("folder")).unwrap();
+    std::fs::write(root.join("target.md"), "# Target\n").unwrap();
+    std::os::unix::fs::symlink(root.join("target.md"), workspace.join("linked.md")).unwrap();
+    std::os::unix::fs::symlink(root.join("folder"), workspace.join("linked")).unwrap();
+    (dir, workspace)
+}
+
+#[cfg(unix)]
+fn error_code_and_message(error: rmcp::ServiceError) -> (i32, String) {
+    match error {
+        rmcp::ServiceError::McpError(data) => (data.code.0, data.message.to_string()),
+        other => panic!("expected McpError, got: {other:?}"),
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn create_refuses_a_key_taken_by_a_symlink_in_every_mode() {
+    let (dir, workspace) = workspace_with_symlinks();
+    let f = Fixture::with_path(workspace.to_str().unwrap(), Configuration::default()).await;
+
+    let mut errors = Vec::new();
+    for arguments in [
+        json!({"key": "linked", "content": "# New\n"}),
+        json!({"key": "linked", "content": "# New\n", "if_exists": "fail"}),
+        json!({"key": "linked", "content": "# New\n", "if_exists": "skip"}),
+        json!({"key": "linked/new", "content": "# New\n"}),
+    ] {
+        let error = f.try_call_tool("iwe_create", arguments).await.unwrap_err();
+        errors.push(error_code_and_message(error));
+    }
+
+    assert_eq!(
+        errors,
+        vec![
+            (
+                -32602,
+                "Key 'linked' passes through a symbolic link".to_string()
+            ),
+            (
+                -32602,
+                "Key 'linked' passes through a symbolic link".to_string()
+            ),
+            (
+                -32602,
+                "Key 'linked' passes through a symbolic link".to_string()
+            ),
+            (
+                -32602,
+                "Key 'linked/new' passes through a symbolic link".to_string()
+            ),
+        ]
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("target.md")).unwrap(),
+        "# Target\n"
+    );
+    assert_eq!(
+        std::fs::read_dir(dir.path().join("folder"))
+            .unwrap()
+            .count(),
+        0
+    );
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_symlinked_document_cannot_be_retrieved_or_updated() {
+    let (dir, workspace) = workspace_with_symlinks();
+    let f = Fixture::with_path(workspace.to_str().unwrap(), Configuration::default()).await;
+
+    let retrieve = f
+        .try_call_tool("iwe_retrieve", json!({"keys": ["linked"]}))
+        .await
+        .unwrap_err();
+    let update = f
+        .try_call_tool(
+            "iwe_update",
+            json!({"key": "linked", "content": "# Replaced\n"}),
+        )
+        .await
+        .unwrap_err();
+
+    assert_eq!(
+        vec![
+            Fixture::error_message(retrieve),
+            Fixture::error_message(update)
+        ],
+        vec![
+            "Document 'linked' not found".to_string(),
+            "Document 'linked' not found".to_string()
+        ]
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("target.md")).unwrap(),
+        "# Target\n"
+    );
+}
