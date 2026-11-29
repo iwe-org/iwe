@@ -9,7 +9,7 @@ use rand::distr::Alphanumeric;
 use rand::Rng;
 
 use diwe::config::{Configuration, NoteTemplate, DEFAULT_KEY_DATE_FORMAT};
-use diwe::fs::key_escapes_workspace;
+use diwe::fs::{key_escapes_workspace, path_crosses_symlink};
 use liwe::graph::Graph;
 use liwe::locale::get_locale;
 use liwe::model::{
@@ -145,6 +145,12 @@ impl<'a> DocumentCreator<'a> {
         let file_path = self
             .workspace_path
             .join(final_key.to_path(self.config.format));
+        if path_crosses_symlink(&self.workspace_path, &file_path) {
+            return Err(format!(
+                "Key '{}' passes through a symbolic link",
+                final_key
+            ));
+        }
         Ok(Some(PreparedDocument {
             key: final_key,
             base_key,

@@ -39,7 +39,27 @@ pub fn workspace_document_path(
             format!("key '{key}' has a segment that is empty or starts with '.'"),
         ));
     }
-    Ok(base_path.join(format!("{key}.{extension}")))
+    let path = base_path.join(format!("{key}.{extension}"));
+    if path_crosses_symlink(base_path, &path) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            format!("key '{key}' passes through a symbolic link"),
+        ));
+    }
+    Ok(path)
+}
+
+pub fn path_crosses_symlink(base_path: &Path, path: &Path) -> bool {
+    let Ok(relative) = path.strip_prefix(base_path) else {
+        return false;
+    };
+    let mut current = base_path.to_path_buf();
+    relative.components().any(|component| {
+        current.push(component);
+        current
+            .symlink_metadata()
+            .is_ok_and(|metadata| metadata.file_type().is_symlink())
+    })
 }
 
 pub fn write_file(
@@ -107,6 +127,10 @@ impl PathFilter {
             std::path::Component::Normal(name) => name.to_string_lossy().starts_with('.'),
             _ => true,
         }) {
+            return false;
+        }
+
+        if path_crosses_symlink(&self.base_path, path) {
             return false;
         }
 
@@ -809,6 +833,141 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(base.path().join("victim.md")).unwrap(),
             "# Victim\n"
+        );
+    }
+
+    #[cfg(unix)]
+    fn workspace_with_links_outside() -> (tempfile::TempDir, PathBuf) {
+        let (base, workspace) = workspace_beside_a_victim();
+        std::fs::create_dir_all(base.path().join("folder")).unwrap();
+        std::os::unix::fs::symlink(base.path().join("victim.md"), workspace.join("linked.md"))
+            .unwrap();
+        std::os::unix::fs::symlink(base.path().join("folder"), workspace.join("linked")).unwrap();
+        (base, workspace)
+    }
+
+    #[cfg(unix)]
+    fn entries_in(path: &Path) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(path)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_file_refuses_a_symlinked_document() {
+        let (base, workspace) = workspace_with_links_outside();
+
+        let error = write_file(
+            &"linked".to_string(),
+            &"# Replaced\n".to_string(),
+            &workspace,
+            Format::Markdown,
+        )
+        .unwrap_err();
+
+        assert_eq!(
+            error.to_string(),
+            "key 'linked' passes through a symbolic link"
+        );
+        assert_eq!(
+            std::fs::read_to_string(base.path().join("victim.md")).unwrap(),
+            "# Victim\n"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn apply_changes_refuses_an_update_through_a_symlinked_document() {
+        let (base, workspace) = workspace_with_links_outside();
+        let changes = Changes::new().update(Key::name("linked"), "# Replaced\n".to_string());
+
+        let error = apply_changes(&changes, &workspace, Format::Markdown).unwrap_err();
+
+        assert_eq!(
+            error.to_string(),
+            "key 'linked' passes through a symbolic link"
+        );
+        assert_eq!(
+            std::fs::read_to_string(base.path().join("victim.md")).unwrap(),
+            "# Victim\n"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn apply_changes_refuses_a_create_through_a_symlinked_directory() {
+        let (base, workspace) = workspace_with_links_outside();
+        let changes = Changes::new().create(Key::name("linked/new"), "# New\n".to_string());
+
+        let error = apply_changes(&changes, &workspace, Format::Markdown).unwrap_err();
+
+        assert_eq!(
+            error.to_string(),
+            "key 'linked/new' passes through a symbolic link"
+        );
+        assert_eq!(
+            entries_in(&base.path().join("folder")),
+            Vec::<String>::new()
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn apply_changes_refuses_a_remove_through_a_symlinked_document() {
+        let (base, workspace) = workspace_with_links_outside();
+        let changes = Changes::new().remove(Key::name("linked"));
+
+        let error = apply_changes(&changes, &workspace, Format::Markdown).unwrap_err();
+
+        assert_eq!(
+            error.to_string(),
+            "key 'linked' passes through a symbolic link"
+        );
+        assert_eq!(entries_in(&workspace), vec!["linked", "linked.md"]);
+        assert_eq!(
+            std::fs::read_to_string(base.path().join("victim.md")).unwrap(),
+            "# Victim\n"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn path_filter_rejects_symlinked_documents_and_directories() {
+        let (base, workspace) = workspace_with_links_outside();
+        std::fs::write(base.path().join("folder/inner.md"), "# Inner\n").unwrap();
+        std::fs::write(workspace.join("note.md"), "# Note\n").unwrap();
+        let filter = PathFilter::new(&workspace);
+
+        let included: Vec<bool> = ["linked.md", "linked/inner.md", "note.md"]
+            .iter()
+            .map(|relative| filter.includes(&workspace.join(relative)))
+            .collect();
+
+        assert_eq!(included, vec![false, false, true]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlinked_workspace_root_is_allowed() {
+        let (base, workspace) = workspace_beside_a_victim();
+        let linked_root = base.path().join("linked-root");
+        std::os::unix::fs::symlink(&workspace, &linked_root).unwrap();
+
+        write_file(
+            &"note".to_string(),
+            &"# Note\n".to_string(),
+            &linked_root,
+            Format::Markdown,
+        )
+        .unwrap();
+
+        assert_eq!(
+            std::fs::read_to_string(workspace.join("note.md")).unwrap(),
+            "# Note\n"
         );
     }
 }

@@ -22,7 +22,8 @@ pub fn walk_md_paths(base_path: &Path, format: Format) -> Vec<(String, PathBuf)>
             let entry = entry.ok()?;
             let path = entry.path();
 
-            if !path.is_file() || path.extension().is_none_or(|ext| ext != extension) {
+            let is_regular_file = entry.file_type().is_some_and(|kind| kind.is_file());
+            if !is_regular_file || path.extension().is_none_or(|ext| ext != extension) {
                 return None;
             }
 
@@ -59,5 +60,27 @@ mod tests {
             .collect::<Vec<_>>();
 
         assert_eq!(keys, vec!["sub/dir/note".to_string()]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn walk_md_paths_skips_symlinked_files_and_directories() {
+        let root = tempfile::tempdir().unwrap();
+        let workspace = root.path().join("workspace");
+        let outside = root.path().join("outside");
+        std::fs::create_dir_all(&workspace).unwrap();
+        std::fs::create_dir_all(outside.join("folder")).unwrap();
+        std::fs::write(workspace.join("note.md"), "# note\n").unwrap();
+        std::fs::write(outside.join("target.md"), "# target\n").unwrap();
+        std::fs::write(outside.join("folder/inner.md"), "# inner\n").unwrap();
+        std::os::unix::fs::symlink(outside.join("target.md"), workspace.join("linked.md")).unwrap();
+        std::os::unix::fs::symlink(outside.join("folder"), workspace.join("linked")).unwrap();
+
+        let keys = walk_md_paths(&workspace, Format::Markdown)
+            .into_iter()
+            .map(|(key, _)| key)
+            .collect::<Vec<_>>();
+
+        assert_eq!(keys, vec!["note".to_string()]);
     }
 }

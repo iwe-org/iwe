@@ -6,6 +6,7 @@ use percent_encoding::percent_decode_str;
 use url::Url;
 
 use diwe::config::Format;
+use diwe::fs::path_crosses_symlink;
 use liwe::model::{strip_doc_extension, Key};
 
 pub struct BasePath {
@@ -77,10 +78,15 @@ impl BasePath {
     }
 
     pub fn key_to_path(&self, key: &Key) -> Option<PathBuf> {
-        Url::parse(&self.key_to_url(key).to_string())
+        let path = Url::parse(&self.key_to_url(key).to_string())
             .ok()?
             .to_file_path()
-            .ok()
+            .ok()?;
+        let base = self.url.to_file_path().ok()?;
+        if path_crosses_symlink(&base, &path) {
+            return None;
+        }
+        Some(path)
     }
 
     pub fn resolve_relative_url(&self, link: &str, relative_to: &str) -> Uri {
@@ -292,6 +298,25 @@ mod tests {
         let base_path = BasePath::from_path(&abs_path("basepath"), Format::Markdown);
         let path = base_path.key_to_path(&Key::name("sub/dir/note")).unwrap();
         assert_eq!(path, PathBuf::from(abs_path("basepath/sub/dir/note.md")));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn key_to_path_refuses_a_symlinked_document() {
+        let root = tempfile::tempdir().unwrap();
+        let workspace = root.path().join("workspace");
+        std::fs::create_dir_all(&workspace).unwrap();
+        std::fs::write(root.path().join("target.md"), "# Target\n").unwrap();
+        std::os::unix::fs::symlink(root.path().join("target.md"), workspace.join("linked.md"))
+            .unwrap();
+        let base_path = BasePath::from_path(workspace.to_str().unwrap(), Format::Markdown);
+
+        let paths = vec![
+            base_path.key_to_path(&Key::name("linked")),
+            base_path.key_to_path(&Key::name("note")),
+        ];
+
+        assert_eq!(paths, vec![None, Some(workspace.join("note.md"))]);
     }
 
     #[test]
