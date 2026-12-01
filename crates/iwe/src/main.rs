@@ -794,7 +794,7 @@ struct Create {
         long,
         short = 'c',
         allow_hyphen_values = true,
-        help = "The complete document, frontmatter and title heading included, written verbatim. Use '-' to read from stdin."
+        help = "The complete document, frontmatter and title heading included; the body is normalized before writing. Use '-' to read from stdin."
     )]
     content: Option<String>,
 

@@ -308,7 +308,7 @@ fn matched_block_op_rewrites_unnormalized_document() {
     );
     assert_eq!(
         read_to_string(temp.path().join("d.md")).unwrap(),
-        "# Doc\n\n``` python\ncode\n```\n"
+        "# Doc\n\n```python\ncode\n```\n"
     );
 }
 

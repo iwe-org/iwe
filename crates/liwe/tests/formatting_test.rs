@@ -274,12 +274,12 @@ fn ordered_list_keeps_zero_start_number() {
 fn code_block_with_backtick_in_language_uses_tilde_fence() {
     compare(
         indoc! {"
-        ~~~ a`b
+        ~~~a`b
         code
         ~~~
         "},
         indoc! {"
-        ~~~ a`b
+        ~~~a`b
         code
         ~~~
         "},
@@ -291,12 +291,12 @@ fn code_block_with_backtick_in_language_uses_tilde_fence() {
 fn code_block_with_backtick_in_language_uses_longer_tilde_fence() {
     compare(
         indoc! {"
-        ~~~~ a`b
+        ~~~~a`b
         ~~~
         ~~~~
         "},
         indoc! {"
-        ~~~~ a`b
+        ~~~~a`b
         ~~~
         ~~~~
         "},
@@ -308,7 +308,7 @@ fn code_block_with_backtick_in_language_uses_longer_tilde_fence() {
 fn code_block_with_backtick() {
     compare(
         indoc! {"
-        ``` rust
+        ```rust
         fn main() {}
         ```
         "},
@@ -325,7 +325,7 @@ fn code_block_with_backtick() {
 fn code_block_with_tilde() {
     compare(
         indoc! {"
-        ~~~ rust
+        ~~~rust
         fn main() {}
         ~~~
         "},
@@ -345,7 +345,7 @@ fn code_block_with_tilde() {
 fn code_block_with_custom_count() {
     compare(
         indoc! {"
-        ```` rust
+        ````rust
         fn main() {}
         ````
         "},
@@ -1082,7 +1082,7 @@ fn bullet_list_content_indent_four_spaces() {
         indoc! {"
         -   item 1
 
-            ``` text
+            ```text
             some config
             ```
 
@@ -1091,7 +1091,7 @@ fn bullet_list_content_indent_four_spaces() {
         indoc! {"
         - item 1
 
-          ``` text
+          ```text
           some config
           ```
         - item 2
@@ -1109,7 +1109,7 @@ fn ordered_list_content_indent_four_spaces() {
         indoc! {"
         1.  item 1
 
-            ``` text
+            ```text
             some config
             ```
 
@@ -1118,7 +1118,7 @@ fn ordered_list_content_indent_four_spaces() {
         indoc! {"
         1. item 1
 
-           ``` text
+           ```text
            some config
            ```
         2. item 2
@@ -1161,14 +1161,14 @@ fn content_indent_is_idempotent() {
         indoc! {"
         - item 1
 
-          ``` text
+          ```text
           some config
           ```
         - item 2
 
         1. step 1
 
-           ``` text
+           ```text
            more config
            ```
         2. step 2

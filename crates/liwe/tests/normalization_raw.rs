@@ -10,7 +10,7 @@ use liwe::graph::Graph;
 fn normalization_code_block() {
     compare(
         indoc! {"
-        ``` rust
+        ```rust
 
         fn main() {
             println!(\"Hello, world!\");
@@ -18,12 +18,36 @@ fn normalization_code_block() {
         ```
         "},
         indoc! {"
-        ``` rust
+        ```rust
 
         fn main() {
             println!(\"Hello, world!\");
         }
         ```
+        "},
+    );
+}
+
+#[test]
+fn code_block_info_string_is_written_right_after_the_fence() {
+    compare(
+        indoc! {"
+        ```lang
+        code
+        ```
+
+        ```lang
+        code
+        ```
+        "},
+        indoc! {"
+        ``` lang
+        code
+        ```
+
+        ~~~~   lang
+        code
+        ~~~~
         "},
     );
 }
@@ -44,12 +68,12 @@ fn normalization_raw_inline() {
 fn normalization_just_code() {
     compare(
         indoc! {"
-        ``` test
+        ```test
         code
         ```
         "},
         indoc! {"
-        ``` test
+        ```test
         code
         ```
         "},
@@ -125,7 +149,7 @@ fn raw_in_a_list_item() {
         indoc! {"
         - list item
 
-          ``` markdown
+          ```markdown
           raw block line 1
 
           raw block line 2
@@ -134,7 +158,7 @@ fn raw_in_a_list_item() {
         indoc! {"
         - list item
 
-          ``` markdown
+          ```markdown
           raw block line 1
 
           raw block line 2
@@ -150,13 +174,13 @@ fn raw_in_a_list_item_without_blank_line() {
         indoc! {"
         - list item
 
-          ``` markdown
+          ```markdown
           raw block line
           ```
     "},
         indoc! {"
         - list item
-          ``` markdown
+          ```markdown
           raw block line
           ```
     "},
@@ -170,13 +194,13 @@ fn raw_in_an_ordered_list_item() {
         indoc! {"
         1. list item
 
-           ``` markdown
+           ```markdown
            raw block line
            ```
     "},
         indoc! {"
         1. list item
-           ``` markdown
+           ```markdown
            raw block line
            ```
     "},
@@ -226,14 +250,14 @@ fn code_block_keeps_leading_and_trailing_blank_lines() {
     setup();
     compare(
         indoc! {"
-        ``` rust
+        ```rust
 
         let value = 1;
 
         ```
         "},
         indoc! {"
-        ``` rust
+        ```rust
 
         let value = 1;
 
