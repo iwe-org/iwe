@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0](https://github.com/iwe-org/iwe/compare/iwe-v0.36.1...iwe-v0.37.0) - 2026-12-01
+
+### Added
+- `footnote` block kind in `$blocks` and the `$footnote` operator in queries
+
+### Changed
+- A footnote definition of several words is read as a footnote (previously a plain paragraph), so `normalize` reformats its continuation lines and a four-space-indented block right after it becomes part of the footnote
+- Document schemas ignore footnote definitions, the way they ignore HTML blocks and comments
+
+### Fixed
+- Code block language is written right after the fence, e.g. ```` ```lang ```` (previously ```` ``` lang ````), so renderers that don't trim the info string detect the language again
+- `create --content` help no longer claims the document is written verbatim; the body is normalized
+- `iwe normalize` leaves a paragraph that starts with a `*` glued to a word unchanged on repeated runs (previously it switched between `\*` and `*` every time)
+- Footnotes are kept on `normalize` and `update`: a one-word footnote definition is no longer turned into a link and lost, and `[^label]` stays a footnote reference
+- `extract`, `inline` and `squash` keep footnotes working: definitions follow the text that references them, and clashing labels are renamed
+
 ## [0.36.1](https://github.com/iwe-org/iwe/compare/iwe-v0.36.0...iwe-v0.36.1) - 2026-11-29
 
 ### Changed

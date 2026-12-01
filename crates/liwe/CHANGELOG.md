@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0](https://github.com/iwe-org/iwe/compare/liwe-v0.36.1...liwe-v0.37.0) - 2026-12-01
+
+### Added
+- `Inline::FootnoteReference`, `Block::FootnoteDefinition`, `Node::Footnote`, `GraphNode::Footnote`, `DocumentInline::FootnoteReference` and `DocumentBlock::FootnoteDefinition` model footnotes
+- `Document` footnote lookups (`footnote_definition`, `footnote_references`, `footnote_labels`, `footnote_definition_at`, `footnote_reference_at`, `footnote_label_at`)
+
+### Changed
+- `CmarkTableWriter::new` takes the set of known `FootnoteLabels` (previously only `MarkdownOptions`)
+- Markdown writer emits the code block info string right after the fence (previously separated by a space)
+
+### Fixed
+- Markdown output for a paragraph that starts with a `*`, `-` or `+` glued to a word no longer depends on how the text was split while reading, so writing it again gives the same result
+
 ## [0.36.1](https://github.com/iwe-org/iwe/compare/liwe-v0.36.0...liwe-v0.36.1) - 2026-11-29
 
 ### Changed

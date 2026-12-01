@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0](https://github.com/iwe-org/iwe/compare/iwes-v0.36.1...iwes-v0.37.0) - 2026-12-01
+
+### Added
+- Go to definition, hover, find references, completion, rename and folding for footnotes
+
+### Changed
+- `^` is a default completion trigger character, so footnote labels are offered after `[^` (previously only `[`)
+- A footnote definition of several words is read as a footnote (previously a plain paragraph), so formatting reformats its continuation lines
+
+### Fixed
+- Code block language is written right after the fence, e.g. ```` ```lang ```` (previously ```` ``` lang ````)
+- Formatting a note leaves a paragraph that starts with a `*` glued to a word unchanged on repeated runs (previously it switched between `\*` and `*` every time)
+- Formatting keeps footnote references and definitions (previously a one-word definition was turned into a link and lost)
+- Extract and inline code actions keep footnote definitions with the text that references them
+
 ## [0.36.1](https://github.com/iwe-org/iwe/compare/iwes-v0.36.0...iwes-v0.36.1) - 2026-11-29
 
 ### Changed

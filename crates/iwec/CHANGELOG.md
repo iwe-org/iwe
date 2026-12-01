@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0](https://github.com/iwe-org/iwe/compare/iwec-v0.36.1...iwec-v0.37.0) - 2026-12-01
+
+### Added
+- `footnote` block kind in `$blocks` and the `$footnote` operator in `iwe_query` and `iwe_update` block filters
+
+### Changed
+- A footnote definition of several words is read as a footnote (previously a plain paragraph), so writes reformat its continuation lines
+
+### Fixed
+- Code block language is written right after the fence, e.g. ```` ```lang ```` (previously ```` ``` lang ````)
+- `iwe_find` tool description names the arguments the tool accepts (previously it pointed clients to `query` and `roots`, which the tool rejects)
+- `iwe_update`, `iwe_normalize` and `iwe_query` updates keep footnote references and definitions (previously a one-word definition was turned into a link and lost)
+- `iwe_extract`, `iwe_inline` and `iwe_squash` keep footnote definitions with the text that references them and rename clashing labels
+
 ## [0.36.1](https://github.com/iwe-org/iwe/compare/iwec-v0.36.0...iwec-v0.36.1) - 2026-11-29
 
 ### Changed
