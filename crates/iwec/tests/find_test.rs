@@ -379,3 +379,31 @@ async fn find_refs_to_resolves_a_key_that_keeps_its_extension() {
 
     assert_eq!(keys, vec!["second"]);
 }
+
+#[tokio::test]
+async fn find_description_names_only_accepted_arguments() {
+    let f = Fixture::with_documents(vec![]).await;
+
+    let tools = f.list_tools().await;
+    let find = tools
+        .tools
+        .iter()
+        .find(|tool| tool.name == "iwe_find")
+        .unwrap();
+    let properties = find
+        .input_schema
+        .get("properties")
+        .unwrap()
+        .as_object()
+        .unwrap();
+    let description = find.description.as_deref().unwrap();
+
+    let unknown: Vec<&str> = description
+        .split('`')
+        .skip(1)
+        .step_by(2)
+        .filter(|name| !properties.contains_key(*name))
+        .collect();
+
+    assert_eq!(unknown, Vec::<&str>::new());
+}
