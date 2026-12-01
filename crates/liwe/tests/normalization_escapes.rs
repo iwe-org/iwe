@@ -1,3 +1,4 @@
+use indoc::indoc;
 use liwe::graph::{Graph, GraphContext};
 use liwe::markdown::MarkdownReader;
 use liwe::model::node::Node;
@@ -125,4 +126,68 @@ fn escaped_empty_checkbox_node_is_a_plain_item() {
 fn flattened_block_markers_in_list_items_are_not_escaped() {
     compare("- > flattened quote\n", "- > flattened quote\n");
     compare("- --- text\n", "- --- text\n");
+}
+
+#[test]
+fn lone_leading_asterisk_is_not_escaped() {
+    compare(
+        indoc! {"
+        *leading star words
+        "},
+        indoc! {"
+        *leading star words
+        "},
+    );
+    compare(
+        indoc! {"
+        *leading star words
+        "},
+        indoc! {r"
+        \*leading star words
+        "},
+    );
+}
+
+#[test]
+fn lone_leading_marker_glued_to_word_is_not_escaped() {
+    compare(
+        indoc! {"
+        -leading dash words
+        "},
+        indoc! {"
+        -leading dash words
+        "},
+    );
+    compare(
+        indoc! {"
+        +leading plus words
+        "},
+        indoc! {"
+        +leading plus words
+        "},
+    );
+}
+
+#[test]
+fn lone_leading_asterisk_after_heading_is_stable() {
+    let input = indoc! {r"
+        # Title
+
+        \*leading star words
+        "};
+    let mut graph = Graph::new();
+    graph.from_markdown("key".into(), input, MarkdownReader::new());
+    let once = graph.to_markdown(&"key".into());
+    let mut graph = Graph::new();
+    graph.from_markdown("key".into(), &once, MarkdownReader::new());
+    let twice = graph.to_markdown(&"key".into());
+    assert_str_eq!(
+        indoc! {"
+        # Title
+
+        *leading star words
+        "},
+        once
+    );
+    assert_str_eq!(once, twice);
 }

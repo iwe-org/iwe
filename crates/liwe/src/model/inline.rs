@@ -885,7 +885,7 @@ fn escape_str<S: TextSink>(
     for (i, &ch) in chars.iter().enumerate() {
         let next = chars.get(i + 1).copied().or(following_char);
         let prev = if i > 0 { Some(chars[i - 1]) } else { None };
-        let trailing_marker_space = chars.get(i + 1).is_none_or(|&c| c == ' ' || c == '\t');
+        let trailing_marker_space = next.is_none_or(|c| c == ' ' || c == '\t');
         let lead = block_start && i == 0;
         let escape = match ch {
             '\\' => true,
