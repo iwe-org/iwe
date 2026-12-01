@@ -28,7 +28,7 @@ iwe create <KEY> --template NAME --set FIELD=VALUE [--set FIELD=VALUE ...]
 | Flag                      | Description                                                                              | Mode     |
 | ------------------------- | ---------------------------------------------------------------------------------------- | -------- |
 | `<KEY>`                   | Document key. Required in content mode; optional in template mode.                        | both     |
-| `-c, --content <STR>`     | The complete document, written verbatim. `-` reads it from stdin.                         | content  |
+| `-c, --content <STR>`     | The complete document; the body is normalized. `-` reads it from stdin.                  | content  |
 | `-t, --template <NAME>`   | Compose from the named template. The name is always required.                             | template |
 | `--vars-yaml <YAML>`      | YAML mapping of template variables, values keeping their types.                            | template |
 | `--vars-json <JSON>`      | JSON object of template variables, values keeping their types.                             | template |

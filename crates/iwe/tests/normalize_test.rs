@@ -1033,7 +1033,7 @@ fn normalize_keeps_a_tilde_fence_with_a_backtick_in_the_info_string() {
     let temp_dir = TempDir::new().expect("tempdir");
     let temp_path = temp_dir.path();
     setup_iwe_config(temp_path);
-    let document = "# Doc\n\n~~~ a`b\ncode\n~~~\n";
+    let document = "# Doc\n\n~~~a`b\ncode\n~~~\n";
     write(temp_path.join("doc.md"), document).unwrap();
 
     let output = run_normalize_command(temp_path);

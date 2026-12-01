@@ -90,7 +90,7 @@ fn comment_line_after_a_quoted_line() {
 #[test]
 fn comment_line_after_a_code_block() {
     assert_round_trip(indoc! {"
-        ``` rust
+        ```rust
         let value = 1;
         ```
         <!-- note -->

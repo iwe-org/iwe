@@ -25,8 +25,9 @@ draft: false'
 CONTENT MODE:
 
   --content takes the whole document, including its frontmatter block and title
-  heading, and writes it verbatim. '--content -' always reads stdin to the end,
-  terminal included (finish with Ctrl-D); bare piped input is read the same way.
+  heading, and writes it with the body normalized. '--content -' always reads
+  stdin to the end, terminal included (finish with Ctrl-D); bare piped input is
+  read the same way.
   --if-exists accepts fail (default) or skip; an explicit key names one
   document, so there is no suffix, and replacing a document is `iwe update`.
 
