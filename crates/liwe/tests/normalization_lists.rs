@@ -415,26 +415,26 @@ fn normalization_bullet_items_ending_with_code_block_are_separated() {
         indoc! {"
         - item 1
 
-          ``` text
+          ```text
           some config
           ```
 
         - item 2
 
-          ``` text
+          ```text
           some config
           ```
         "},
         indoc! {"
         - item 1
 
-          ``` text
+          ```text
           some config
           ```
 
         - item 2
 
-          ``` text
+          ```text
           some config
           ```
         "},
@@ -447,25 +447,25 @@ fn normalization_bullet_items_ending_with_code_block_get_blank_line_added() {
         indoc! {"
         - item 1
 
-          ``` text
+          ```text
           some config
           ```
 
         - item 2
 
-          ``` text
+          ```text
           some config
           ```
         "},
         indoc! {"
         - item 1
 
-          ``` text
+          ```text
           some config
           ```
         - item 2
 
-          ``` text
+          ```text
           some config
           ```
         "},
@@ -478,25 +478,25 @@ fn normalization_ordered_items_ending_with_code_block_are_separated() {
         indoc! {"
         1. item 1
 
-           ``` text
+           ```text
            some config
            ```
 
         2. item 2
 
-           ``` text
+           ```text
            some config
            ```
         "},
         indoc! {"
         1. item 1
 
-           ``` text
+           ```text
            some config
            ```
         2. item 2
 
-           ``` text
+           ```text
            some config
            ```
         "},
@@ -540,7 +540,7 @@ fn normalization_ordered_item_text_after_code_block_is_kept() {
         indoc! {"
         1. item
 
-           ``` bash
+           ```bash
            code
            ```
 

@@ -101,7 +101,7 @@ impl Block {
                 let fence = token.to_string().repeat(count);
                 let body = code_block_body(text);
                 match lang {
-                    Some(lang) => format!("{} {}\n{}{}\n", fence, lang, body, fence),
+                    Some(lang) => format!("{}{}\n{}{}\n", fence, lang, body, fence),
                     None => format!("{}\n{}{}\n", fence, body, fence),
                 }
             }
