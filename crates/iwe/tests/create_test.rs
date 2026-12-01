@@ -1539,7 +1539,7 @@ fn content_mode_rejects_an_absolute_key() {
 #[test]
 fn content_mode_keeps_code_block_blank_lines() {
     let temp = setup();
-    let document = "# Doc\n\n``` rust\n\nlet value = 1;\n\n```\n";
+    let document = "# Doc\n\n```rust\n\nlet value = 1;\n\n```\n";
     let output = run_piped(temp.path(), &["doc", "--content", "-"], document);
 
     assert!(output.status.success());
@@ -1552,7 +1552,7 @@ fn content_mode_keeps_code_block_blank_lines() {
 #[test]
 fn content_mode_uses_a_tilde_fence_for_a_backtick_in_the_info_string() {
     let temp = setup();
-    let document = "# Doc\n\n~~~ a`b\ncode\n~~~\n";
+    let document = "# Doc\n\n~~~a`b\ncode\n~~~\n";
     let output = run_piped(temp.path(), &["doc", "--content", "-"], document);
 
     assert!(output.status.success());
