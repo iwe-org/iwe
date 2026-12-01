@@ -101,3 +101,105 @@ fn inline_removes_other_links_to_the_deleted_target_in_the_source() {
     );
     assert_eq!(vec![Key::name("note")], changes.removes);
 }
+
+fn inline_note(index: &str, note: &str) -> Vec<(Key, String)> {
+    let mut graph = Graph::new();
+    graph.insert_document(Key::name("index"), index.to_string());
+    graph.insert_document(Key::name("note"), note.to_string());
+
+    let key = Key::name("index");
+    let tree = (&graph).collect(&key);
+    let ref_id = references(&tree, graph.key_index())[0].id;
+    let config = InlineConfig {
+        inline_type: InlineType::Section,
+        keep_target: false,
+    };
+
+    inline(&graph, &key, ref_id, &config).unwrap().updates
+}
+
+#[test]
+fn inline_renames_colliding_footnotes() {
+    assert_eq!(
+        vec![(
+            Key::name("index"),
+            indoc! {"
+                # Index
+
+                Text.[^n]
+
+                [^n]: index note
+
+                ## Note
+
+                Note text.[^N-2] More.[^m]
+
+                [^N-2]: first note
+
+                [^m]: second note
+            "}
+            .to_string()
+        )],
+        inline_note(
+            indoc! {"
+                # Index
+
+                Text.[^n]
+
+                [Note](note)
+
+                [^n]: index note
+            "},
+            indoc! {"
+                # Note
+
+                Note text.[^N] More.[^m]
+
+                [^N]: first note
+
+                [^m]: second note
+            "},
+        )
+    );
+}
+
+#[test]
+fn inline_keeps_footnotes_without_collisions() {
+    assert_eq!(
+        vec![(
+            Key::name("index"),
+            indoc! {"
+                # Index
+
+                Text.[^first]
+
+                [^first]: index note
+
+                ## Note
+
+                Note text.[^second]
+
+                [^second]: note note
+            "}
+            .to_string()
+        )],
+        inline_note(
+            indoc! {"
+                # Index
+
+                Text.[^first]
+
+                [Note](note)
+
+                [^first]: index note
+            "},
+            indoc! {"
+                # Note
+
+                Note text.[^second]
+
+                [^second]: note note
+            "},
+        )
+    );
+}

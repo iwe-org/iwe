@@ -105,7 +105,16 @@ impl DjotEventsReader {
                     );
                     self.pop_inline();
                 }
-                Event::FootnoteReference(_) => {}
+                Event::FootnoteReference(label) => {
+                    self.push_inline(
+                        DocumentInline::FootnoteReference(FootnoteReference {
+                            label: label.to_string(),
+                            inline_range: self.to_inline_range(range.clone()),
+                        }),
+                        self.to_line_range(range),
+                    );
+                    self.pop_inline();
+                }
                 Event::Softbreak => {
                     let inline = if self.options.formatting.preserve_newlines() {
                         DocumentInline::SoftBreak(SoftBreak {
@@ -498,8 +507,16 @@ impl DjotEventsReader {
                     inlines: vec![],
                 }));
             }
-            Container::Footnote { .. }
-            | Container::LinkDefinition { .. }
+            Container::Footnote { label } => {
+                let marker_end = range.start + label.len() + 3;
+                self.push_block(DocumentBlock::FootnoteDefinition(FootnoteDefinition {
+                    line_range: self.to_line_range(range.clone()),
+                    label_range: self.to_inline_range(range.start..marker_end),
+                    label: label.to_string(),
+                    blocks: Vec::new(),
+                }));
+            }
+            Container::LinkDefinition { .. }
             | Container::DescriptionList
             | Container::DescriptionDetails => {}
         }
@@ -552,8 +569,16 @@ impl DjotEventsReader {
             | Container::Link(..)
             | Container::Image(..)
             | Container::Span => self.pop_inline(),
-            Container::Footnote { .. }
-            | Container::LinkDefinition { .. }
+            Container::Footnote { .. } => {
+                let end = self.line_index(range.start).max(self.line_index(range.end));
+                if let Some(DocumentBlock::FootnoteDefinition(definition)) =
+                    self.blocks_stack.last_mut()
+                {
+                    definition.line_range.end = end.max(definition.line_range.start + 1);
+                }
+                self.pop_block();
+            }
+            Container::LinkDefinition { .. }
             | Container::DescriptionList
             | Container::DescriptionDetails => {}
         }

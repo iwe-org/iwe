@@ -80,6 +80,21 @@ impl<'a> GraphBuilder<'a> {
         self.quote_and(|_| {})
     }
 
+    pub fn footnote(&mut self, label: &str) {
+        self.footnote_and(label, |_| {})
+    }
+
+    pub fn footnote_and<F>(&mut self, label: &str, f: F)
+    where
+        F: FnOnce(&mut GraphBuilder),
+    {
+        let new_id = self.store.new_node_id();
+        self.add_node_and(
+            GraphNode::new_footnote(self.id, new_id, label.to_string()),
+            f,
+        );
+    }
+
     pub fn table(
         &mut self,
         header: Vec<LineId>,
@@ -302,6 +317,7 @@ impl<'a> GraphBuilder<'a> {
                 self.attach_node(GraphNode::new_section(self.id, id, line_id))
             }
             Node::Quote() => self.attach_node(GraphNode::new_quote(self.id, id)),
+            Node::Footnote(label) => self.attach_node(GraphNode::new_footnote(self.id, id, label)),
             Node::BulletList() => self.attach_node(GraphNode::new_bullet_list(self.id, id)),
             Node::OrderedList(start) => {
                 self.attach_node(GraphNode::new_ordered_list(self.id, id, start))

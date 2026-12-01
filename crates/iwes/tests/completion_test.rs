@@ -1140,3 +1140,72 @@ fn completion_with_bracket_glued_to_text_replaces_only_from_the_bracket() {
         )]),
     );
 }
+
+#[test]
+fn completion_offers_footnote_labels() {
+    Fixture::with(indoc! {"
+        Text.[^
+
+        [^first]: First line.
+
+        [^second]: Second line.
+        "})
+    .completion(
+        uri(1).to_completion_params(0, 7),
+        completion_list(vec![
+            footnote_item("first", "First line."),
+            footnote_item("second", "Second line."),
+        ]),
+    );
+}
+
+#[test]
+fn caret_trigger_after_bracket_offers_footnote_labels() {
+    Fixture::with(indoc! {"
+        Text.[^
+
+        [^first]: First line.
+
+        [^second]: Second line.
+        "})
+    .completion(
+        caret_triggered(0, 7),
+        completion_list(vec![
+            footnote_item("first", "First line."),
+            footnote_item("second", "Second line."),
+        ]),
+    );
+}
+
+#[test]
+fn caret_trigger_outside_footnote_offers_nothing() {
+    Fixture::with(indoc! {"
+        Text x^
+
+        [^first]: First line.
+        "})
+    .completion(caret_triggered(0, 7), completion_list(vec![]));
+}
+
+fn caret_triggered(line: u32, character: u32) -> lsp_types::CompletionParams {
+    lsp_types::CompletionParams {
+        context: Some(lsp_types::CompletionContext {
+            trigger_kind: lsp_types::CompletionTriggerKind::TRIGGER_CHARACTER,
+            trigger_character: Some("^".to_string()),
+        }),
+        ..uri(1).to_completion_params(line, character)
+    }
+}
+
+fn footnote_item(label: &str, detail: &str) -> lsp_types::CompletionItem {
+    lsp_types::CompletionItem {
+        label: label.to_string(),
+        detail: Some(detail.to_string()),
+        filter_text: Some(format!("[^{}", label)),
+        text_edit: Some(lsp_types::CompletionTextEdit::Edit(lsp_types::TextEdit {
+            range: replace_range(0, 5, 7),
+            new_text: format!("[^{}]", label),
+        })),
+        ..Default::default()
+    }
+}

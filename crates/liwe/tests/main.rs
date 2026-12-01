@@ -4,6 +4,7 @@
 mod blocks;
 mod comments_test;
 mod djot_roundtrip;
+mod footnotes_test;
 mod formatting_test;
 mod frontmatter_title_test;
 mod html_test;
@@ -16,6 +17,7 @@ mod normalization_lists;
 mod normalization_metadata;
 mod normalization_misc;
 mod normalization_raw;
+mod operations_extract_footnotes_test;
 mod operations_inline_test;
 mod operations_rename_test;
 #[allow(dead_code)]

@@ -15,7 +15,9 @@ use crate::model::document::SoftBreak as DocumentSoftBreak;
 use crate::model::document::*;
 use crate::model::*;
 
-const BODY_PARSER_OPTIONS: Options = Options::ENABLE_WIKILINKS.union(Options::ENABLE_TABLES);
+const BODY_PARSER_OPTIONS: Options = Options::ENABLE_WIKILINKS
+    .union(Options::ENABLE_TABLES)
+    .union(Options::ENABLE_FOOTNOTES);
 
 pub(crate) const PARSER_OPTIONS: Options =
     BODY_PARSER_OPTIONS.union(Options::ENABLE_YAML_STYLE_METADATA_BLOCKS);
@@ -184,7 +186,16 @@ impl MarkdownEventsReader {
                     self.push_inline(inline, self.to_line_range(range));
                     self.pop_inline();
                 }
-                FootnoteReference(_) => {}
+                FootnoteReference(label) => {
+                    self.push_inline(
+                        DocumentInline::FootnoteReference(document::FootnoteReference {
+                            label: label.to_string(),
+                            inline_range: self.to_inline_range(range.clone()),
+                        }),
+                        self.to_line_range(range),
+                    );
+                    self.pop_inline();
+                }
                 SoftBreak => {
                     let inline = if self.markdown_options.formatting.preserve_newlines() {
                         DocumentInline::SoftBreak(DocumentSoftBreak {
@@ -322,7 +333,15 @@ impl MarkdownEventsReader {
             Tag::Item => {
                 self.top_block().append_item();
             }
-            Tag::FootnoteDefinition(_) => {}
+            Tag::FootnoteDefinition(label) => {
+                let marker_end = range.start + label.len() + 3;
+                self.push_block(DocumentBlock::FootnoteDefinition(FootnoteDefinition {
+                    line_range: self.to_line_range(range.clone()),
+                    label_range: self.to_inline_range(range.start..marker_end),
+                    label: label.to_string(),
+                    blocks: Vec::new(),
+                }))
+            }
             Tag::DefinitionList => {}
             Tag::DefinitionListTitle => {}
             Tag::DefinitionListDefinition => {}
@@ -467,7 +486,7 @@ impl MarkdownEventsReader {
             TagEnd::DefinitionList => {}
             TagEnd::DefinitionListDefinition => {}
             TagEnd::DefinitionListTitle => {}
-            TagEnd::FootnoteDefinition => {}
+            TagEnd::FootnoteDefinition => self.pop_block(),
             TagEnd::Image => self.pop_inline(),
             TagEnd::MetadataBlock(_) => {}
             TagEnd::Table => {

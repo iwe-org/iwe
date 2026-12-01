@@ -204,3 +204,23 @@ fn folding_range_last_section_with_reference_and_nested_list() {
         ]),
     );
 }
+
+#[test]
+fn folding_range_for_footnote_definition() {
+    Fixture::with(indoc! {"
+        # test
+
+        Text.[^n]
+
+        [^n]: First.
+
+            Second.
+    "})
+    .assert_response::<FoldingRangeRequest>(
+        folding_range_params(1),
+        Some(vec![
+            folding_range(0, 6, Some("# test".to_string())),
+            folding_range(4, 6, None),
+        ]),
+    );
+}

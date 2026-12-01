@@ -49,7 +49,7 @@ frontmatter_document_title = "title"
 [completion]
 link_format = "markdown"
 min_prefix_length = 0
-trigger_characters = ["["]
+trigger_characters = ["[", "^"]
 
 [search]
 language = "english"
@@ -161,7 +161,7 @@ Editor completion via the LSP server (`iwes`).
 - `min_prefix_length`: minimum characters typed before completions appear
   (default `0`).
 - `trigger_characters`: characters that open the completion popup (default
-  `["["]`).
+  `["[", "^"]`).
 
 ## `[search]`
 

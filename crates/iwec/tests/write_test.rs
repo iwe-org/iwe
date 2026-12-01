@@ -780,3 +780,32 @@ async fn a_symlinked_document_cannot_be_retrieved_or_updated() {
         "# Target\n"
     );
 }
+
+#[tokio::test]
+async fn update_keeps_one_word_footnote() {
+    let f = Fixture::with_documents(vec![("1", "# Note\n\nOld text\n")]).await;
+
+    f.call_tool(
+        "iwe_update",
+        json!({"key": "1", "content": "# Note\n\nText.[^n]\n\n[^n]: word\n"}),
+    )
+    .await;
+
+    assert_eq!(
+        "# Note\n\nText.[^n]\n\n[^n]: word\n",
+        retrieved_content(&f, "1").await
+    );
+}
+
+async fn retrieved_content(f: &Fixture, key: &str) -> String {
+    let retrieve = f
+        .call_tool(
+            "iwe_retrieve",
+            json!({"keys": [key], "depth": 0, "backlinks": false}),
+        )
+        .await;
+    Fixture::result_json(&retrieve)[0]["content"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}

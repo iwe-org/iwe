@@ -426,6 +426,104 @@ fn squash_preserves_root_frontmatter() {
     );
 }
 
+#[test]
+fn squash_renames_colliding_footnotes_in_inclusion_order() {
+    squash(
+        indoc! {"
+            Root.[^n]
+
+            [Second](2)
+
+            [Third](3)
+
+            [^n]: root note
+            _
+            Second.[^n]
+
+            [^n]: second note
+            _
+            Third.[^n]
+
+            [^n]: third note
+            "},
+        indoc! {"
+            Root.[^n]
+
+            Second.[^n-2]
+
+            [^n-2]: second note
+
+            Third.[^n-3]
+
+            [^n-3]: third note
+
+            [^n]: root note
+            "},
+    );
+}
+
+#[test]
+fn squash_renames_nested_footnotes_in_their_own_pass() {
+    squash(
+        indoc! {"
+            Root.[^n]
+
+            [Second](2)
+
+            [^n]: root note
+            _
+            Second.[^n] Other.[^m]
+
+            [Third](3)
+
+            [^n]: second note
+
+            [^m]: other note
+            _
+            Third.[^n] Other.[^m]
+
+            [^n]: third note
+
+            [^m]: third other note
+            "},
+        indoc! {"
+            Root.[^n]
+
+            Second.[^n-2] Other.[^m]
+
+            Third.[^n-3] Other.[^m-2]
+
+            [^n-3]: third note
+
+            [^m-2]: third other note
+
+            [^n-2]: second note
+
+            [^m]: other note
+
+            [^n]: root note
+            "},
+    );
+}
+
+#[test]
+fn squash_does_not_expand_link_inside_footnote() {
+    squash(
+        indoc! {"
+            Root.[^n]
+
+            [^n]: [Second](2)
+            _
+            Second text
+            "},
+        indoc! {"
+            Root.[^n]
+
+            [^n]: [Second](2)
+            "},
+    );
+}
+
 fn squash(source: &str, expected: &str) {
     setup();
 

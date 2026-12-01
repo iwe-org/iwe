@@ -2621,6 +2621,7 @@ type_arg ::= string | block_predicate              # scalar T = { $text: { $eq: 
 tree_selector ::= { $section: string | block_predicate }
                                                    # trees rooted at headers matching the argument
                 | { $quote: block_predicate }      # empty head; scalar or direct $text / $matches = parse-time error
+                | { $footnote: block_predicate }   # footnote definition; empty head, same rules as $quote
                 | { $list:  block_predicate }      # empty head; scalar or direct $text / $matches = parse-time error
 ```
 

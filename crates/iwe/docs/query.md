@@ -361,6 +361,7 @@ against:
 | `$paragraph` | node | paragraph | the paragraph text |
 | `$list` | tree | bullet or ordered list — an empty head whose children are the items | none |
 | `$quote` | tree | block quote — an empty head wrapping the quoted blocks | none |
+| `$footnote` | tree | footnote definition (`[^label]: …`) — an empty head wrapping the blocks of the note | none |
 | `$item` | node | list item | the item's own line — a loose item's leading paragraph folds into it — excluding nested children |
 | `$code` | node | fenced code block | the code text, excluding the fence lines |
 | `$table` | node | table | the rows as rendered, one line per row |
@@ -373,8 +374,11 @@ is a **section**: `$header` matches the heading line alone, `$section`
 selects the whole tree. Quotes and lists are containers with **empty heads**:
 the root carries no own text, so their operators select the container with
 its contents, and `$within` peels the wrapper off. A **container** is a block
-that can carry children — a header, an item, a list, a quote; containers are
-the legal `$append` targets. HTML blocks never start or end sections; a
+that can carry children — a header, an item, a list, a quote, a footnote
+definition; containers are the legal `$append` targets. A footnote definition
+never holds a block reference: a lone link inside it stays an inline link, also
+when `$insertAfter` or another update puts one there. Footnote references
+(`[^label]`) are part of their block's own text. HTML blocks never start or end sections; a
 wrapper such as `<div>`, blank line, markdown, blank line, `</div>` is three
 sibling blocks, and editing one of them does not keep the wrapper balanced.
 HTML comment lines are not blocks — each belongs to a block, see `$comment`.
@@ -428,8 +432,8 @@ predicate `{}` matches every block; top-level keys AND together; unknown
 | `$ref` | block references, selected by target (`$ref: { $references: KEY }`); the scalar shorthand is a parse-time error, and text predicates match the authored (piped) link text alone |
 | `$hr` | horizontal rules; no own text — the scalar shorthand and direct text predicates in the argument are parse-time errors |
 | `$section: T` | a header matching `T` together with everything below it; scalar `T` is exact-text shorthand for the root header |
-| `$quote: P`, `$list: P` | a quote / a list together with its contents; the root has no own text, so scalars and direct text predicates in the argument are parse-time errors — scope with `$within` or `$contains` |
-| `$within: T` | blocks inside the selection — a section's body, a quote's content, at any depth; scalar `T` names a section; a mapping argument must select content: `{}`, or a predicate containing `$section` / `$quote` / `$list` |
+| `$quote: P`, `$list: P`, `$footnote: P` | a quote / a list / a footnote definition together with its contents; the root has no own text, so scalars and direct text predicates in the argument are parse-time errors — scope with `$within` or `$contains` |
+| `$within: T` | blocks inside the selection — a section's body, a quote's content, at any depth; scalar `T` names a section; a mapping argument must select content: `{}`, or a predicate containing `$section` / `$quote` / `$list` / `$footnote` |
 | `$contains: P` | blocks with a descendant matching `P`, at any depth |
 | `$references: KEY` | blocks whose own content links to `KEY` — a ref targeting `KEY`, or inline text linking to it |
 | `$comment: P` | blocks with an HTML comment matching `P` — an inline comment in the block's text, or a `<!-- -->` line owned by the block: a comment line belongs to the block before it in the same container (a list, not its last item; a quote, not its last paragraph), or to the container itself when it comes first (a header for the first line of its section, an item for its first nested line); comment lines before a document's first block belong to that block, and a document with nothing but comment lines has no block to own them. `{}` matches every commented block, a scalar is exact-text shorthand (`$comment: TODO`), and the argument accepts only `$text`, `$matches`, `$and`, `$or`, `$nor` — anything else is a parse-time error |

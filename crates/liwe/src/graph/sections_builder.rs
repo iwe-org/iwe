@@ -18,6 +18,7 @@ pub struct SectionsBuilder<'a> {
     builder: &'a mut GraphBuilder<'a>,
     nodes_map: NodesMap,
     key: Key,
+    allow_inclusions: bool,
 }
 
 impl<'a> SectionsBuilder<'a> {
@@ -30,10 +31,20 @@ impl<'a> SectionsBuilder<'a> {
         content: &DocumentBlocks,
         key: &Key,
     ) -> SectionsBuilder<'a> {
+        SectionsBuilder::nested(builder, content, key, true)
+    }
+
+    fn nested(
+        builder: &'a mut GraphBuilder<'a>,
+        content: &DocumentBlocks,
+        key: &Key,
+        allow_inclusions: bool,
+    ) -> SectionsBuilder<'a> {
         let mut builder = SectionsBuilder {
             builder,
             nodes_map: vec![],
             key: key.clone(),
+            allow_inclusions,
         };
         builder.process_blocks(0..content.len(), content);
         builder
@@ -158,7 +169,7 @@ impl<'a> SectionsBuilder<'a> {
                 self.set_lines_range(plain.line_range);
             }
             Para(para) => {
-                if block.is_ref() {
+                if self.allow_inclusions && block.is_ref() {
                     let ref_type = block.ref_type().unwrap();
                     let url = block.url().unwrap();
                     let target = Target::from_document_link(&url, &self.key.parent(), ref_type);
@@ -210,10 +221,22 @@ impl<'a> SectionsBuilder<'a> {
                 self.builder.quote();
                 self.set_lines_range(quote.line_range);
                 let id = self.builder.id();
-                SectionsBuilder::new(
+                SectionsBuilder::nested(
                     &mut self.builder.child_builder(id),
                     &quote.blocks,
                     &self.key,
+                    self.allow_inclusions,
+                );
+            }
+            DocumentBlock::FootnoteDefinition(definition) => {
+                self.builder.footnote(&definition.label);
+                self.set_lines_range(definition.line_range);
+                let id = self.builder.id();
+                SectionsBuilder::nested(
+                    &mut self.builder.child_builder(id),
+                    &definition.blocks,
+                    &self.key,
+                    false,
                 );
             }
             HorizontalRule(rule) => {

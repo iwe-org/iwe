@@ -82,3 +82,43 @@ fn wiki_link_reference_resolves_target_in_another_directory() {
         vec![uri_from("third/note").to_location(0, 1)],
     );
 }
+
+#[test]
+fn footnote_references_from_reference() {
+    Fixture::with(indoc! {"
+        Text.[^n] More.[^n]
+
+        [^n]: note
+        "})
+    .references(
+        uri(1).to_reference_params(0, 6, true),
+        vec![
+            lsp_types::Location::new(uri(1), footnote_range(0, 5, 9)),
+            lsp_types::Location::new(uri(1), footnote_range(0, 15, 19)),
+            lsp_types::Location::new(uri(1), footnote_range(2, 0, 4)),
+        ],
+    );
+}
+
+#[test]
+fn footnote_references_from_definition() {
+    Fixture::with(indoc! {"
+        Text.[^n] More.[^n]
+
+        [^n]: note
+        "})
+    .references(
+        uri(1).to_reference_params(2, 1, false),
+        vec![
+            lsp_types::Location::new(uri(1), footnote_range(0, 5, 9)),
+            lsp_types::Location::new(uri(1), footnote_range(0, 15, 19)),
+        ],
+    );
+}
+
+fn footnote_range(line: u32, start: u32, end: u32) -> lsp_types::Range {
+    lsp_types::Range::new(
+        lsp_types::Position::new(line, start),
+        lsp_types::Position::new(line, end),
+    )
+}

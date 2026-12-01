@@ -6,7 +6,10 @@ use crate::model::config::{FormattingOptions, MarkdownOptions};
 use crate::model::node::ColumnAlignment;
 use crate::model::{Lang, Level};
 
-use super::inline::{inlines_to_markdown, wrap_inlines, Inlines};
+use super::inline::{
+    footnote_label_key, inlines_to_markdown, inlines_to_markdown_with_labels, wrap_inlines,
+    FootnoteLabels, Inlines,
+};
 
 pub type Blocks = Vec<Block>;
 
@@ -26,7 +29,10 @@ pub enum Block {
     Table(Vec<Inlines>, Vec<ColumnAlignment>, Vec<Vec<Inlines>>),
     Comment(String),
     Html(String),
+    FootnoteDefinition(String, Blocks),
 }
+
+const FOOTNOTE_INDENT: usize = 4;
 
 #[allow(dead_code)]
 impl Block {
@@ -54,6 +60,7 @@ impl Block {
                 | Block::BlockQuote(_)
                 | Block::HorizontalRule
                 | Block::Html(_)
+                | Block::FootnoteDefinition(_, _)
         )
     }
 
@@ -74,12 +81,25 @@ impl Block {
     }
 
     pub fn to_markdown_indented(&self, options: &MarkdownOptions, indent: usize) -> String {
+        self.render_markdown(options, indent, 0, &FootnoteLabels::default())
+    }
+
+    fn render_markdown(
+        &self,
+        options: &MarkdownOptions,
+        indent: usize,
+        first_line_offset: usize,
+        labels: &FootnoteLabels,
+    ) -> String {
         match self {
             Block::Frontmatter(mapping) => {
                 format!("---\n{}---\n", frontmatter_to_yaml(mapping))
             }
             Block::Plain(inlines) | Block::Para(inlines) => {
-                format!("{}\n", wrap_inlines(inlines, options, indent))
+                format!(
+                    "{}\n",
+                    wrap_inlines(inlines, options, indent, first_line_offset, labels)
+                )
             }
             Block::LineBlock(lines) => lines
                 .iter()
@@ -110,7 +130,7 @@ impl Block {
             }
             Block::RawBlock(_, text) => text.clone(),
             Block::BlockQuote(blocks) => {
-                blocks_to_markdown_sparce_indented(blocks, options, indent + 2)
+                join_sparce(blocks.iter().collect(), options, indent + 2, 0, labels)
                     .lines()
                     .map(|line| {
                         if line.trim().is_empty() {
@@ -141,11 +161,12 @@ impl Block {
                             *start
                         };
                         left_pad_and_prefix_num(
-                            &blocks_to_markdown_and_indented(
+                            &join_blocks(
                                 item,
                                 self.is_sparce_list(),
                                 options,
                                 child_indent,
+                                labels,
                             ),
                             num,
                             options.formatting.ordered_list_token_char(),
@@ -163,11 +184,12 @@ impl Block {
                     .iter()
                     .map(|item| {
                         left_pad_and_prefix(
-                            &blocks_to_markdown_and_indented(
+                            &join_blocks(
                                 item,
                                 self.is_sparce_list(),
                                 options,
                                 child_indent,
+                                labels,
                             ),
                             options.formatting.list_token(),
                             content_indent,
@@ -180,7 +202,9 @@ impl Block {
                 format!(
                     "{} {}\n",
                     "#".repeat((*level).min(6) as usize),
-                    escape_closing_hashes(inlines_to_markdown(inlines, options))
+                    escape_closing_hashes(inlines_to_markdown_with_labels(
+                        inlines, options, labels
+                    ))
                 )
             }
             Block::HorizontalRule => {
@@ -188,13 +212,67 @@ impl Block {
                 format!("{}\n", fmt.rule_token().repeat(fmt.rule_token_count()))
             }
             Block::Table(_, _, _) => {
-                let writer = CmarkTableWriter::new(options.clone());
+                let writer = CmarkTableWriter::new(options.clone(), labels.clone());
                 writer.write(vec![self.clone()])
             }
             Block::Comment(text) => format!("<!--{}-->\n", text),
             Block::Html(text) => format!("{}\n", text),
+            Block::FootnoteDefinition(label, blocks) => {
+                let prefix = format!("[^{}]:", label);
+                if blocks.is_empty() {
+                    return format!("{}\n", prefix);
+                }
+                let offset = (prefix.chars().count() + 1).saturating_sub(FOOTNOTE_INDENT);
+                let body = join_sparce(
+                    blocks.iter().collect(),
+                    options,
+                    indent + FOOTNOTE_INDENT,
+                    offset,
+                    labels,
+                );
+                prefix_footnote_lines(&body, &prefix)
+            }
         }
     }
+}
+
+fn prefix_footnote_lines(text: &str, prefix: &str) -> String {
+    let mut result = String::new();
+    for (n, line) in text.lines().enumerate() {
+        if n == 0 {
+            result.push_str(&format!("{} {}\n", prefix, line));
+        } else if line.is_empty() {
+            result.push('\n');
+        } else {
+            result.push_str(&format!("{}{}\n", " ".repeat(FOOTNOTE_INDENT), line));
+        }
+    }
+    result
+}
+
+fn collect_footnote_labels<'a>(
+    blocks: impl IntoIterator<Item = &'a Block>,
+    labels: &mut FootnoteLabels,
+) {
+    for block in blocks {
+        match block {
+            Block::FootnoteDefinition(label, children) => {
+                labels.insert(footnote_label_key(label));
+                collect_footnote_labels(children, labels);
+            }
+            Block::BlockQuote(children) => collect_footnote_labels(children, labels),
+            Block::OrderedList(_, items) | Block::BulletList(items) => {
+                collect_footnote_labels(items.iter().flatten(), labels)
+            }
+            _ => {}
+        }
+    }
+}
+
+fn defined_footnote_labels<'a>(blocks: impl IntoIterator<Item = &'a Block>) -> FootnoteLabels {
+    let mut labels = FootnoteLabels::default();
+    collect_footnote_labels(blocks, &mut labels);
+    labels
 }
 
 pub(crate) fn code_block_body(text: &str) -> String {
@@ -321,9 +399,25 @@ pub fn blocks_to_markdown_and_indented(
     options: &MarkdownOptions,
     indent: usize,
 ) -> String {
+    join_blocks(
+        blocks,
+        sparce,
+        options,
+        indent,
+        &defined_footnote_labels(blocks),
+    )
+}
+
+fn join_blocks(
+    blocks: &Blocks,
+    sparce: bool,
+    options: &MarkdownOptions,
+    indent: usize,
+    labels: &FootnoteLabels,
+) -> String {
     let rendered = blocks
         .iter()
-        .map(|block| block.to_markdown_indented(options, indent))
+        .map(|block| block.render_markdown(options, indent, 0, labels))
         .collect::<Vec<String>>();
 
     let mut result = String::new();
@@ -343,10 +437,11 @@ pub fn blocks_to_markdown_and_indented(
 }
 
 pub fn blocks_to_markdown(blocks: &Blocks, options: &MarkdownOptions) -> String {
+    let labels = defined_footnote_labels(blocks);
     ensure_trailing_newline(
         blocks
             .iter()
-            .map(|block| block.to_markdown(options))
+            .map(|block| block.render_markdown(options, 0, 0, &labels))
             .collect::<Vec<String>>()
             .join(""),
     )
@@ -361,21 +456,39 @@ pub fn blocks_to_markdown_sparce_indented(
     options: &MarkdownOptions,
     indent: usize,
 ) -> String {
-    join_sparce(blocks.iter().collect(), options, indent)
+    join_sparce(
+        blocks.iter().collect(),
+        options,
+        indent,
+        0,
+        &defined_footnote_labels(blocks),
+    )
 }
 
-fn join_sparce(blocks: Vec<&Block>, options: &MarkdownOptions, indent: usize) -> String {
+fn join_sparce(
+    blocks: Vec<&Block>,
+    options: &MarkdownOptions,
+    indent: usize,
+    first_line_offset: usize,
+    labels: &FootnoteLabels,
+) -> String {
     let mut result = String::new();
     let mut alternate = false;
     for (i, block) in blocks.iter().enumerate() {
         if i > 0 && !block.glues_to(blocks[i - 1]) {
             result.push('\n');
         }
+        let offset = if i == 0 { first_line_offset } else { 0 };
         alternate = i > 0 && same_list_kind(blocks[i - 1], block) && !alternate;
         if alternate {
-            result.push_str(&block.to_markdown_indented(&alternate_list_tokens(options), indent));
+            result.push_str(&block.render_markdown(
+                &alternate_list_tokens(options),
+                indent,
+                offset,
+                labels,
+            ));
         } else {
-            result.push_str(&block.to_markdown_indented(options, indent));
+            result.push_str(&block.render_markdown(options, indent, offset, labels));
         }
     }
     ensure_trailing_newline(result)
@@ -417,6 +530,8 @@ pub fn blocks_to_markdown_sparce_skip_frontmatter(
             .collect(),
         options,
         0,
+        0,
+        &defined_footnote_labels(blocks),
     )
 }
 

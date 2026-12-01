@@ -1,3 +1,5 @@
+use std::collections::{HashMap, HashSet};
+
 use serde::{Deserialize, Serialize};
 
 use super::document::LinkType;
@@ -8,6 +10,16 @@ use crate::model::reference::{Reference, ReferenceType, Target};
 use crate::model::{document_url, InlinesContext, Lang, Title, WorkspaceUrl};
 
 pub type Inlines = Vec<Inline>;
+
+pub type FootnoteLabels = HashSet<String>;
+
+pub fn footnote_label_key(label: &str) -> String {
+    label.to_lowercase()
+}
+
+pub fn footnote_labels_match(left: &str, right: &str) -> bool {
+    footnote_label_key(left) == footnote_label_key(right)
+}
 
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Attributes {
@@ -47,6 +59,7 @@ pub enum Inline {
     Symbol(String),
     Span(Attributes, Inlines),
     Comment(String),
+    FootnoteReference(String),
 }
 
 impl From<&str> for Inline {
@@ -67,7 +80,13 @@ impl Inline {
     }
     pub fn to_markdown(&self, options: &MarkdownOptions) -> String {
         let mut out = String::new();
-        let ctx = EscapeCtx::for_inlines(std::slice::from_ref(self), options, LineKind::Inline);
+        let labels = FootnoteLabels::default();
+        let ctx = EscapeCtx::for_inlines(
+            std::slice::from_ref(self),
+            options,
+            LineKind::Inline,
+            &labels,
+        );
         render_inline(self, &[], options, &mut out, LinePos::Mid, ctx);
         out
     }
@@ -262,11 +281,70 @@ impl Inline {
     pub fn is_ref(&self) -> bool {
         matches!(self, Inline::Reference(_))
     }
+
+    pub fn collect_footnote_references(&self, labels: &mut Vec<String>) {
+        match self {
+            Inline::FootnoteReference(label) => labels.push(label.clone()),
+            Inline::Reference(reference) => reference
+                .inlines
+                .iter()
+                .for_each(|inline| inline.collect_footnote_references(labels)),
+            other => {
+                if let Some(children) = other.children() {
+                    children
+                        .iter()
+                        .for_each(|inline| inline.collect_footnote_references(labels));
+                }
+            }
+        }
+    }
+
+    pub fn with_footnote_labels_renamed(&self, renames: &HashMap<String, String>) -> Inline {
+        let map = |inner: &Inlines| -> Inlines {
+            inner
+                .iter()
+                .map(|inline| inline.with_footnote_labels_renamed(renames))
+                .collect()
+        };
+        match self {
+            Inline::FootnoteReference(label) => Inline::FootnoteReference(
+                renames
+                    .get(&footnote_label_key(label))
+                    .cloned()
+                    .unwrap_or_else(|| label.clone()),
+            ),
+            Inline::Emph(inner) => Inline::Emph(map(inner)),
+            Inline::Strong(inner) => Inline::Strong(map(inner)),
+            Inline::Underline(inner) => Inline::Underline(map(inner)),
+            Inline::Strikeout(inner) => Inline::Strikeout(map(inner)),
+            Inline::Superscript(inner) => Inline::Superscript(map(inner)),
+            Inline::Subscript(inner) => Inline::Subscript(map(inner)),
+            Inline::SmallCaps(inner) => Inline::SmallCaps(map(inner)),
+            Inline::Mark(inner) => Inline::Mark(map(inner)),
+            Inline::Insert(inner) => Inline::Insert(map(inner)),
+            Inline::Delete(inner) => Inline::Delete(map(inner)),
+            Inline::Span(attr, inner) => Inline::Span(attr.clone(), map(inner)),
+            Inline::Link(url, title, link_type, inner) => {
+                Inline::Link(url.clone(), title.clone(), *link_type, map(inner))
+            }
+            Inline::Image(url, title, link_type, inner) => {
+                Inline::Image(url.clone(), title.clone(), *link_type, map(inner))
+            }
+            Inline::Reference(reference) => Inline::Reference(Reference {
+                inlines: map(&reference.inlines),
+                ..reference.clone()
+            }),
+            _ => self.clone(),
+        }
+    }
 }
 
 pub(crate) trait TextSink {
     fn push(&mut self, s: &str);
     fn push_raw_html(&mut self, s: &str) {
+        self.push(s);
+    }
+    fn push_glued(&mut self, s: &str) {
         self.push(s);
     }
     fn space(&mut self);
@@ -323,27 +401,29 @@ impl TokenStream {
 
     #[cfg(feature = "djot")]
     pub(crate) fn wrap(self, width: usize) -> String {
-        self.wrap_lines(width, false)
+        self.wrap_lines(width, width, false)
     }
 
-    pub(crate) fn wrap_escaping_markers(self, width: usize) -> String {
-        self.wrap_lines(width, true)
+    pub(crate) fn wrap_escaping_markers(self, width: usize, first_width: usize) -> String {
+        self.wrap_lines(width, first_width, true)
     }
 
-    fn wrap_lines(self, width: usize, escape_markers: bool) -> String {
+    fn wrap_lines(self, width: usize, first_width: usize, escape_markers: bool) -> String {
         let mut wrapped = String::new();
         let mut buf: Vec<Word> = Vec::new();
+        let mut line_width = first_width;
         for token in self.finish() {
             match token {
                 WrapToken::Word(word) => buf.push(word),
                 WrapToken::Break(separator) => {
-                    wrapped.push_str(&greedy_wrap(&buf, width, escape_markers));
+                    wrapped.push_str(&greedy_wrap(&buf, width, line_width, escape_markers));
                     wrapped.push_str(&separator);
                     buf.clear();
+                    line_width = width;
                 }
             }
         }
-        wrapped.push_str(&greedy_wrap(&buf, width, escape_markers));
+        wrapped.push_str(&greedy_wrap(&buf, width, line_width, escape_markers));
         wrapped
     }
 }
@@ -355,6 +435,17 @@ impl TextSink for TokenStream {
     fn push_raw_html(&mut self, s: &str) {
         if self.current.is_empty() {
             self.current_starts_with_raw_html = true;
+        }
+        self.current.push_str(s);
+    }
+    fn push_glued(&mut self, s: &str) {
+        if self.current.is_empty() {
+            if let Some(WrapToken::Word(_)) = self.tokens.last() {
+                if let Some(WrapToken::Word(word)) = self.tokens.pop() {
+                    self.current = format!("{} ", word.text);
+                    self.current_starts_with_raw_html = word.starts_with_raw_html;
+                }
+            }
         }
         self.current.push_str(s);
     }
@@ -406,13 +497,14 @@ pub(crate) fn push_verbatim_lines<S: TextSink>(body: &str, out: &mut S) {
 }
 
 #[derive(Clone, Copy)]
-struct EscapeCtx {
+struct EscapeCtx<'a> {
     line: LineKind,
     asterisk_pair: bool,
     underscore_pair: bool,
     backtick_pair: bool,
     delimiter: Option<char>,
     link_text: bool,
+    footnote_labels: &'a FootnoteLabels,
 }
 
 #[derive(Default)]
@@ -462,8 +554,13 @@ impl MarkerCounts {
     }
 }
 
-impl EscapeCtx {
-    fn for_inlines(inlines: &[Inline], options: &MarkdownOptions, line: LineKind) -> EscapeCtx {
+impl<'a> EscapeCtx<'a> {
+    fn for_inlines(
+        inlines: &[Inline],
+        options: &MarkdownOptions,
+        line: LineKind,
+        footnote_labels: &'a FootnoteLabels,
+    ) -> EscapeCtx<'a> {
         let mut counts = MarkerCounts::default();
         counts.collect(inlines, options);
         EscapeCtx {
@@ -473,24 +570,25 @@ impl EscapeCtx {
             backtick_pair: counts.ticks >= 2,
             delimiter: None,
             link_text: false,
+            footnote_labels,
         }
     }
 
-    fn nested(self) -> EscapeCtx {
+    fn nested(self) -> EscapeCtx<'a> {
         EscapeCtx {
             line: LineKind::Inline,
             ..self
         }
     }
 
-    fn within_delimiter(self, token: &str) -> EscapeCtx {
+    fn within_delimiter(self, token: &str) -> EscapeCtx<'a> {
         EscapeCtx {
             delimiter: token.chars().next(),
             ..self.nested()
         }
     }
 
-    fn within_link_text(self) -> EscapeCtx {
+    fn within_link_text(self) -> EscapeCtx<'a> {
         EscapeCtx {
             link_text: true,
             ..self.nested()
@@ -498,8 +596,13 @@ impl EscapeCtx {
     }
 }
 
-fn render_block_inlines<S: TextSink>(inlines: &Inlines, options: &MarkdownOptions, out: &mut S) {
-    let ctx = EscapeCtx::for_inlines(inlines, options, LineKind::First);
+fn render_block_inlines<S: TextSink>(
+    inlines: &Inlines,
+    options: &MarkdownOptions,
+    labels: &FootnoteLabels,
+    out: &mut S,
+) {
+    let ctx = EscapeCtx::for_inlines(inlines, options, LineKind::First, labels);
     render_inlines(inlines, options, out, ctx, LinePos::Start);
 }
 
@@ -527,7 +630,7 @@ fn render_inlines<S: TextSink>(
     inlines: &Inlines,
     options: &MarkdownOptions,
     out: &mut S,
-    mut ctx: EscapeCtx,
+    mut ctx: EscapeCtx<'_>,
     mut pos: LinePos,
 ) {
     if pos == LinePos::Start
@@ -550,7 +653,7 @@ fn render_inline<S: TextSink>(
     options: &MarkdownOptions,
     out: &mut S,
     pos: LinePos,
-    ctx: EscapeCtx,
+    ctx: EscapeCtx<'_>,
 ) -> LinePos {
     match inline {
         Inline::Str(text) => {
@@ -691,6 +794,10 @@ fn render_inline<S: TextSink>(
         }
         Inline::Comment(text) => {
             emit_comment(text, out);
+            LinePos::Mid
+        }
+        Inline::FootnoteReference(label) => {
+            out.push_glued(&format!("[^{}]", label));
             LinePos::Mid
         }
         Inline::Image(url, title, link_type, alt) => {
@@ -854,7 +961,7 @@ fn escape_str<S: TextSink>(
     text: &str,
     following: &[Inline],
     pos: LinePos,
-    ctx: EscapeCtx,
+    ctx: EscapeCtx<'_>,
     out: &mut S,
 ) {
     let line_start = pos == LinePos::Start;
@@ -914,6 +1021,12 @@ fn escape_str<S: TextSink>(
             '[' => {
                 next == Some('[')
                     || (!chars[i + 1..].contains(&']') && closes_across_runs(following))
+                    || footnote_marker_ahead(
+                        &chars[i..],
+                        following,
+                        line_start && ordered_rules,
+                        ctx,
+                    )
             }
             '`' => ctx.backtick_pair,
             '#' if lead => {
@@ -936,6 +1049,28 @@ fn escape_str<S: TextSink>(
         result.push(ch);
     }
     out.push(&result);
+}
+
+fn footnote_marker_ahead(
+    chars: &[char],
+    following: &[Inline],
+    line_start: bool,
+    ctx: EscapeCtx<'_>,
+) -> bool {
+    let mut ahead: String = chars.iter().collect();
+    ahead.push_str(&following_text(following));
+    let Some(label) = footnote_marker_label(&ahead) else {
+        return false;
+    };
+    let definition = ahead[label.len() + 3..].starts_with(':');
+    (line_start && definition) || ctx.footnote_labels.contains(&footnote_label_key(label))
+}
+
+fn footnote_marker_label(text: &str) -> Option<&str> {
+    let rest = text.strip_prefix("[^")?;
+    let end = rest.find(']')?;
+    let label = &rest[..end];
+    (!label.is_empty() && !label.contains('[')).then_some(label)
 }
 
 fn starts_with_literal_checkbox(inlines: &Inlines) -> bool {
@@ -976,7 +1111,7 @@ fn emit_link<S: TextSink>(
     inlines: &Inlines,
     options: &MarkdownOptions,
     out: &mut S,
-    ctx: EscapeCtx,
+    ctx: EscapeCtx<'_>,
 ) {
     match link_type {
         LinkType::WikiLinkPiped => {
@@ -1010,7 +1145,7 @@ fn emit_image<S: TextSink>(
     alt: &Inlines,
     options: &MarkdownOptions,
     out: &mut S,
-    ctx: EscapeCtx,
+    ctx: EscapeCtx<'_>,
 ) {
     match link_type {
         LinkType::WikiLinkPiped => {
@@ -1080,19 +1215,26 @@ pub(crate) fn text_to_inlines(text: &str) -> Vec<Inline> {
     out
 }
 
-pub(crate) fn wrap_inlines(inlines: &Inlines, options: &MarkdownOptions, indent: usize) -> String {
+pub(crate) fn wrap_inlines(
+    inlines: &Inlines,
+    options: &MarkdownOptions,
+    indent: usize,
+    first_line_offset: usize,
+    labels: &FootnoteLabels,
+) -> String {
     let Some(width) = options.formatting.wrap_column() else {
         let mut out = String::new();
-        render_block_inlines(inlines, options, &mut out);
+        render_block_inlines(inlines, options, labels, &mut out);
         return out;
     };
     let effective = width.saturating_sub(indent).max(20);
+    let first_width = width.saturating_sub(indent + first_line_offset).max(20);
     let mut stream = TokenStream::default();
-    render_block_inlines(inlines, options, &mut stream);
-    stream.wrap_escaping_markers(effective)
+    render_block_inlines(inlines, options, labels, &mut stream);
+    stream.wrap_escaping_markers(effective, first_width)
 }
 
-fn greedy_wrap(words: &[Word], width: usize, escape_markers: bool) -> String {
+fn greedy_wrap(words: &[Word], width: usize, first_width: usize, escape_markers: bool) -> String {
     let mut lines: Vec<Vec<&str>> = Vec::new();
     let mut current: Vec<&str> = Vec::new();
     let mut current_width = 0;
@@ -1102,7 +1244,9 @@ fn greedy_wrap(words: &[Word], width: usize, escape_markers: bool) -> String {
         if current.is_empty() {
             current.push(token);
             current_width = token_width;
-        } else if word.starts_with_raw_html || current_width + 1 + token_width <= width {
+        } else if word.starts_with_raw_html
+            || current_width + 1 + token_width <= if lines.is_empty() { first_width } else { width }
+        {
             current.push(token);
             current_width += 1 + token_width;
         } else {
@@ -1146,7 +1290,9 @@ fn escaped_line_start(line: &[&str]) -> Option<String> {
     let heading = bytes.len() <= 6 && bytes.iter().all(|b| *b == b'#');
     let underline =
         line.len() == 1 && (bytes.iter().all(|b| *b == b'-') || bytes.iter().all(|b| *b == b'='));
-    if bullet || quote || heading || underline || starts_html_block(token) {
+    let footnote =
+        footnote_marker_label(token).is_some_and(|label| token[label.len() + 3..].starts_with(':'));
+    if bullet || quote || heading || underline || footnote || starts_html_block(token) {
         return Some(format!("\\{token}"));
     }
     if let Some(run) = code_fence_run(line) {
@@ -1339,8 +1485,16 @@ pub fn to_plain_text(content: &Inlines) -> String {
 }
 
 pub fn inlines_to_markdown(content: &Inlines, options: &MarkdownOptions) -> String {
+    inlines_to_markdown_with_labels(content, options, &FootnoteLabels::default())
+}
+
+pub(crate) fn inlines_to_markdown_with_labels(
+    content: &Inlines,
+    options: &MarkdownOptions,
+    labels: &FootnoteLabels,
+) -> String {
     let mut out = String::new();
-    let ctx = EscapeCtx::for_inlines(content, options, LineKind::Inline);
+    let ctx = EscapeCtx::for_inlines(content, options, LineKind::Inline, labels);
     render_inlines(content, options, &mut out, ctx, LinePos::Mid);
     out
 }

@@ -245,6 +245,8 @@ The seven types:
 
 An inclusion link (a lone reference to another document) is not a distinct
 type; it is matched as a `paragraph` whose `text` is the link text.
+Footnote definitions (`[^label]: …`) are not blocks: a schema neither sees nor
+counts them, and a footnote reference adds nothing to its paragraph's `text`.
 
 Bullet and ordered lists are **distinct types** — there is no `ordered`
 flag. A list's elements are its **items**; an item is itself a container

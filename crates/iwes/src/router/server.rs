@@ -3,7 +3,8 @@ use diwe::config::{Command, Configuration, FormatOptions, MarkdownOptions};
 use diwe::fs::{key_escapes_workspace, read_md_file};
 use itertools::Itertools;
 use liwe::collation::TitleCollator;
-use liwe::model::node::Node;
+use liwe::model::inline::footnote_labels_match;
+use liwe::model::node::{Node, NodeIter};
 use liwe::{
     graph::{DatabaseContext, Graph, GraphContext},
     model::{
@@ -17,7 +18,7 @@ use liwe::{
 };
 use lsp_server::ResponseError;
 use lsp_types::*;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::time::SystemTime;
 
 use super::{LspClient, ServerConfig};
@@ -180,6 +181,49 @@ impl Server {
             .unwrap_or(ReferenceType::Regular)
     }
 
+    fn footnote_label_at(&self, key: &Key, position: liwe::model::Position) -> Option<String> {
+        self.graph()
+            .parser(key)
+            .and_then(|parser| parser.footnote_label_at(position))
+    }
+
+    fn footnote_reference_label_at(
+        &self,
+        key: &Key,
+        position: liwe::model::Position,
+    ) -> Option<String> {
+        self.graph()
+            .parser(key)
+            .and_then(|parser| parser.footnote_reference_at(position))
+            .map(|reference| reference.label)
+    }
+
+    fn footnote_hover(&self, key: &Key, label: &str) -> Option<Hover> {
+        let definition = (&self.graph)
+            .collect(key)
+            .footnote_definitions()
+            .into_iter()
+            .find(|definition| {
+                definition
+                    .footnote_label()
+                    .is_some_and(|defined| footnote_labels_match(defined, label))
+            })?;
+        let content = Tree::new_generated(Node::Document(key.clone(), None), definition.children);
+        let markdown = content
+            .iter()
+            .to_text(&key.parent(), self.graph.format_options());
+        if markdown.trim().is_empty() {
+            return None;
+        }
+        Some(Hover {
+            contents: HoverContents::Markup(MarkupContent {
+                kind: MarkupKind::Markdown,
+                value: markdown,
+            }),
+            range: None,
+        })
+    }
+
     pub fn handle_hover(&self, params: HoverParams) -> Option<Hover> {
         let key = params
             .text_document_position_params
@@ -188,6 +232,10 @@ impl Server {
             .to_key(&self.base_path);
         let relative_to = key.parent();
         let position = params.text_document_position_params.position;
+
+        if let Some(label) = self.footnote_reference_label_at(&key, position.to_model()) {
+            return self.footnote_hover(&key, &label);
+        }
 
         let url = self
             .graph()
@@ -296,6 +344,13 @@ impl Server {
             .uri
             .to_key(&self.base_path);
 
+        if let Some(items) = self.footnote_completion(&key, &params) {
+            return CompletionResponse::List(CompletionList {
+                is_incomplete: false,
+                items,
+            });
+        }
+
         let (bracket_prefix, query_len, replace_start_char, trailing_close) = self
             .graph
             .get_document(&key)
@@ -355,6 +410,59 @@ impl Server {
         })
     }
 
+    fn footnote_completion(
+        &self,
+        key: &Key,
+        params: &CompletionParams,
+    ) -> Option<Vec<CompletionItem>> {
+        let position = params.text_document_position.position;
+        let content = self.graph.get_document(key)?;
+        let line = content.lines().nth(position.line as usize).unwrap_or("");
+        let cursor_byte = utf16_to_byte_offset(line, position.character)
+            .unwrap_or(line.len())
+            .min(line.len());
+        let before_cursor = &line[..cursor_byte];
+        let after_cursor = &line[cursor_byte..];
+        let triggered_by_caret = params
+            .context
+            .as_ref()
+            .and_then(|context| context.trigger_character.as_deref())
+            == Some("^");
+        let Some(open) = before_cursor.rfind("[^") else {
+            return triggered_by_caret.then(Vec::new);
+        };
+        let query = &before_cursor[open + 2..];
+        if query.contains(|c: char| c.is_whitespace() || c == ']' || c == '[') {
+            return triggered_by_caret.then(Vec::new);
+        }
+        let start = byte_to_utf16_offset(line, open).unwrap_or(position.character);
+        let trailing = if after_cursor.starts_with(']') { 1 } else { 0 };
+        let range = Range::new(
+            Position::new(position.line, start),
+            Position::new(position.line, position.character + trailing),
+        );
+        let definitions = self
+            .graph()
+            .parser(key)
+            .map(|parser| parser.footnote_definitions())
+            .unwrap_or_default();
+        Some(
+            definitions
+                .into_iter()
+                .map(|definition| CompletionItem {
+                    label: definition.label.clone(),
+                    detail: Some(definition.first_line()).filter(|line| !line.is_empty()),
+                    filter_text: Some(format!("[^{}", definition.label)),
+                    text_edit: Some(CompletionTextEdit::Edit(TextEdit {
+                        range,
+                        new_text: format!("[^{}]", definition.label),
+                    })),
+                    ..Default::default()
+                })
+                .collect(),
+        )
+    }
+
     pub fn resolve_completion(&self, completion: CompletionItem) -> CompletionItem {
         completion
     }
@@ -380,6 +488,23 @@ impl Server {
             .to_key(&self.base_path);
         let relative_to = key.parent();
         let position = params.text_document_position_params.position;
+
+        if let Some(label) = self.footnote_reference_label_at(&key, position.to_model()) {
+            let uri = params.text_document_position_params.text_document.uri;
+            return DefinitionResult::Internal(
+                match self
+                    .graph()
+                    .parser(&key)
+                    .and_then(|parser| parser.footnote_definition(&label))
+                {
+                    Some(definition) => GotoDefinitionResponse::Scalar(Location::new(
+                        uri,
+                        definition.label_range.to_lsp(),
+                    )),
+                    None => GotoDefinitionResponse::Array(vec![]),
+                },
+            );
+        }
 
         let Some(url) = self
             .graph()
@@ -543,6 +668,22 @@ impl Server {
         &self,
         params: TextDocumentPositionParams,
     ) -> Option<PrepareRenameResponse> {
+        let key = params.text_document.uri.to_key(&self.base_path);
+        let position = params.position.to_model();
+        if let Some(parser) = self.graph().parser(&key) {
+            if let Some(reference) = parser.footnote_reference_at(position) {
+                return Some(PrepareRenameResponse::RangeWithPlaceholder {
+                    range: reference.label_range().to_lsp(),
+                    placeholder: reference.label,
+                });
+            }
+            if let Some(definition) = parser.footnote_definition_at(position) {
+                return Some(PrepareRenameResponse::RangeWithPlaceholder {
+                    range: definition.label_text_range().to_lsp(),
+                    placeholder: definition.label,
+                });
+            }
+        }
         self.graph()
             .parser(&params.text_document.uri.to_key(&self.base_path))
             .and_then(|parser| parser.link_at(params.position.to_model()))
@@ -566,6 +707,11 @@ impl Server {
             .to_key(&self.base_path);
         let relative_to = &doc_key.parent();
         let position = params.text_document_position.position.to_model();
+
+        if let Some(label) = self.footnote_label_at(&doc_key, position) {
+            return self.rename_footnote(&doc_key, &params, &label);
+        }
+
         let reference_type = self.ref_type_at(&doc_key, position);
 
         if params.new_name.trim().is_empty() {
@@ -645,6 +791,94 @@ impl Server {
         )
     }
 
+    fn rename_footnote(
+        &self,
+        key: &Key,
+        params: &RenameParams,
+        label: &str,
+    ) -> Result<Option<WorkspaceEdit>, ResponseError> {
+        let new_label = params.new_name.as_str();
+        let rejection = |message: String| ResponseError {
+            code: 1,
+            message,
+            data: None,
+        };
+        if new_label.is_empty() {
+            return Err(rejection("The footnote label cannot be empty".to_string()));
+        }
+        if new_label.contains(|c: char| c.is_whitespace() || c == ']' || c == '[') {
+            return Err(rejection(format!(
+                "The footnote label {} cannot contain whitespace or brackets",
+                new_label
+            )));
+        }
+        let Some(parser) = self.graph().parser(key) else {
+            return Ok(None);
+        };
+        let taken = parser.footnote_definitions().iter().any(|definition| {
+            footnote_labels_match(&definition.label, new_label)
+                && !footnote_labels_match(&definition.label, label)
+        });
+        if taken {
+            return Err(rejection(format!(
+                "The footnote label {} is already taken",
+                new_label
+            )));
+        }
+        let edits = parser
+            .footnote_definitions()
+            .into_iter()
+            .filter(|definition| footnote_labels_match(&definition.label, label))
+            .map(|definition| definition.label_text_range())
+            .chain(
+                parser
+                    .footnote_references(label)
+                    .into_iter()
+                    .map(|reference| reference.label_range()),
+            )
+            .sorted_by_key(|range| (range.start.line, range.start.character))
+            .map(|range| TextEdit {
+                range: range.to_lsp(),
+                new_text: new_label.to_string(),
+            })
+            .collect_vec();
+        Ok(Some(WorkspaceEdit {
+            changes: Some(HashMap::from([(
+                params.text_document_position.text_document.uri.clone(),
+                edits,
+            )])),
+            document_changes: None,
+            change_annotations: None,
+        }))
+    }
+
+    fn footnote_references(
+        &self,
+        key: &Key,
+        params: &ReferenceParams,
+        label: &str,
+    ) -> Vec<Location> {
+        let uri = &params.text_document_position.text_document.uri;
+        let Some(parser) = self.graph().parser(key) else {
+            return vec![];
+        };
+        parser
+            .footnote_definitions()
+            .into_iter()
+            .filter(|definition| footnote_labels_match(&definition.label, label))
+            .filter(|_| params.context.include_declaration)
+            .map(|definition| definition.label_range)
+            .chain(
+                parser
+                    .footnote_references(label)
+                    .into_iter()
+                    .map(|reference| reference.inline_range),
+            )
+            .sorted_by_key(|range| (range.start.line, range.start.character))
+            .map(|range| Location::new(uri.clone(), range.to_lsp()))
+            .collect_vec()
+    }
+
     pub fn handle_references(&self, params: ReferenceParams) -> Vec<Location> {
         let key = params
             .text_document_position
@@ -654,6 +888,11 @@ impl Server {
 
         let relative_to = &key.parent();
         let position = params.text_document_position.position.to_model();
+
+        if let Some(label) = self.footnote_label_at(&key, position) {
+            return self.footnote_references(&key, &params, &label);
+        }
+
         let reference_type = self.ref_type_at(&key, position);
 
         let key_under_cursor = self
@@ -833,6 +1072,9 @@ impl Server {
                     (Some((line_range.end - 1) as u32), lang.clone())
                 }
                 Node::Quote() if line_range.end > line_range.start + 1 => {
+                    (Some((line_range.end - 1) as u32), None)
+                }
+                Node::Footnote(_) if line_range.end > line_range.start + 1 => {
                     (Some((line_range.end - 1) as u32), None)
                 }
                 Node::BulletList()

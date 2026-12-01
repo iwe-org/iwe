@@ -1,7 +1,11 @@
 use indoc::indoc;
 use liwe::graph::Graph;
+use liwe::graph::GraphContext;
 use liwe::model::config::{DjotOptions, FormatOptions, MarkdownOptions};
-use liwe::query::{execute, parse_operation, OperationKind, Outcome};
+use liwe::model::node::NodeIter;
+use liwe::model::Key;
+use liwe::query::block_update::plan_and_apply;
+use liwe::query::{execute, parse_operation, Operation, OperationKind, Outcome};
 use liwe::state::{from_indoc, to_indoc};
 use pretty_assertions::assert_str_eq;
 
@@ -55,6 +59,74 @@ fn parse_err(yaml: &str) -> String {
     parse_operation(yaml, OperationKind::Update)
         .expect_err("expected parse error")
         .to_string()
+}
+
+#[test]
+fn delete_footnote_keeps_references_as_text() {
+    assert_update(
+        indoc! {"
+            # Doc
+
+            Text.[^n]
+
+            [^n]: note
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $delete:
+                $footnote: {}
+        "},
+        indoc! {"
+            # Doc
+
+            Text.[^n]
+        "},
+    );
+}
+
+#[test]
+fn insert_lone_link_inside_footnote_is_inline_reference() {
+    let docs = indoc! {"
+        Text.[^n]
+
+        [^n]: First.
+        _
+        # Target
+    "};
+    let yaml = indoc! {"
+        filter: { $key: '1' }
+        update:
+          $insertAfter:
+            $paragraph: { $text: First. }
+            content: '[Target](2)'
+    "};
+    let graph = Graph::import(&from_indoc(docs), MarkdownOptions::default(), None);
+    let Operation::Update(op) = parse_operation(yaml, OperationKind::Update).expect("parses")
+    else {
+        panic!("expected update operation");
+    };
+    let trees = plan_and_apply(&graph, &[Key::name("1")], &op.update.block_ops).expect("applies");
+    let updated = trees.get(&Key::name("1")).expect("updated tree");
+
+    let markdown = updated
+        .iter()
+        .to_text("", &MarkdownOptions::default().into());
+    assert_str_eq!(
+        indoc! {"
+            Text.[^n]
+
+            [^n]: First.
+
+                [Target](2)
+        "},
+        markdown
+    );
+
+    let mut reloaded = graph.export();
+    reloaded.insert("1".to_string(), markdown);
+    let reloaded = Graph::import(&reloaded, MarkdownOptions::default(), None);
+    assert_eq!(updated, &(&reloaded).collect(&Key::name("1")));
 }
 
 #[test]
@@ -511,7 +583,7 @@ fn append_on_paragraph_is_rejected() {
     assert_str_eq!(
         err,
         indoc! {"
-            $append target is not a container (header, item, list, or quote)
+            $append target is not a container (header, item, list, quote, or footnote)
               1 › \"para\""}
     );
 }

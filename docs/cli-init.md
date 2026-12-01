@@ -94,7 +94,7 @@ document_template = "# {{title}}\n\n{{content}}"
 | -------------------- | ------- | --------------------------------------------------------------------------------- |
 | `link_format`        | `null`  | Link style for completions: `markdown` or `wiki` (overridden by a typed `[`/`[[`) |
 | `min_prefix_length`  | `0`     | Characters required in the search query before completions appear                 |
-| `trigger_characters` | `["["]` | Characters that open the completion popup in the editor                           |
+| `trigger_characters` | `["[", "^"]` | Characters that open the completion popup in the editor                           |
 
 
 ## Example

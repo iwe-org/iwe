@@ -124,6 +124,25 @@ fn block_to_djot(block: &Block, options: &DjotOptions, indent: usize) -> String 
             list_to_djot(items, options, Some(*start), false, indent)
         }
         Block::Table(header, alignment, rows) => table_to_djot(header, alignment, rows, options),
+        Block::FootnoteDefinition(label, blocks) => {
+            let prefix = format!("[^{}]:", label);
+            if blocks.is_empty() {
+                return format!("{}\n", prefix);
+            }
+            blocks_to_djot(blocks, options, false, indent + 4)
+                .lines()
+                .enumerate()
+                .map(|(n, line)| {
+                    if n == 0 {
+                        format!("{} {}\n", prefix, line)
+                    } else if line.is_empty() {
+                        "\n".to_string()
+                    } else {
+                        format!("    {}\n", line)
+                    }
+                })
+                .collect()
+        }
     }
 }
 
@@ -363,6 +382,7 @@ fn render_inline_djot<S: TextSink>(
             out.push(text);
             out.push("%}");
         }
+        Inline::FootnoteReference(label) => out.push_glued(&format!("[^{}]", label)),
         Inline::Space => out.space(),
         Inline::SoftBreak => out.soft_break(),
         Inline::LineBreak => out.line_break("\\\n"),

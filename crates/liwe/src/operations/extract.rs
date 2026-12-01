@@ -11,6 +11,7 @@ use crate::model::{Key, NodeId};
 
 use super::changes::{Changes, OperationError};
 use super::config::ExtractConfig;
+use super::footnotes::place_footnote_definitions;
 use super::util::{format_target_key, KeyFormatContext};
 
 pub fn extract(
@@ -79,9 +80,6 @@ pub fn extract(
 
     let format = graph.format_options().clone();
 
-    let extracted = tree.get(target_id);
-    let new_markdown = extracted.iter().to_text(&new_key.parent(), &format);
-
     let reference_type = match &config.link_type {
         Some(LinkType::WikiLink) => ReferenceType::WikiLink,
         Some(LinkType::Markdown) | None => ReferenceType::Regular,
@@ -95,6 +93,9 @@ pub fn extract(
         &section_title,
         reference_type,
     );
+
+    let (updated_tree, extracted) = place_footnote_definitions(&updated_tree, &tree.get(target_id));
+    let new_markdown = extracted.iter().to_text(&new_key.parent(), &format);
 
     let source_markdown = updated_tree.iter().to_text(&source_key.parent(), &format);
 
@@ -247,14 +248,13 @@ pub fn extract_all(
         generated_keys.push(new_key.clone());
 
         let extracted = current_tree.get(*section_id);
-        let new_markdown = extracted.iter().to_text(&new_key.parent(), &format);
 
         let reference_type = match &config.link_type {
             Some(LinkType::WikiLink) => ReferenceType::WikiLink,
             Some(LinkType::Markdown) | None => ReferenceType::Regular,
         };
 
-        current_tree = extract_section(
+        let remaining = extract_section(
             &current_tree,
             *section_id,
             parent_id,
@@ -262,6 +262,10 @@ pub fn extract_all(
             &section_title,
             reference_type,
         );
+
+        let (remaining, extracted) = place_footnote_definitions(&remaining, &extracted);
+        current_tree = remaining;
+        let new_markdown = extracted.iter().to_text(&new_key.parent(), &format);
 
         result.add_create(new_key, new_markdown);
     }

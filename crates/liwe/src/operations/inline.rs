@@ -11,6 +11,7 @@ use crate::model::{Key, NodeId};
 
 use super::changes::{Changes, OperationError};
 use super::config::InlineConfig;
+use super::footnotes::{footnote_label_scope, rename_colliding_footnotes};
 
 pub fn inline(
     graph: &Graph,
@@ -50,7 +51,10 @@ pub fn inline(
     }
 
     let format = graph.format_options().clone();
-    let inline_tree = graph.collect(&inline_key);
+    let inline_tree = rename_colliding_footnotes(
+        &graph.collect(&inline_key),
+        &mut footnote_label_scope(&tree),
+    );
 
     let mut result = Changes::default();
 

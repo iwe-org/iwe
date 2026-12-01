@@ -1,6 +1,6 @@
 use crate::model::{
     config::FormatOptions,
-    document::{Document, DocumentInline},
+    document::{Document, DocumentInline, FootnoteDefinition, FootnoteReference},
     Position,
 };
 
@@ -20,6 +20,30 @@ impl Parser {
 
     pub fn link_at(&self, position: Position) -> Option<DocumentInline> {
         self.document.link_at(position)
+    }
+
+    pub fn footnote_reference_at(&self, position: Position) -> Option<FootnoteReference> {
+        self.document.footnote_reference_at(position)
+    }
+
+    pub fn footnote_definition_at(&self, position: Position) -> Option<FootnoteDefinition> {
+        self.document.footnote_definition_at(position)
+    }
+
+    pub fn footnote_label_at(&self, position: Position) -> Option<String> {
+        self.document.footnote_label_at(position)
+    }
+
+    pub fn footnote_definition(&self, label: &str) -> Option<FootnoteDefinition> {
+        self.document.footnote_definition(label)
+    }
+
+    pub fn footnote_references(&self, label: &str) -> Vec<FootnoteReference> {
+        self.document.footnote_references(label)
+    }
+
+    pub fn footnote_definitions(&self) -> Vec<FootnoteDefinition> {
+        self.document.footnote_definitions()
     }
 
     pub fn url_at(&self, position: Position) -> Option<String> {
