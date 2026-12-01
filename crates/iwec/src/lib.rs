@@ -776,7 +776,7 @@ pub struct IweServer {
 #[tool_router]
 impl IweServer {
     #[tool(
-        description = "Search and discover documents in the knowledge graph. Supports fuzzy text query (`query`), root filter (`roots`), direct-reference filters (`refs_to`, `refs_from`), and the structural set selector (`in` / `in_any` / `not_in` / `max_depth`) for transitive sub-document AND/OR/NOT queries with configurable depth."
+        description = "Search and discover documents in the knowledge graph. Supports fuzzy match on title and key (`fuzzy`), full-text match on title and body (`lexical`, fused with `fuzzy` when both are given), direct-reference filters (`refs_to`, `refs_from`), the structural set selector (`in` / `in_any` / `not_in` / `max_depth`) for transitive sub-document AND/OR/NOT queries with configurable depth, result and token caps (`limit`, `max_tokens`, `max_document_tokens`), and projections (`project`, `add_fields`)."
     )]
     async fn iwe_find(
         &self,
