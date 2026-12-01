@@ -73,6 +73,7 @@ pub enum BlockOp {
     Contains(Box<BlockPredicate>),
     Section(Box<BlockPredicate>),
     Quote(Box<BlockPredicate>),
+    Footnote(Box<BlockPredicate>),
     List(Box<BlockPredicate>),
     Type(BlockType, Box<BlockPredicate>),
     References(Key),
@@ -123,7 +124,10 @@ impl BlockPredicate {
     fn carries_contents(&self) -> bool {
         self.is_empty()
             || self.0.iter().any(|op| match op {
-                BlockOp::Section(_) | BlockOp::Quote(_) | BlockOp::List(_) => true,
+                BlockOp::Section(_)
+                | BlockOp::Quote(_)
+                | BlockOp::Footnote(_)
+                | BlockOp::List(_) => true,
                 BlockOp::And(preds) => preds.iter().any(BlockPredicate::carries_contents),
                 BlockOp::Or(preds) => preds.iter().all(BlockPredicate::carries_contents),
                 _ => false,
@@ -178,6 +182,10 @@ impl BlockPredicate {
 
     pub fn quote(self, inner: BlockPredicate) -> Self {
         self.with(BlockOp::Quote(Box::new(inner)))
+    }
+
+    pub fn footnote(self, inner: BlockPredicate) -> Self {
+        self.with(BlockOp::Footnote(Box::new(inner)))
     }
 
     pub fn list(self, inner: BlockPredicate) -> Self {
@@ -282,6 +290,7 @@ fn parse_entry(key: &str, value: &Value) -> Result<BlockOp, ParseError> {
         }
         "$section" => parse_root_arg(value, "$section").map(|p| BlockOp::Section(Box::new(p))),
         "$quote" => parse_empty_head(value, "$quote").map(|p| BlockOp::Quote(Box::new(p))),
+        "$footnote" => parse_empty_head(value, "$footnote").map(|p| BlockOp::Footnote(Box::new(p))),
         "$list" => parse_empty_head(value, "$list").map(|p| BlockOp::List(Box::new(p))),
         "$header" => parse_type_arg(value, "$header", BlockType::Header),
         "$paragraph" => parse_type_arg(value, "$paragraph", BlockType::Paragraph),

@@ -128,7 +128,7 @@ impl std::fmt::Display for EvalError {
         match self {
             EvalError::AppendNonContainer { blocks } => write!(
                 f,
-                "$append target is not a container (header, item, list, or quote)\n{}",
+                "$append target is not a container (header, item, list, quote, or footnote)\n{}",
                 blocks_str(blocks)
             ),
             EvalError::ReplaceTextNoText { blocks } => write!(
@@ -576,66 +576,79 @@ fn strip_ids(tree: Tree) -> Tree {
 }
 
 fn apply_edits(tree: &Tree, edits: &HashMap<NodeId, Action>) -> Tree {
+    apply_edits_within(tree, edits, tree.is_footnote())
+}
+
+fn fragment_within(frag: &[Tree], inside_footnote: bool) -> Vec<Tree> {
+    if inside_footnote {
+        frag.iter().map(Tree::references_to_leaves).collect()
+    } else {
+        frag.to_vec()
+    }
+}
+
+fn apply_edits_within(tree: &Tree, edits: &HashMap<NodeId, Action>, inside_footnote: bool) -> Tree {
     let mut children = Vec::new();
     for child in &tree.children {
         let action = edits.get(&child.id);
+        let child_inside = inside_footnote || child.is_footnote();
         match action {
             Some(Action::Delete) => {}
             Some(Action::Dissolve) => {
-                let updated = apply_edits(child, edits);
+                let updated = apply_edits_within(child, edits, child_inside);
                 children.extend(updated.children);
             }
-            Some(Action::Replace(frag)) => children.extend(frag.iter().cloned()),
+            Some(Action::Replace(frag)) => children.extend(fragment_within(frag, inside_footnote)),
             Some(Action::RetitleHeader { inlines, prepend }) => {
-                let mut updated = apply_edits(child, edits);
+                let mut updated = apply_edits_within(child, edits, child_inside);
                 updated.node = with_inlines(&updated.node, inlines.clone());
-                let mut new_children = prepend.clone();
+                let mut new_children = fragment_within(prepend, child_inside);
                 new_children.extend(updated.children);
                 updated.children = new_children;
                 children.push(updated);
             }
             Some(Action::DissolveReplace(frag)) => {
-                let updated = apply_edits(child, edits);
-                children.extend(frag.iter().cloned());
+                let updated = apply_edits_within(child, edits, child_inside);
+                children.extend(fragment_within(frag, inside_footnote));
                 children.extend(updated.children);
             }
             Some(Action::InsertBefore(frag)) => {
-                children.extend(frag.iter().cloned());
-                children.push(apply_edits(child, edits));
+                children.extend(fragment_within(frag, inside_footnote));
+                children.push(apply_edits_within(child, edits, child_inside));
             }
             Some(Action::InsertAfter(frag)) => {
-                children.push(apply_edits(child, edits));
-                children.extend(frag.iter().cloned());
+                children.push(apply_edits_within(child, edits, child_inside));
+                children.extend(fragment_within(frag, inside_footnote));
             }
             Some(Action::InsertFirstChild(frag)) => {
-                let mut updated = apply_edits(child, edits);
-                let mut new_children = frag.clone();
+                let mut updated = apply_edits_within(child, edits, child_inside);
+                let mut new_children = fragment_within(frag, child_inside);
                 new_children.extend(updated.children);
                 updated.children = new_children;
                 children.push(updated);
             }
             Some(Action::Append(frag)) => {
-                let mut updated = apply_edits(child, edits);
-                updated.children.extend(frag.iter().cloned());
+                let mut updated = apply_edits_within(child, edits, child_inside);
+                updated.children.extend(fragment_within(frag, child_inside));
                 children.push(updated);
             }
             Some(Action::SetInlines(inlines)) => {
-                let mut updated = apply_edits(child, edits);
+                let mut updated = apply_edits_within(child, edits, child_inside);
                 updated.node = with_inlines(&updated.node, inlines.clone());
                 children.push(updated);
             }
             Some(Action::SetRefText(text)) => {
-                let mut updated = apply_edits(child, edits);
+                let mut updated = apply_edits_within(child, edits, child_inside);
                 updated.node = with_ref_text(&updated.node, text.clone());
                 children.push(updated);
             }
             Some(Action::SetRawContent(content)) => {
-                let mut updated = apply_edits(child, edits);
+                let mut updated = apply_edits_within(child, edits, child_inside);
                 updated.node = with_raw_content(&updated.node, content.clone());
                 children.push(updated);
             }
             None => {
-                let updated = apply_edits(child, edits);
+                let updated = apply_edits_within(child, edits, child_inside);
                 if !(updated.is_list() && updated.children.is_empty()) {
                     children.push(updated);
                 }

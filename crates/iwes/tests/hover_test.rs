@@ -162,3 +162,24 @@ fn hover_markdown_link_resolves_relative_to_current_directory() {
         }),
     );
 }
+
+#[test]
+fn hover_on_footnote_reference_shows_definition() {
+    Fixture::with(indoc! {"
+        Text.[^n]
+
+        [^n]: First line.
+
+            Second line.
+        "})
+    .assert_response::<HoverRequest>(
+        uri(1).to_hover_params(0, 6),
+        Some(Hover {
+            contents: HoverContents::Markup(MarkupContent {
+                kind: MarkupKind::Markdown,
+                value: "First line.\n\nSecond line.\n".to_string(),
+            }),
+            range: None,
+        }),
+    );
+}

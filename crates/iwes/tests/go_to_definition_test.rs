@@ -1,5 +1,6 @@
 use diwe::config::MarkdownOptions;
 use indoc::indoc;
+use lsp_types::{GotoDefinitionResponse, Location, Position, Range};
 
 use crate::fixture::*;
 
@@ -413,4 +414,34 @@ fn definition_of_a_parent_link_inside_the_workspace() {
             uri_from("notes/a").to_goto_definition_params(0, 0),
             goto_definition_response_single(file_uri("top.md")),
         );
+}
+
+#[test]
+fn footnote_reference_goes_to_definition() {
+    Fixture::with(indoc! {"
+        Text.[^n] More.[^n]
+
+        [^n]: note
+        "})
+    .go_to_definition(
+        uri(1).to_goto_definition_params(0, 16),
+        GotoDefinitionResponse::Scalar(Location::new(
+            uri(1),
+            Range::new(Position::new(2, 0), Position::new(2, 4)),
+        )),
+    );
+}
+
+#[test]
+fn footnote_reference_without_definition_has_no_definition() {
+    Fixture::with_options(
+        indoc! {"
+            Text.[^n]
+            "},
+        MarkdownOptions::default(),
+    )
+    .go_to_definition(
+        uri(1).to_goto_definition_params(0, 6),
+        goto_definition_response_empty(),
+    );
 }

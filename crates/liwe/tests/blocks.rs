@@ -44,6 +44,14 @@ pub fn quotes() -> BlockPredicate {
     quote(any())
 }
 
+pub fn footnote(inner: BlockPredicate) -> BlockPredicate {
+    any().footnote(inner)
+}
+
+pub fn footnotes() -> BlockPredicate {
+    footnote(any())
+}
+
 pub fn list(inner: BlockPredicate) -> BlockPredicate {
     any().list(inner)
 }

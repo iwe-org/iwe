@@ -366,6 +366,10 @@
           "description": "A list together with its items; the root has no own text, so the scalar shorthand and direct text predicates are errors.",
           "$ref": "#/$defs/emptyHeadPredicate"
         },
+        "$footnote": {
+          "description": "A footnote definition together with the blocks of the note; the root has no own text, so the scalar shorthand and direct text predicates are errors.",
+          "$ref": "#/$defs/emptyHeadPredicate"
+        },
         "$references": {
           "description": "Blocks whose own content links to the key.",
           "type": "string"

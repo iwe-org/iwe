@@ -92,3 +92,43 @@ async fn extract_not_found() {
         .await;
     assert!(result.is_err());
 }
+
+#[tokio::test]
+async fn extract_carries_referenced_footnote_definition() {
+    let f = Fixture::with_documents(vec![(
+        "1",
+        "# Root\n\n## Section A\n\nContent A.[^a]\n\n## Section B\n\nContent B.\n\n[^a]: note a\n",
+    )])
+    .await;
+
+    let result = f
+        .call_tool("iwe_extract", json!({"key": "1", "section": "Section A"}))
+        .await;
+    let output = Fixture::result_json(&result);
+    let created_key = output["creates"][0]["key"].as_str().unwrap().to_string();
+
+    assert_eq!(
+        "# Section A\n\nContent A.[^a]\n\n[^a]: note a\n",
+        retrieved_content(&f, &created_key).await
+    );
+    assert_eq!(
+        format!(
+            "# Root\n\n[Section A]({})\n\n## Section B\n\nContent B.\n",
+            created_key
+        ),
+        retrieved_content(&f, "1").await
+    );
+}
+
+async fn retrieved_content(f: &Fixture, key: &str) -> String {
+    let retrieve = f
+        .call_tool(
+            "iwe_retrieve",
+            json!({"keys": [key], "depth": 0, "backlinks": false}),
+        )
+        .await;
+    Fixture::result_json(&retrieve)[0]["content"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}

@@ -87,11 +87,7 @@ fn build_blocks(
         if pointer.is_section() {
             break;
         }
-        if pointer.is_comment() || pointer.is_html() {
-            cursor = pointer.next_id();
-            continue;
-        }
-        blocks.push(build_block(graph, key, id, count));
+        blocks.extend(build_block(graph, key, id, count));
         cursor = pointer.next_id();
     }
     blocks
@@ -102,15 +98,14 @@ fn build_block(
     key: &Key,
     id: NodeId,
     count: impl Fn(&str) -> usize + Copy,
-) -> Block {
+) -> Option<Block> {
     let pointer = GraphNodePointer::new(graph, id);
     let node = pointer.node().expect("block node to exist");
+    let kind = block_kind(&node)?;
 
     let text = node.plain_text();
     let text_tokens = count(&text);
     let subtree_tokens = count(&subtree_text(graph, key, id));
-
-    let kind = block_kind(&node);
 
     let lang = match &node {
         Node::Raw(lang, _) => lang.clone(),
@@ -126,7 +121,7 @@ fn build_block(
         _ => Vec::new(),
     };
 
-    Block {
+    Some(Block {
         kind,
         text,
         text_tokens,
@@ -134,7 +129,7 @@ fn build_block(
         lang,
         items,
         blocks,
-    }
+    })
 }
 
 fn build_items(
@@ -165,18 +160,18 @@ fn build_items(
     items
 }
 
-fn block_kind(node: &Node) -> BlockKind {
+fn block_kind(node: &Node) -> Option<BlockKind> {
     match node {
-        Node::Leaf(_) => BlockKind::Paragraph,
-        Node::BulletList() => BlockKind::BulletList,
-        Node::OrderedList(_) => BlockKind::OrderedList,
-        Node::Raw(_, _) => BlockKind::Code,
-        Node::Quote() => BlockKind::Quote,
-        Node::Table(_) => BlockKind::Table,
-        Node::Reference(_) => BlockKind::Paragraph,
-        Node::HorizontalRule() => BlockKind::Rule,
-        Node::Comment(_) | Node::Html(_) => BlockKind::Paragraph,
-        Node::Document(_, _) | Node::Section(_) | Node::Item(_, _) => BlockKind::Paragraph,
+        Node::Leaf(_) => Some(BlockKind::Paragraph),
+        Node::BulletList() => Some(BlockKind::BulletList),
+        Node::OrderedList(_) => Some(BlockKind::OrderedList),
+        Node::Raw(_, _) => Some(BlockKind::Code),
+        Node::Quote() => Some(BlockKind::Quote),
+        Node::Table(_) => Some(BlockKind::Table),
+        Node::Reference(_) => Some(BlockKind::Paragraph),
+        Node::HorizontalRule() => Some(BlockKind::Rule),
+        Node::Comment(_) | Node::Html(_) | Node::Footnote(_) => None,
+        Node::Document(_, _) | Node::Section(_) | Node::Item(_, _) => Some(BlockKind::Paragraph),
     }
 }
 
@@ -374,6 +369,21 @@ mod tests {
                     )],
                 )],
             }
+        );
+    }
+
+    #[test]
+    fn skips_footnote_definitions() {
+        let graph = graph_from("# Section\n\npara one[^n]\n\n[^n]: note\n");
+        let document = build_document(&graph, &Key::name("doc"), |_| 0);
+        assert_eq!(
+            document.sections,
+            vec![section(
+                "Section",
+                1,
+                vec![block(BlockKind::Paragraph, "para one")],
+                vec![]
+            )]
         );
     }
 

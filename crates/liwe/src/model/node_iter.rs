@@ -192,4 +192,8 @@ pub trait NodeIter<'a>: Sized {
     fn is_quote(&self) -> bool {
         matches!(self.node(), Some(Node::Quote()))
     }
+
+    fn is_footnote(&self) -> bool {
+        matches!(self.node(), Some(Node::Footnote(_)))
+    }
 }

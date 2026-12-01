@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_yaml::Mapping;
 
 use super::{InlineRange, Position};
-use crate::model::inline::Inline;
+use crate::model::inline::{footnote_labels_match, Inline};
 use crate::model::node::ColumnAlignment;
 use crate::model::reference::{Reference, ReferenceType, Target as RefTarget};
 use crate::model::{Key, Lang, LineRange};
@@ -27,6 +27,7 @@ pub enum DocumentBlock {
     Table(Table),
     Comment(Comment),
     Html(HtmlBlock),
+    FootnoteDefinition(FootnoteDefinition),
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -53,6 +54,7 @@ pub enum DocumentInline {
     Symbol(Symbol),
     Span(Span),
     Comment(String),
+    FootnoteReference(FootnoteReference),
 }
 
 impl Document {
@@ -67,6 +69,75 @@ impl Document {
         self.blocks
             .iter()
             .find_map(|block| block.block_at_position(position))
+    }
+
+    fn all_blocks(&self) -> Vec<&DocumentBlock> {
+        let mut blocks = Vec::new();
+        for block in &self.blocks {
+            block.collect_blocks(&mut blocks);
+        }
+        blocks
+    }
+
+    fn all_footnote_references(&self) -> Vec<FootnoteReference> {
+        let mut references = Vec::new();
+        for block in self.all_blocks() {
+            for inline in block.child_inlines() {
+                inline.collect_footnote_references(&mut references);
+            }
+        }
+        references
+    }
+
+    pub fn footnote_definitions(&self) -> Vec<FootnoteDefinition> {
+        self.all_blocks()
+            .into_iter()
+            .filter_map(|block| match block {
+                DocumentBlock::FootnoteDefinition(definition) => Some(definition.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    pub fn footnote_reference_at(&self, position: Position) -> Option<FootnoteReference> {
+        self.all_footnote_references()
+            .into_iter()
+            .find(|reference| reference.inline_range.contains(&position))
+    }
+
+    pub fn footnote_definition_at(&self, position: Position) -> Option<FootnoteDefinition> {
+        self.footnote_definitions()
+            .into_iter()
+            .find(|definition| definition.label_range.contains(&position))
+    }
+
+    pub fn footnote_label_at(&self, position: Position) -> Option<String> {
+        self.footnote_reference_at(position)
+            .map(|reference| reference.label)
+            .or_else(|| {
+                self.footnote_definition_at(position)
+                    .map(|definition| definition.label)
+            })
+    }
+
+    pub fn footnote_definition(&self, label: &str) -> Option<FootnoteDefinition> {
+        self.footnote_definitions()
+            .into_iter()
+            .find(|definition| footnote_labels_match(&definition.label, label))
+    }
+
+    pub fn footnote_references(&self, label: &str) -> Vec<FootnoteReference> {
+        self.all_footnote_references()
+            .into_iter()
+            .filter(|reference| footnote_labels_match(&reference.label, label))
+            .collect()
+    }
+
+    pub fn footnote_labels(&self) -> Vec<String> {
+        self.footnote_definitions()
+            .into_iter()
+            .map(|definition| definition.label)
+            .collect()
     }
 }
 
@@ -150,6 +221,15 @@ impl DocumentBlock {
             DocumentBlock::HorizontalRule(_) => "---".to_string(),
             DocumentBlock::Comment(comment) => format!("<!--{}-->", comment.text),
             DocumentBlock::Html(html) => html.text.clone(),
+            DocumentBlock::FootnoteDefinition(definition) => {
+                let body = definition
+                    .blocks
+                    .iter()
+                    .map(|block| block.to_section_plain_text())
+                    .collect::<Vec<String>>()
+                    .join("\n");
+                format!("[^{}]: {}", definition.label, body)
+            }
             DocumentBlock::Div(div) => div
                 .blocks
                 .iter()
@@ -252,6 +332,7 @@ impl DocumentBlock {
             DocumentBlock::Table(_) => false,
             DocumentBlock::Comment(_) => false,
             DocumentBlock::Html(_) => false,
+            DocumentBlock::FootnoteDefinition(_) => true,
         }
     }
 
@@ -271,6 +352,9 @@ impl DocumentBlock {
             }
             DocumentBlock::BlockQuote(quote) => {
                 quote.blocks.push(block);
+            }
+            DocumentBlock::FootnoteDefinition(definition) => {
+                definition.blocks.push(block);
             }
             _ => panic!("append_block: unsupported block type"),
         }
@@ -373,6 +457,22 @@ impl DocumentBlock {
             DocumentBlock::HorizontalRule(_) => {}
             DocumentBlock::Comment(_) => {}
             DocumentBlock::Html(_) => {}
+            DocumentBlock::FootnoteDefinition(definition) => {
+                if !matches!(
+                    definition.blocks.last(),
+                    Some(DocumentBlock::Para(_) | DocumentBlock::Plain(_))
+                ) {
+                    definition.blocks.push(DocumentBlock::Para(Para {
+                        line_range: line_range.clone(),
+                        inlines: Vec::new(),
+                    }));
+                }
+                let last_block = definition
+                    .blocks
+                    .last_mut()
+                    .expect("append_inline: footnote definition must have blocks after push");
+                last_block.append_inline(inline, line_range);
+            }
             DocumentBlock::Div(_) => {}
             DocumentBlock::Table(table) => {
                 if table.rows.is_empty() {
@@ -413,6 +513,7 @@ impl DocumentBlock {
             DocumentBlock::Table(table) => table.line_range.clone(),
             DocumentBlock::Comment(comment) => comment.line_range.clone(),
             DocumentBlock::Html(html) => html.line_range.clone(),
+            DocumentBlock::FootnoteDefinition(definition) => definition.line_range.clone(),
         }
     }
 
@@ -431,6 +532,14 @@ impl DocumentBlock {
             DocumentBlock::Table(_) => vec![],
             DocumentBlock::Comment(_) => vec![],
             DocumentBlock::Html(_) => vec![],
+            DocumentBlock::FootnoteDefinition(definition) => definition.blocks.iter().collect(),
+        }
+    }
+
+    fn collect_blocks<'a>(&'a self, blocks: &mut Vec<&'a DocumentBlock>) {
+        blocks.push(self);
+        for child in self.child_blocks() {
+            child.collect_blocks(blocks);
         }
     }
 
@@ -548,6 +657,24 @@ pub struct Comment {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct FootnoteDefinition {
+    pub line_range: LineRange,
+    pub label_range: InlineRange,
+    pub label: String,
+    pub blocks: DocumentBlocks,
+}
+
+impl FootnoteDefinition {
+    pub fn first_line(&self) -> String {
+        self.blocks
+            .first()
+            .map(|block| block.to_section_plain_text())
+            .and_then(|text| text.lines().next().map(|line| line.to_string()))
+            .unwrap_or_default()
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct HtmlBlock {
     pub line_range: LineRange,
     pub text: String,
@@ -578,6 +705,9 @@ impl DocumentInline {
             DocumentInline::Space(_) => panic!("cannot append inline to space"),
             DocumentInline::Str(_) => panic!("cannot append inline to str"),
             DocumentInline::Comment(_) => panic!("cannot append inline to comment"),
+            DocumentInline::FootnoteReference(_) => {
+                panic!("cannot append inline to footnote reference")
+            }
         }
     }
 
@@ -586,6 +716,9 @@ impl DocumentInline {
         match self {
             DocumentInline::Str(text) => Inline::Str(text.clone()),
             DocumentInline::Comment(text) => Inline::Comment(text.clone()),
+            DocumentInline::FootnoteReference(reference) => {
+                Inline::FootnoteReference(reference.label.clone())
+            }
             DocumentInline::Emph(emph) => {
                 Inline::Emph(to_graph_inlines(&emph.inlines, relative_to))
             }
@@ -685,6 +818,7 @@ impl DocumentInline {
             DocumentInline::Space(_) => vec![],
             DocumentInline::Str(_) => vec![],
             DocumentInline::Comment(_) => vec![],
+            DocumentInline::FootnoteReference(_) => vec![],
             DocumentInline::Strikeout(strikeout) => strikeout.inlines.iter().collect(),
             DocumentInline::Strong(strong) => strong.inlines.iter().collect(),
             DocumentInline::Subscript(subscript) => subscript.inlines.iter().collect(),
@@ -809,6 +943,7 @@ impl DocumentInline {
             DocumentInline::Space(space) => space.inline_range.clone(),
             DocumentInline::Str(_) => InlineRange::default(),
             DocumentInline::Comment(_) => InlineRange::default(),
+            DocumentInline::FootnoteReference(reference) => reference.inline_range.clone(),
             DocumentInline::Strikeout(strikeout) => strikeout.inline_range.clone(),
             DocumentInline::Strong(strong) => strong.inline_range.clone(),
             DocumentInline::Subscript(subscript) => subscript.inline_range.clone(),
@@ -824,6 +959,15 @@ impl DocumentInline {
 
     pub fn is_link(&self) -> bool {
         matches!(self, DocumentInline::Link(_))
+    }
+
+    fn collect_footnote_references(&self, references: &mut Vec<FootnoteReference>) {
+        if let DocumentInline::FootnoteReference(reference) = self {
+            references.push(reference.clone());
+        }
+        for child in self.child_inlines() {
+            child.collect_footnote_references(references);
+        }
     }
 
     pub fn link_at_position(&self, position: Position) -> Option<DocumentInline> {
@@ -863,6 +1007,36 @@ pub struct Link {
     pub title: String,
     pub inline_range: InlineRange,
     pub link_type: LinkType,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+pub struct FootnoteReference {
+    pub label: String,
+    pub inline_range: InlineRange,
+}
+
+impl FootnoteReference {
+    pub fn label_range(&self) -> InlineRange {
+        label_range_within(&self.inline_range, &self.label)
+    }
+}
+
+impl FootnoteDefinition {
+    pub fn label_text_range(&self) -> InlineRange {
+        label_range_within(&self.label_range, &self.label)
+    }
+}
+
+fn label_range_within(marker: &InlineRange, label: &str) -> InlineRange {
+    let start = Position {
+        line: marker.start.line,
+        character: marker.start.character + 2,
+    };
+    let end = Position {
+        line: marker.start.line,
+        character: start.character + label.encode_utf16().count(),
+    };
+    start..end
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]

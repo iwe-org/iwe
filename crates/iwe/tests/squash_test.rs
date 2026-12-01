@@ -272,6 +272,58 @@ fn test_squash_output_is_markdown() {
     }
 }
 
+#[test]
+fn squash_renames_colliding_footnotes() {
+    let temp_dir = TempDir::new().expect("Failed to create temp directory");
+    let temp_path = temp_dir.path();
+    setup_iwe_config(temp_path);
+
+    write(
+        temp_path.join("first.md"),
+        indoc! {"
+            # First
+
+            First text.[^n]
+
+            [Second](second)
+
+            [^n]: first note
+        "},
+    )
+    .expect("Should write first file");
+    write(
+        temp_path.join("second.md"),
+        indoc! {"
+            # Second
+
+            Second text.[^n]
+
+            [^n]: second note
+        "},
+    )
+    .expect("Should write second file");
+
+    let output = run_squash_command(temp_path, &["first"]);
+    assert!(output.status.success(), "Squash command should succeed");
+
+    assert_eq!(
+        indoc! {"
+            # First
+
+            First text.[^n]
+
+            [^n]: first note
+
+            ## Second
+
+            Second text.[^n-2]
+
+            [^n-2]: second note
+        "},
+        String::from_utf8(output.stdout).expect("Valid UTF-8 output")
+    );
+}
+
 fn setup_test_workspace_with_content() -> TempDir {
     let temp_dir = TempDir::new().expect("Failed to create temp directory");
     let temp_path = temp_dir.path();

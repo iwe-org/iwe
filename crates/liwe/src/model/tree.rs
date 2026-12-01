@@ -1,11 +1,11 @@
 use std::cmp::Ordering;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use itertools::Itertools;
 
 use super::{
     ids::alloc_node_id,
-    inline::{prepend_checkbox, Inline, Inlines},
+    inline::{footnote_label_key, prepend_checkbox, Inline, Inlines},
     node::{Node, NodePointer, Reference, Table, Target},
     Key, LineRange, NodeId,
 };
@@ -79,6 +79,200 @@ impl Tree {
 
     pub fn is_quote(&self) -> bool {
         matches!(self.node, Node::Quote())
+    }
+
+    pub fn is_footnote(&self) -> bool {
+        matches!(self.node, Node::Footnote(_))
+    }
+
+    fn own_inlines(&self) -> Vec<&Inline> {
+        match &self.node {
+            Node::Section(inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => {
+                inlines.iter().collect()
+            }
+            Node::Reference(reference) => reference.inlines.iter().collect(),
+            Node::Table(table) => table
+                .header
+                .iter()
+                .chain(table.rows.iter().flatten())
+                .flatten()
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    pub fn footnote_references(&self) -> Vec<String> {
+        let mut labels = Vec::new();
+        self.collect_footnote_references(&mut labels);
+        labels
+    }
+
+    fn collect_footnote_references(&self, labels: &mut Vec<String>) {
+        for inline in self.own_inlines() {
+            inline.collect_footnote_references(labels);
+        }
+        for child in &self.children {
+            child.collect_footnote_references(labels);
+        }
+    }
+
+    pub fn footnote_labels_referenced_outside_definitions(&self) -> HashSet<String> {
+        let mut labels = Vec::new();
+        self.collect_footnote_references_outside_definitions(&mut labels);
+        labels
+            .iter()
+            .map(|label| footnote_label_key(label))
+            .collect()
+    }
+
+    fn collect_footnote_references_outside_definitions(&self, labels: &mut Vec<String>) {
+        if self.is_footnote() {
+            return;
+        }
+        for inline in self.own_inlines() {
+            inline.collect_footnote_references(labels);
+        }
+        for child in &self.children {
+            child.collect_footnote_references_outside_definitions(labels);
+        }
+    }
+
+    pub fn referenced_footnote_labels(&self) -> HashSet<String> {
+        self.footnote_references()
+            .iter()
+            .map(|label| footnote_label_key(label))
+            .collect()
+    }
+
+    pub fn footnote_definitions(&self) -> Vec<Tree> {
+        if self.is_footnote() {
+            return vec![self.clone()];
+        }
+        self.children
+            .iter()
+            .flat_map(|child| child.footnote_definitions())
+            .collect()
+    }
+
+    pub fn footnote_label(&self) -> Option<&str> {
+        match &self.node {
+            Node::Footnote(label) => Some(label),
+            _ => None,
+        }
+    }
+
+    pub fn footnote_labels(&self) -> Vec<String> {
+        let mut labels = Vec::new();
+        self.collect_footnote_labels(&mut labels);
+        let mut seen = HashSet::new();
+        labels
+            .into_iter()
+            .filter(|label| seen.insert(footnote_label_key(label)))
+            .collect()
+    }
+
+    fn collect_footnote_labels(&self, labels: &mut Vec<String>) {
+        if let Some(label) = self.footnote_label() {
+            labels.push(label.to_string());
+        }
+        for inline in self.own_inlines() {
+            inline.collect_footnote_references(labels);
+        }
+        for child in &self.children {
+            child.collect_footnote_labels(labels);
+        }
+    }
+
+    pub fn without_footnote_definitions(&self, labels: &HashSet<String>) -> Tree {
+        Tree {
+            id: self.id,
+            line_range: self.line_range.clone(),
+            node: self.node.clone(),
+            children: self
+                .children
+                .iter()
+                .filter(|child| {
+                    child
+                        .footnote_label()
+                        .is_none_or(|label| !labels.contains(&footnote_label_key(label)))
+                })
+                .map(|child| child.without_footnote_definitions(labels))
+                .collect(),
+        }
+    }
+
+    pub fn with_footnote_labels_renamed(&self, renames: &HashMap<String, String>) -> Tree {
+        let map = |inlines: &Inlines| -> Inlines {
+            inlines
+                .iter()
+                .map(|inline| inline.with_footnote_labels_renamed(renames))
+                .collect()
+        };
+        let node = match &self.node {
+            Node::Footnote(label) => Node::Footnote(
+                renames
+                    .get(&footnote_label_key(label))
+                    .cloned()
+                    .unwrap_or_else(|| label.clone()),
+            ),
+            Node::Section(inlines) => Node::Section(map(inlines)),
+            Node::Leaf(inlines) => Node::Leaf(map(inlines)),
+            Node::Item(checked, inlines) => Node::Item(*checked, map(inlines)),
+            Node::Reference(reference) => Node::Reference(Reference {
+                inlines: map(&reference.inlines),
+                ..reference.clone()
+            }),
+            Node::Table(table) => Node::Table(map_table_cells(table, |cell| map(&cell.to_vec()))),
+            other => other.clone(),
+        };
+        Tree {
+            id: self.id,
+            line_range: self.line_range.clone(),
+            node,
+            children: self
+                .children
+                .iter()
+                .map(|child| child.with_footnote_labels_renamed(renames))
+                .collect(),
+        }
+    }
+
+    pub fn with_children_appended(&self, appended: Vec<Tree>) -> Tree {
+        let mut children = self.children.clone();
+        children.extend(appended);
+        Tree {
+            id: self.id,
+            line_range: self.line_range.clone(),
+            node: self.node.clone(),
+            children,
+        }
+    }
+
+    pub fn references_to_leaves(&self) -> Tree {
+        let node = match &self.node {
+            Node::Reference(reference) => {
+                let mut inlines = vec![Inline::Reference(Reference {
+                    comments: Vec::new(),
+                    ..reference.clone()
+                })];
+                for comment in &reference.comments {
+                    inlines.push(Inline::Space);
+                    inlines.push(Inline::Comment(comment.clone()));
+                }
+                Node::Leaf(inlines)
+            }
+            other => other.clone(),
+        };
+        Tree {
+            id: self.id,
+            line_range: self.line_range.clone(),
+            node,
+            children: self
+                .children
+                .iter()
+                .map(|child| child.references_to_leaves())
+                .collect(),
+        }
     }
 
     pub fn extract_sections(&self, keys: HashMap<NodeId, (Key, String)>) -> Tree {
@@ -469,13 +663,24 @@ impl Tree {
             .and_then(|d| d.document_key())
             .into_iter()
             .collect();
-        Tree::squash_along_path(pointer, depth, &mut path)
+        let mut scope: HashSet<String> = pointer
+            .id()
+            .and_then(|id| Tree::from_pointer(pointer.to_node(id)))
+            .map(|tree| {
+                tree.footnote_labels()
+                    .iter()
+                    .map(|label| footnote_label_key(label))
+                    .collect()
+            })
+            .unwrap_or_default();
+        Tree::squash_along_path(pointer, depth, &mut path, &mut scope)
     }
 
     fn squash_along_path<'a>(
         pointer: impl NodePointer<'a>,
         depth: u8,
         path: &mut Vec<Key>,
+        scope: &mut HashSet<String>,
     ) -> Vec<Tree> {
         let id = pointer.iter_id();
         let line_range = pointer.line_range();
@@ -488,16 +693,16 @@ impl Tree {
         while let Some(child) = cursor {
             cursor = child.next();
             if child.is_reference() {
-                let expanded = Tree::squash_reference(child, depth, path);
+                let expanded = Tree::squash_reference(child, depth, path, scope);
                 if expanded.iter().any(|tree| tree.is_section()) {
                     expanded_sections.extend(expanded);
                 } else {
                     content.extend(expanded);
                 }
             } else if child.is_section() {
-                sections.extend(Tree::squash_along_path(child, depth, path));
+                sections.extend(Tree::squash_along_path(child, depth, path, scope));
             } else {
-                content.extend(Tree::squash_along_path(child, depth, path));
+                content.extend(Tree::squash_along_path(child, depth, path, scope));
             }
         }
         content.extend(expanded_sections);
@@ -515,6 +720,7 @@ impl Tree {
         child: impl NodePointer<'a>,
         depth: u8,
         path: &mut Vec<Key>,
+        scope: &mut HashSet<String>,
     ) -> Vec<Tree> {
         let target = child
             .ref_target()
@@ -529,12 +735,23 @@ impl Tree {
             .filter(|(_, key)| !path.contains(key));
         match target {
             Some((pointer, key)) => {
+                let renames = pointer
+                    .id()
+                    .and_then(|id| Tree::from_pointer(pointer.to_node(id)))
+                    .map(|tree| colliding_footnote_renames(&tree.footnote_labels(), scope))
+                    .unwrap_or_default();
                 path.push(key);
-                let squashed = Tree::squash_along_path(pointer, depth - 1, path);
+                let squashed = Tree::squash_along_path(pointer, depth - 1, path, scope);
                 path.pop();
-                squashed.first().unwrap().children.clone()
+                squashed
+                    .first()
+                    .unwrap()
+                    .children
+                    .iter()
+                    .map(|tree| tree.with_footnote_labels_renamed(&renames))
+                    .collect()
             }
-            None => Tree::squash_along_path(child, 0, path),
+            None => Tree::squash_along_path(child, 0, path, scope),
         }
     }
 
@@ -810,6 +1027,34 @@ impl Tree {
             _ => self.map_children(|child| child.annotate_references(parent_lookup, parent_key)),
         }
     }
+}
+
+pub fn colliding_footnote_renames(
+    labels: &[String],
+    reserved: &mut HashSet<String>,
+) -> HashMap<String, String> {
+    let own: HashSet<String> = labels
+        .iter()
+        .map(|label| footnote_label_key(label))
+        .collect();
+    let colliding: Vec<&String> = labels
+        .iter()
+        .filter(|label| reserved.contains(&footnote_label_key(label)))
+        .collect();
+    reserved.extend(own.iter().cloned());
+    let mut renames = HashMap::new();
+    for label in colliding {
+        let renamed = (2..)
+            .map(|n| format!("{}-{}", label, n))
+            .find(|candidate| {
+                let key = footnote_label_key(candidate);
+                !reserved.contains(&key) && !own.contains(&key)
+            })
+            .expect("a free footnote label");
+        reserved.insert(footnote_label_key(&renamed));
+        renames.insert(footnote_label_key(label), renamed);
+    }
+    renames
 }
 
 fn map_table_cells<F>(table: &Table, map: F) -> Table

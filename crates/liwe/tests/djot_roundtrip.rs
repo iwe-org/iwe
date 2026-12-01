@@ -592,6 +592,63 @@ fn ordered_list_keeps_start_number_without_increment() {
 }
 
 #[test]
+fn footnote_one_word_definition() {
+    let input = indoc! {"
+        Some text.[^n]
+
+        [^n]: word
+        "};
+    assert_eq!(input, roundtrip(input));
+}
+
+#[test]
+fn footnote_several_paragraphs_definition() {
+    let input = indoc! {"
+        Some text.[^n]
+
+        [^n]: First paragraph.
+
+            Second paragraph.
+        "};
+    assert_eq!(input, roundtrip(input));
+}
+
+#[test]
+fn footnote_definition_with_list_and_code_block() {
+    let input = indoc! {"
+        Some text.[^n]
+
+        [^n]: Intro.
+
+            - first
+            - second
+
+            ```
+            code
+            ```
+        "};
+    assert_eq!(input, roundtrip(input));
+}
+
+#[test]
+fn footnote_reference_in_heading() {
+    let input = indoc! {"
+        # Title[^n]
+
+        [^n]: note
+        "};
+    assert_eq!(input, roundtrip(input));
+}
+
+#[test]
+fn footnote_reference_without_definition_stays_reference() {
+    let input = indoc! {"
+        Some text.[^missing]
+        "};
+    assert_eq!(input, roundtrip(input));
+}
+
+#[test]
 fn raw_block_stays_raw() {
     let input = indoc! {"
         ``` =latex

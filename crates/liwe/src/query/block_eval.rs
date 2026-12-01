@@ -27,6 +27,7 @@ enum Kind {
     Ref,
     Hr,
     Html,
+    Footnote,
 }
 
 impl Kind {
@@ -42,6 +43,7 @@ impl Kind {
             Kind::Ref => "ref",
             Kind::Hr => "hr",
             Kind::Html => "html",
+            Kind::Footnote => "footnote",
         }
     }
 
@@ -59,7 +61,10 @@ impl Kind {
     }
 
     fn is_container(self) -> bool {
-        matches!(self, Kind::Header | Kind::Item | Kind::List | Kind::Quote)
+        matches!(
+            self,
+            Kind::Header | Kind::Item | Kind::List | Kind::Quote | Kind::Footnote
+        )
     }
 }
 
@@ -285,7 +290,9 @@ impl BlockIndex {
                 }
                 (level + 1, p)
             }
-            Node::Quote() | Node::BulletList() | Node::OrderedList(_) => (1, path.to_vec()),
+            Node::Quote() | Node::Footnote(_) | Node::BulletList() | Node::OrderedList(_) => {
+                (1, path.to_vec())
+            }
             _ => (level, path.to_vec()),
         };
         let mut owner = i;
@@ -412,6 +419,7 @@ impl BlockIndex {
             }
             BlockOp::Section(p) => self.subtrees(p, Kind::Header),
             BlockOp::Quote(p) => self.subtrees(p, Kind::Quote),
+            BlockOp::Footnote(p) => self.subtrees(p, Kind::Footnote),
             BlockOp::List(p) => self.subtrees(p, Kind::List),
             BlockOp::Type(t, p) => {
                 let set = self.eval(p);
@@ -493,6 +501,7 @@ impl BlockIndex {
             let (root_pred, kind) = match op {
                 BlockOp::Section(p) => (p, Kind::Header),
                 BlockOp::Quote(p) => (p, Kind::Quote),
+                BlockOp::Footnote(p) => (p, Kind::Footnote),
                 BlockOp::List(p) => (p, Kind::List),
                 BlockOp::And(preds) | BlockOp::Or(preds) => {
                     for p in preds {
@@ -716,6 +725,7 @@ fn kind_of(node: &Node) -> Kind {
         Node::Leaf(_) => Kind::Paragraph,
         Node::Raw(_, _) => Kind::Code,
         Node::Quote() => Kind::Quote,
+        Node::Footnote(_) => Kind::Footnote,
         Node::BulletList() | Node::OrderedList(_) => Kind::List,
         Node::Table(_) => Kind::Table,
         Node::Reference(_) => Kind::Ref,

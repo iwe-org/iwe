@@ -148,6 +148,13 @@ impl Projector {
                         blocks.push(Block::BlockQuote(self.with(0).project_node(child)));
                     }
                 }
+                Node::Footnote(label) => {
+                    let children = iter
+                        .child()
+                        .map(|child| self.with(0).project_node(child))
+                        .unwrap_or_default();
+                    blocks.push(Block::FootnoteDefinition(label, children));
+                }
                 Node::BulletList() => {
                     if let Some(child) = iter.child() {
                         blocks.push(Block::BulletList(self.with(0).project_list_item(child)));

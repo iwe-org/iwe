@@ -9,6 +9,7 @@ pub enum GraphNode {
     Document(Document),
     Section(Section),
     Quote(Quote),
+    Footnote(Footnote),
     BulletList(BulletList),
     OrderedList(OrderedList),
     Leaf(Leaf),
@@ -74,6 +75,35 @@ impl Quote {
 
     pub fn next_id(&self) -> MaybeNodeId {
         self.next
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Footnote {
+    id: NodeId,
+
+    prev: NodeId,
+    next: MaybeNodeId,
+    child: MaybeNodeId,
+
+    label: String,
+}
+
+impl Footnote {
+    pub fn id(&self) -> NodeId {
+        self.id
+    }
+
+    pub fn child_id(&self) -> MaybeNodeId {
+        self.child
+    }
+
+    pub fn next_id(&self) -> MaybeNodeId {
+        self.next
+    }
+
+    pub fn label(&self) -> &str {
+        &self.label
     }
 }
 
@@ -311,6 +341,7 @@ impl GraphNode {
         match self {
             GraphNode::Section(section) => Some(section.prev),
             GraphNode::Quote(quote) => Some(quote.prev),
+            GraphNode::Footnote(footnote) => Some(footnote.prev),
             GraphNode::BulletList(list) => Some(list.prev),
             GraphNode::OrderedList(list) => Some(list.prev),
             GraphNode::Leaf(leaf) => Some(leaf.prev),
@@ -329,6 +360,7 @@ impl GraphNode {
             GraphNode::Document(document) => document.id,
             GraphNode::Section(section) => section.id,
             GraphNode::Quote(quote) => quote.id,
+            GraphNode::Footnote(footnote) => footnote.id,
             GraphNode::HorizontalRule(rule) => rule.id,
             GraphNode::BulletList(list) => list.id,
             GraphNode::OrderedList(list) => list.id,
@@ -388,6 +420,17 @@ impl GraphNode {
         matches!(self, GraphNode::Quote(_))
     }
 
+    pub fn is_footnote(&self) -> bool {
+        matches!(self, GraphNode::Footnote(_))
+    }
+
+    pub fn footnote_label(&self) -> Option<&str> {
+        match self {
+            GraphNode::Footnote(footnote) => Some(&footnote.label),
+            _ => None,
+        }
+    }
+
     pub fn is_rule(&self) -> bool {
         matches!(self, GraphNode::HorizontalRule(_))
     }
@@ -437,6 +480,7 @@ impl GraphNode {
         match self {
             GraphNode::Section(section) => section.next,
             GraphNode::Quote(quote) => quote.next,
+            GraphNode::Footnote(footnote) => footnote.next,
             GraphNode::HorizontalRule(quote) => quote.next,
             GraphNode::BulletList(list) => list.next,
             GraphNode::OrderedList(list) => list.next,
@@ -454,6 +498,7 @@ impl GraphNode {
         match self {
             GraphNode::Section(_) => "S",
             GraphNode::Quote(_) => "Q",
+            GraphNode::Footnote(_) => "N",
             GraphNode::HorizontalRule(_) => "R",
             GraphNode::BulletList(_) => "L",
             GraphNode::OrderedList(_) => "L",
@@ -474,6 +519,7 @@ impl GraphNode {
             GraphNode::Document(document) => document.child,
             GraphNode::Section(section) => section.child,
             GraphNode::Quote(quote) => quote.child,
+            GraphNode::Footnote(footnote) => footnote.child,
             GraphNode::BulletList(list) => list.child,
             GraphNode::OrderedList(list) => list.child,
             _ => None,
@@ -492,6 +538,7 @@ impl GraphNode {
         match self {
             GraphNode::Section(section) => section.next = Some(next),
             GraphNode::Quote(quote) => quote.next = Some(next),
+            GraphNode::Footnote(footnote) => footnote.next = Some(next),
             GraphNode::BulletList(list) => list.next = Some(next),
             GraphNode::OrderedList(list) => list.next = Some(next),
             GraphNode::Leaf(leaf) => leaf.next = Some(next),
@@ -510,6 +557,7 @@ impl GraphNode {
             GraphNode::Document(document) => document.child = Some(child),
             GraphNode::Section(section) => section.child = Some(child),
             GraphNode::Quote(quote) => quote.child = Some(child),
+            GraphNode::Footnote(footnote) => footnote.child = Some(child),
             GraphNode::BulletList(list) => list.child = Some(child),
             GraphNode::OrderedList(list) => list.child = Some(child),
             GraphNode::Leaf(_) => panic!("cant set child for leaf"),
@@ -528,6 +576,7 @@ impl GraphNode {
             GraphNode::Document(_) => true,
             GraphNode::Section(_) => true,
             GraphNode::Quote(_) => true,
+            GraphNode::Footnote(_) => true,
             GraphNode::BulletList(_) => true,
             GraphNode::OrderedList(_) => true,
             GraphNode::Leaf(_) => false,
@@ -644,6 +693,16 @@ impl GraphNode {
             prev,
             next: None,
             child: None,
+        })
+    }
+
+    pub fn new_footnote(prev: NodeId, id: NodeId, label: String) -> GraphNode {
+        GraphNode::Footnote(Footnote {
+            id,
+            prev,
+            next: None,
+            child: None,
+            label,
         })
     }
 

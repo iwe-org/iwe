@@ -12,6 +12,7 @@ pub enum Node {
     Document(Key, Option<Mapping>),
     Section(Inlines),
     Quote(),
+    Footnote(String),
     BulletList(),
     OrderedList(u64),
     Leaf(Inlines),

@@ -3,18 +3,24 @@ use pulldown_cmark_to_cmark::cmark_with_options;
 
 use crate::model::config::MarkdownOptions;
 use crate::model::document::MathType;
-use crate::model::inline::{inlines_to_markdown, Inline, Inlines};
+use crate::model::inline::{
+    inlines_to_markdown, inlines_to_markdown_with_labels, FootnoteLabels, Inline, Inlines,
+};
 use crate::model::node::ColumnAlignment;
 use crate::model::writer::{frontmatter_to_yaml, Block};
 use crate::model::{autolink_body, document};
 
 pub struct CmarkTableWriter {
     options: MarkdownOptions,
+    footnote_labels: FootnoteLabels,
 }
 
 impl CmarkTableWriter {
-    pub fn new(options: MarkdownOptions) -> CmarkTableWriter {
-        CmarkTableWriter { options }
+    pub fn new(options: MarkdownOptions, footnote_labels: FootnoteLabels) -> CmarkTableWriter {
+        CmarkTableWriter {
+            options,
+            footnote_labels,
+        }
     }
 
     pub fn write(&self, blocks: Vec<Block>) -> String {
@@ -119,6 +125,11 @@ impl CmarkTableWriter {
                 let table_md = self.render_aligned_table(&header_row, &alignment, &rows);
                 events.push(Event::Html(table_md.into()));
             }
+            Block::FootnoteDefinition(label, blocks) => {
+                events.push(Event::Start(Tag::FootnoteDefinition(label.into())));
+                events.append(&mut self.blocks_events(blocks));
+                events.push(Event::End(TagEnd::FootnoteDefinition));
+            }
         }
         events
     }
@@ -197,6 +208,9 @@ impl CmarkTableWriter {
                 Inline::Comment(text) => {
                     events.push(Event::InlineHtml(format!("<!--{}-->", text).into()));
                 }
+                Inline::FootnoteReference(label) => {
+                    events.push(Event::FootnoteReference(label.into()));
+                }
                 Inline::SmallCaps(vec) => {
                     events.extend(self.inlines_to_events(vec));
                 }
@@ -250,13 +264,19 @@ impl CmarkTableWriter {
     ) -> String {
         let header_strs: Vec<String> = header
             .iter()
-            .map(|c| inlines_to_markdown(c, &self.options).replace('|', "\\|"))
+            .map(|c| {
+                inlines_to_markdown_with_labels(c, &self.options, &self.footnote_labels)
+                    .replace('|', "\\|")
+            })
             .collect();
         let row_strs: Vec<Vec<String>> = rows
             .iter()
             .map(|row| {
                 row.iter()
-                    .map(|c| inlines_to_markdown(c, &self.options).replace('|', "\\|"))
+                    .map(|c| {
+                        inlines_to_markdown_with_labels(c, &self.options, &self.footnote_labels)
+                            .replace('|', "\\|")
+                    })
                     .collect()
             })
             .collect();

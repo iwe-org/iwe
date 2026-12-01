@@ -427,3 +427,93 @@ fn rename_to_an_empty_name() {
         "",
     );
 }
+
+#[test]
+fn prepare_rename_footnote_reference() {
+    Fixture::with(indoc! {"
+        Text.[^n] More.[^n]
+
+        [^n]: note
+        "})
+    .prepare_rename(
+        uri(1).to_text_document_position_params(0, 6),
+        prepare_rename_response(
+            lsp_types::Range::new(
+                lsp_types::Position::new(0, 7),
+                lsp_types::Position::new(0, 8),
+            ),
+            "n".to_string(),
+        ),
+    );
+}
+
+#[test]
+fn rename_footnote_rewrites_definition_and_references() {
+    let edit = |line: u32, start: u32, end: u32| lsp_types::TextEdit {
+        range: lsp_types::Range::new(
+            lsp_types::Position::new(line, start),
+            lsp_types::Position::new(line, end),
+        ),
+        new_text: "note".to_string(),
+    };
+    Fixture::with(indoc! {"
+        Text.[^n] More.[^n]
+
+        [^n]: note
+        "})
+    .rename(
+        uri(1).to_rename_params(2, 1, "note".to_string()),
+        lsp_types::WorkspaceEdit {
+            changes: Some(std::collections::HashMap::from([(
+                uri(1),
+                vec![edit(0, 7, 8), edit(0, 17, 18), edit(2, 2, 3)],
+            )])),
+            document_changes: None,
+            change_annotations: None,
+        },
+    );
+}
+
+#[test]
+fn rename_footnote_to_taken_label_is_rejected() {
+    assert_rename_error(
+        indoc! {"
+            Text.[^n] More.[^m]
+
+            [^n]: first
+
+            [^m]: second
+            "},
+        "The footnote label m is already taken",
+        lsp_types::Position::new(0, 6),
+        "m",
+    );
+}
+
+#[test]
+fn rename_footnote_to_empty_label_is_rejected() {
+    assert_rename_error(
+        indoc! {"
+            Text.[^n]
+
+            [^n]: note
+            "},
+        "The footnote label cannot be empty",
+        lsp_types::Position::new(0, 6),
+        "",
+    );
+}
+
+#[test]
+fn rename_footnote_to_label_with_space_is_rejected() {
+    assert_rename_error(
+        indoc! {"
+            Text.[^n]
+
+            [^n]: note
+            "},
+        "The footnote label first second cannot contain whitespace or brackets",
+        lsp_types::Position::new(0, 6),
+        "first second",
+    );
+}

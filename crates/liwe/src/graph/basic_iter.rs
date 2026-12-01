@@ -110,6 +110,7 @@ impl<'a> NodeIter<'a> for GraphNodePointer<'a> {
                 }
             }
             GraphNode::Quote(_) => Some(Node::Quote()),
+            GraphNode::Footnote(footnote) => Some(Node::Footnote(footnote.label().to_string())),
             GraphNode::BulletList(_) => Some(Node::BulletList()),
             GraphNode::OrderedList(list) => Some(Node::OrderedList(list.start())),
             GraphNode::Leaf(leaf) => Some(Node::Leaf(

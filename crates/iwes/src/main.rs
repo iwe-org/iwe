@@ -75,7 +75,7 @@ fn main() -> Result<(), Box<dyn Error + Sync + Send>> {
                     .completion
                     .trigger_characters
                     .clone()
-                    .unwrap_or_else(|| vec!["[".to_string()]),
+                    .unwrap_or_else(|| vec!["[".to_string(), "^".to_string()]),
             ),
             all_commit_characters: None,
             work_done_progress_options: Default::default(),

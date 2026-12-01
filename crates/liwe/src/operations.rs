@@ -3,6 +3,7 @@ mod changes;
 mod config;
 mod delete;
 mod extract;
+mod footnotes;
 mod inline;
 mod rename;
 mod select;

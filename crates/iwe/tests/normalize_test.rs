@@ -411,6 +411,56 @@ fn setup_empty_workspace() -> TempDir {
     temp_dir
 }
 
+#[test]
+fn normalize_keeps_footnotes_and_is_stable() {
+    let temp_dir = TempDir::new().expect("Failed to create temp directory");
+    let temp_path = temp_dir.path();
+    setup_iwe_config(temp_path);
+
+    write(
+        temp_path.join("note.md"),
+        indoc! {"
+            # Note
+
+            Some text.[^n] More text.[^long]
+
+            [^n]: word
+
+            [^long]: First paragraph
+            continued.
+
+                Second paragraph.
+        "},
+    )
+    .expect("Should write note file");
+
+    let expected = indoc! {"
+        # Note
+
+        Some text.[^n] More text.[^long]
+
+        [^n]: word
+
+        [^long]: First paragraph continued.
+
+            Second paragraph.
+    "};
+
+    let output = run_normalize_command(temp_path);
+    assert!(output.status.success(), "Normalize command should succeed");
+    assert_eq!(
+        expected,
+        read_to_string(temp_path.join("note.md")).expect("Should read note file")
+    );
+
+    let output = run_normalize_command(temp_path);
+    assert!(output.status.success(), "Normalize command should succeed");
+    assert_eq!(
+        expected,
+        read_to_string(temp_path.join("note.md")).expect("Should read note file")
+    );
+}
+
 fn setup_iwe_config(temp_path: &std::path::Path) {
     setup_iwe_config_with_formatting(temp_path, FormattingOptions::default());
 }

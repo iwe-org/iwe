@@ -60,3 +60,21 @@ async fn normalize_leaves_already_normalized_file_untouched() {
     assert_eq!(output["total"], 1);
     assert_eq!(output["normalized"], 0);
 }
+
+#[tokio::test]
+async fn normalize_keeps_one_word_footnote_on_disk() {
+    let dir = tempfile::tempdir().unwrap();
+    let base = dir.path().canonicalize().unwrap();
+    std::fs::write(base.join("doc.md"), "# Note\n\nText.[^n]\n\n[^n]: word\n").unwrap();
+
+    let f = Fixture::with_path(base.to_str().unwrap(), Configuration::default()).await;
+
+    let result = f.call_tool("iwe_normalize", json!({})).await;
+    let output = Fixture::result_json(&result);
+
+    assert_eq!(output["normalized"], 0);
+    assert_eq!(
+        "# Note\n\nText.[^n]\n\n[^n]: word\n",
+        std::fs::read_to_string(base.join("doc.md")).unwrap()
+    );
+}

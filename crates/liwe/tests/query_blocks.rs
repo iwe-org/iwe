@@ -1,6 +1,6 @@
 use crate::blocks::{
-    any, header, headers, items, lists, matches, nor, or, paragraph, quotes, references, section,
-    text, within, within_section,
+    any, footnotes, header, headers, items, lists, matches, nor, or, paragraph, quotes, references,
+    section, text, within, within_section,
 };
 use crate::queries::{blocks, content, field, filter, find, grep, key_eq};
 use indoc::indoc;
@@ -374,6 +374,108 @@ fn blocks_every_type_reported() {
                   path: []
                   target: '2'
                   text: ''
+        "},
+    );
+}
+
+#[test]
+fn blocks_report_footnote() {
+    assert_projection(
+        indoc! {"
+            # note1
+
+            Text1.[^n]
+
+            [^n]: First1.
+
+                - entry1
+        "},
+        "hits",
+        blocks(any()),
+        indoc! {"
+            - hits:
+                - type: header
+                  path: []
+                  text: note1
+                - type: paragraph
+                  path: []
+                  text: Text1.[^n]
+                - type: footnote
+                  path: []
+                  text: ''
+                - type: paragraph
+                  path: []
+                  text: First1.
+                - type: list
+                  path: []
+                  text: ''
+                - type: item
+                  path: []
+                  text: entry1
+        "},
+    );
+}
+
+#[test]
+fn footnote_operator_selects_blocks_inside_definitions() {
+    assert_fields(
+        indoc! {"
+            # note1
+
+            Text1.[^n]
+
+            > quoted1
+
+            [^n]: First1.
+
+                Second1.
+        "},
+        vec![
+            ("all", blocks(within(footnotes()))),
+            ("whole", content(footnotes())),
+            ("peeled", content(within(footnotes()))),
+        ],
+        indoc! {"
+            - all:
+                - type: paragraph
+                  path: []
+                  text: First1.
+                - type: paragraph
+                  path: []
+                  text: Second1.
+              whole: |
+                [^n]: First1.
+
+                    Second1.
+              peeled: |
+                First1.
+
+                Second1.
+        "},
+    );
+}
+
+#[test]
+fn footnote_operator_parses_from_yaml() {
+    assert_yaml_results(
+        indoc! {"
+            Text1.[^n]
+
+            [^n]: First1.
+        "},
+        indoc! {"
+            filter: {}
+            project:
+              hits:
+                $blocks:
+                  $within:
+                    $footnote: {}
+        "},
+        indoc! {"
+            - hits:
+                - type: paragraph
+                  path: []
+                  text: First1.
         "},
     );
 }
