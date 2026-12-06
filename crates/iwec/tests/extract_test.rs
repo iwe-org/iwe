@@ -121,6 +121,32 @@ async fn extract_carries_referenced_footnote_definition() {
     );
 }
 
+#[tokio::test]
+async fn extract_top_level_heading_by_block_number() {
+    let f = Fixture::with_documents(vec![(
+        "1",
+        "# First\n\nContent A\n\n# Second\n\nContent B\n",
+    )])
+    .await;
+
+    let result = f
+        .call_tool(
+            "iwe_extract",
+            json!({"key": "1", "block": 2, "new_key": "second"}),
+        )
+        .await;
+    Fixture::result_json(&result);
+
+    assert_eq!(
+        "# Second\n\nContent B\n",
+        retrieved_content(&f, "second").await
+    );
+    assert_eq!(
+        "[Second](second)\n\n# First\n\nContent A\n",
+        retrieved_content(&f, "1").await
+    );
+}
+
 fn config_with_extract_action() -> Configuration {
     let mut config = Configuration::default();
     config.actions.insert(

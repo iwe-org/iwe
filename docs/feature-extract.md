@@ -12,6 +12,8 @@ Both operations:
 - Make the extracted section the top heading of the new document, keeping the levels below it relative to it
 - Support relative path preservation
 
+The link goes into the parent section, before its first subsection. A top-level heading has no parent section, so its link goes to the top of the document, before the first heading.
+
 The reverse operation, known as **inline**, allows you to:
 
 1.  Embed the content back into the document via the inclusion link
@@ -162,7 +164,7 @@ The `key_template` supports several template variables for flexible file naming:
 
 ### Parent Section Variables
 
-- **`{{parent.title}}`**: Title of the parent section containing the extracted section
+- **`{{parent.title}}`**: Title of the parent section containing the extracted section, or the source document title for a top-level heading
 - **`{{parent.slug}}`**: URL-friendly version of the parent section title (lowercase, alphanumeric characters only, non-alphanumeric replaced with dashes, no consecutive dashes)
 - **`{{parent.key}}`**: Key of the parent document
 

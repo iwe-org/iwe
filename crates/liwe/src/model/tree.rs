@@ -689,6 +689,11 @@ impl Tree {
             .and_then(|child| child.get_surrounding_section_id(id))
     }
 
+    pub fn extraction_parent_id(&self, id: NodeId) -> Option<NodeId> {
+        self.get_surrounding_section_id(id)
+            .or_else(|| self.parent_of(id).then_some(self.id))
+    }
+
     pub fn squash_from_pointer<'a>(pointer: impl NodePointer<'a>, depth: u8) -> Vec<Tree> {
         let mut path: Vec<Key> = pointer
             .to_document()

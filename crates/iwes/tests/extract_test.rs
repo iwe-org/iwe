@@ -8,21 +8,96 @@ use liwe::state::from_indoc;
 use crate::fixture::*;
 
 #[test]
-fn to_level_extract_not_allowed() {
-    assert_no_action(
+fn extract_single_top_level_title() {
+    assert_extracted(
         indoc! {"
             # test
+
+            text
             "},
         0,
-    );
-
-    assert_no_action(
+        indoc! {"
+            [test](2)
+            "},
         indoc! {"
             # test
 
-            # test
+            text
+        "},
+    );
+}
+
+#[test]
+fn extract_second_top_level_heading() {
+    assert_extracted(
+        indoc! {"
+            # first
+
+            text
+
+            # second
+
+            other
             "},
-        2,
+        4,
+        indoc! {"
+            [second](2)
+
+            # first
+
+            text
+            "},
+        indoc! {"
+            # second
+
+            other
+        "},
+    );
+}
+
+#[test]
+fn extract_top_level_heading_without_title() {
+    assert_extracted(
+        indoc! {"
+            ## first
+
+            text
+
+            ## second
+            "},
+        0,
+        indoc! {"
+            [first](2)
+
+            ## second
+            "},
+        indoc! {"
+            # first
+
+            text
+        "},
+    );
+}
+
+#[test]
+fn extract_top_level_heading_with_parent_title_template() {
+    Fixture::with_config(
+        indoc! {"
+            # Parent
+
+            # Child
+            "},
+        create_extract_config("{{parent.title}}-{{title}}", None),
+    )
+    .code_action(
+        uri(1).to_code_action_params(2, "custom.extract"),
+        vec![
+            uri_from("Parent-Child").to_create_file(),
+            uri_from("Parent-Child").to_edit("# Child\n"),
+            uri(1).to_edit("[Child](Parent-Child)\n\n# Parent\n"),
+        ]
+        .to_workspace_edit()
+        .to_code_action("Extract section", "custom.extract"),
     );
 }
 
