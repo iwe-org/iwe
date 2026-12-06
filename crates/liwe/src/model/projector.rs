@@ -133,14 +133,15 @@ impl Projector {
                         blocks.extend(self.with(self.header_level).project_node(child));
                     }
                 }
-                Node::Section(_) => {
+                Node::Section(step, _) => {
+                    let level = self.header_level + step as usize;
                     blocks.push(Block::Header(
-                        self.header_level as u8 + 1,
+                        level.min(u8::MAX as usize) as u8,
                         self.resolve_inlines(iter.inlines()),
                     ));
 
                     if let Some(child) = iter.child() {
-                        blocks.extend(self.with(self.header_level + 1).project_node(child));
+                        blocks.extend(self.with(level).project_node(child));
                     }
                 }
                 Node::Quote() => {

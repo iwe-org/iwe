@@ -46,6 +46,50 @@ fn folding_range_for_nested_sections() {
 }
 
 #[test]
+fn folding_range_keeps_written_header_levels() {
+    Fixture::with(indoc! {"
+        ## test
+
+        #### Section 1
+
+        Content for section 1
+
+        ### Section 2
+
+        Content for section 2
+    "})
+    .assert_response::<FoldingRangeRequest>(
+        folding_range_params(1),
+        Some(vec![
+            folding_range(0, 8, Some("## test".to_string())),
+            folding_range(2, 4, Some("#### Section 1".to_string())),
+            folding_range(6, 8, Some("### Section 2".to_string())),
+        ]),
+    );
+}
+
+#[test]
+fn folding_range_for_header_inside_list_item() {
+    Fixture::with(indoc! {"
+        ### test
+
+        - item
+
+          ## inner
+
+          text
+    "})
+    .assert_response::<FoldingRangeRequest>(
+        folding_range_params(1),
+        Some(vec![
+            folding_range(0, 6, Some("### test".to_string())),
+            folding_range(2, 6, Some("#### item".to_string())),
+            folding_range(4, 6, Some("## inner".to_string())),
+        ]),
+    );
+}
+
+#[test]
 fn folding_range_for_code_blocks() {
     Fixture::with(indoc! {"
         # test

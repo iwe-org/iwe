@@ -58,11 +58,11 @@ See [Custom Text Commands](feature-ai-commands.md).
 ## Markdown Normalization
 
 - **Batch operations**: normalize thousands of files in under a second
-- **Auto-formatting on save**: link titles, header levels, list numbering, and wrapping fixed in place
+- **Auto-formatting on save**: link titles, list numbering, and wrapping fixed in place
 - **Header hierarchy management**: keep document structure consistent as it grows
 - **Link title synchronization**: keep link text in step with the target document's title
 
-See [Text Structure Normalization](feature-auto-format.md) and [Header Levels Normalization](feature-normalization.md).
+See [Text Structure Normalization](feature-auto-format.md) and [Header Levels](feature-normalization.md).
 
 ## Hierarchical Notes
 

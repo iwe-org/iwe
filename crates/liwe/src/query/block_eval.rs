@@ -132,7 +132,7 @@ impl BlockIndex {
                 }
                 continue;
             }
-            let i = index.add(child, key_index, None, 1, &[]);
+            let i = index.add(child, key_index, None, 0, &[]);
             index.roots.push(i);
             for text in leading.drain(..) {
                 index.attach_comment(i, text);
@@ -264,6 +264,10 @@ impl BlockIndex {
         path: &[String],
     ) -> usize {
         let i = self.blocks.len();
+        let header_level = match &tree.node {
+            Node::Section(step, _) => level.saturating_add(*step),
+            _ => level,
+        };
         self.blocks.push(BlockInfo {
             id: Some(tree.id),
             node: tree.node.clone(),
@@ -275,7 +279,7 @@ impl BlockIndex {
                 .iter()
                 .map(|text| text.trim().to_string())
                 .collect(),
-            header_level: level,
+            header_level,
             path: path.to_vec(),
             ref_targets: ref_targets(&tree.node)
                 .iter()
@@ -283,15 +287,15 @@ impl BlockIndex {
                 .collect(),
         });
         let (child_level, child_path) = match &tree.node {
-            Node::Section(inlines) => {
+            Node::Section(_, inlines) => {
                 let mut p = path.to_vec();
                 if parent.is_some() {
                     p.push(to_plain_text(inlines).trim().to_string());
                 }
-                (level + 1, p)
+                (header_level, p)
             }
             Node::Quote() | Node::Footnote(_) | Node::BulletList() | Node::OrderedList(_) => {
-                (1, path.to_vec())
+                (0, path.to_vec())
             }
             _ => (level, path.to_vec()),
         };
@@ -314,7 +318,7 @@ impl BlockIndex {
 
     fn compute_own_text(&self, node: &Node) -> Option<String> {
         match node {
-            Node::Section(inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => {
+            Node::Section(_, inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => {
                 Some(inlines_to_markdown(
                     &Projector::resolve(
                         &self.parent_dir,
@@ -568,7 +572,7 @@ impl BlockIndex {
         while i < nodes.len() {
             let info = &self.blocks[nodes[i].idx];
             if info.kind == Kind::Header {
-                if let Node::Section(inlines) = &info.node {
+                if let Node::Section(_, inlines) = &info.node {
                     out.push(Block::Header(
                         info.header_level,
                         Projector::resolve(
@@ -693,7 +697,7 @@ impl BlockIndex {
 
 fn own_comments(node: &Node) -> Vec<String> {
     match node {
-        Node::Section(inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => {
+        Node::Section(_, inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => {
             collect_comments(inlines)
         }
         Node::Reference(reference) => reference.comments.clone(),
@@ -720,7 +724,7 @@ fn comment_matches(pred: &BlockPredicate, text: &str) -> bool {
 
 fn kind_of(node: &Node) -> Kind {
     match node {
-        Node::Section(_) => Kind::Header,
+        Node::Section(_, _) => Kind::Header,
         Node::Item(_, _) => Kind::Item,
         Node::Leaf(_) => Kind::Paragraph,
         Node::Raw(_, _) => Kind::Code,
@@ -739,7 +743,7 @@ fn kind_of(node: &Node) -> Kind {
 fn ref_targets(node: &Node) -> Vec<RefTarget> {
     match node {
         Node::Reference(reference) => vec![reference.target.clone()],
-        Node::Section(inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => {
+        Node::Section(_, inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => {
             inlines.iter().flat_map(|i| i.targets()).collect()
         }
         Node::Table(table) => table

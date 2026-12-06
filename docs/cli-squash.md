@@ -29,7 +29,7 @@ iwe squash <KEY> [OPTIONS]
 2.  Traverses [Inclusion Links](inclusion-links.md) up to specified depth
 3.  Combines content into a single markdown document
 4.  Converts linked sections to inline sections
-5.  Adjusts header levels to maintain hierarchy
+5.  Places the included headings below the section that links to them
 
 ## Output Format
 
@@ -96,7 +96,7 @@ iwe squash research-notes --depth 3 -v 2
 
 ## Header Level Adjustment
 
-When documents are inlined, their header levels are adjusted:
+When documents are inlined, their top headings are placed one level below the section that holds the link, and the headings below them keep their distance from them. For a link inside a `#` section:
 
 | Original Level | Becomes     | Reason                          |
 | -------------- | ----------- | ------------------------------- |
@@ -104,6 +104,7 @@ When documents are inlined, their header levels are adjusted:
 | `##` (h2)      | `###` (h3)  | Preserves relative hierarchy    |
 | `###` (h3)     | `####` (h4) | And so on...                    |
 
+A link at the top level of a document, outside any section, places the included headings at the level of the neighbouring top-level heading, or at `#` when there is none. Headings deeper than `######` are written as `######`.
 
 This ensures the squashed document maintains a logical structure with the root document as the top-level heading.
 

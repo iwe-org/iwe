@@ -307,6 +307,62 @@ fn extract_section_with_date_template() {
     );
 }
 
+#[test]
+fn extract_section_keeps_levels_inside_it() {
+    assert_extracted(
+        indoc! {"
+            ## test
+
+            #### test2
+
+            para
+
+            ###### test3
+            "},
+        2,
+        indoc! {"
+            ## test
+
+            [test2](2)
+            "},
+        indoc! {"
+            # test2
+
+            para
+
+            ### test3
+        "},
+    );
+}
+
+#[test]
+fn extract_section_takes_header_nested_under_it() {
+    assert_extracted(
+        indoc! {"
+            # test
+
+            ### test2
+
+            ## test3
+
+            ### test4
+            "},
+        4,
+        indoc! {"
+            # test
+
+            [test3](2)
+
+            ### test2
+            "},
+        indoc! {"
+            # test3
+
+            ## test4
+        "},
+    );
+}
+
 fn assert_extracted(source: &str, line: u32, target: &str, extracted: &str) {
     Fixture::with_config(source, extract_config()).code_action(
         uri(1).to_code_action_params(line, "custom.extract"),

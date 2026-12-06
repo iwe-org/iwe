@@ -20,29 +20,19 @@ See [old title](my-note) for details.
 See [My Updated Note](my-note) for details.
 ```
 
-### 2. Header Level Adjustment
+### 2. Header Levels
 
-Header levels are adjusted to maintain a proper tree structure. This ensures that nested sections have correct relative header levels.
-
-**Before:**
+Header levels are kept as written. A document may start at `##` (for example when its title lives in frontmatter) or skip levels, and formatting leaves those headings unchanged:
 
 ``` markdown
 # Main Document
 
-#### Incorrectly Deep Section
+#### Deep Section
 
 Some content.
 ```
 
-**After:**
-
-``` markdown
-# Main Document
-
-## Incorrectly Deep Section
-
-Some content.
-```
+See [Header Levels](feature-normalization.md) for how nesting is derived from heading levels.
 
 ### 3. Ordered List Numbering
 
@@ -110,7 +100,7 @@ Trigger formatting manually:
 
 ## Configuration
 
-Link title updates, header level adjustment, list renumbering, and whitespace cleanup are always part of formatting and cannot be toggled individually. The markdown syntax used in the formatted output is configurable in `.iwe/config.toml`.
+Link title updates, list renumbering, and whitespace cleanup are always part of formatting and cannot be toggled individually. The markdown syntax used in the formatted output is configurable in `.iwe/config.toml`.
 
 ### Custom Formatting Tokens
 
@@ -129,4 +119,4 @@ See [Configuration](configuration.md) for all available formatting options.
 
 - **Enable format-on-save** for consistent formatting across your workspace
 - **Use with version control** to easily review formatting changes
-- If you notice unexpected formatting, check [Header Levels Normalization](feature-normalization.md) for detailed header adjustment rules
+- If you notice unexpected heading levels, check [Header Levels](feature-normalization.md) for how levels are kept and when they change

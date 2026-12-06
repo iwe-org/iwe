@@ -37,6 +37,7 @@ wrap_column = 80
 preserve_line_breaks = false
 line_break_style = "backslash"
 preserve_newlines = false
+normalize_header_levels = false
 
 [workspace]
 path = ""
@@ -133,6 +134,10 @@ values fall back to defaults.
 - `preserve_newlines`: keep soft line breaks inside a paragraph instead of
   joining the lines (default `false`) — supports one-sentence-per-line
   authoring through normalization.
+- `normalize_header_levels`: rewrite heading levels from the document
+  structure (default `false`) — top-level headings become `#` and skipped
+  levels are closed up. When off, headings keep the levels they were
+  written with.
 
 ## `[workspace]`
 

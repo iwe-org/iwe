@@ -1050,19 +1050,39 @@ impl Server {
         };
 
         let mut ranges = Vec::new();
-        self.collect_folding_ranges(&tree, &mut ranges, 1);
+        self.collect_folding_ranges(&tree, &mut ranges, 0, 1);
         ranges
     }
 
-    fn collect_folding_ranges(&self, tree: &Tree, ranges: &mut Vec<FoldingRange>, level: u8) {
-        let mut next_level = level;
+    fn collect_folding_ranges(
+        &self,
+        tree: &Tree,
+        ranges: &mut Vec<FoldingRange>,
+        level: u8,
+        item_depth: u8,
+    ) {
+        let (child_level, child_item_depth) = match &tree.node {
+            Node::Section(step, _) => {
+                let own_level = level.saturating_add(*step);
+                (own_level, own_level.saturating_add(1))
+            }
+            Node::Item(_, _) => (0, item_depth.saturating_add(1)),
+            Node::Quote() | Node::Footnote(_) | Node::BulletList() | Node::OrderedList(_) => {
+                (0, item_depth)
+            }
+            _ => (level, item_depth),
+        };
         if let Some(line_range) = self.graph.node_line_range(tree.id) {
             let (end_line, collapsed_text) = match &tree.node {
-                Node::Section(inlines) | Node::Item(_, inlines) => {
+                Node::Section(_, inlines) | Node::Item(_, inlines) => {
                     let end = self.section_end_line(tree, line_range.end);
-                    let header_prefix = "#".repeat(level as usize);
+                    let prefix_level = if tree.is_section() {
+                        child_level
+                    } else {
+                        item_depth
+                    };
+                    let header_prefix = "#".repeat(prefix_level as usize);
                     let text: String = inlines.iter().map(|i| i.plain_text()).collect();
-                    next_level = level + 1;
                     (
                         Some((end - 1) as u32),
                         Some(format!("{} {}", header_prefix, text)),
@@ -1120,7 +1140,7 @@ impl Server {
         }
 
         for child in &tree.children {
-            self.collect_folding_ranges(child, ranges, next_level);
+            self.collect_folding_ranges(child, ranges, child_level, child_item_depth);
         }
     }
 

@@ -84,7 +84,7 @@
 
 [Text Manipulation](feature-text-manipulation.md)
 
-[Header Levels Normalization](feature-normalization.md)
+[Header Levels](feature-normalization.md)
 
 [Files Renaming](feature-renaming.md)
 

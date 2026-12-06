@@ -783,6 +783,43 @@ fn test_normalize_preserves_newlines() {
 }
 
 #[test]
+fn test_normalize_header_levels() {
+    let temp_dir = TempDir::new().expect("Failed to create temp directory");
+    let temp_path = temp_dir.path();
+
+    setup_iwe_config_with_formatting(
+        temp_path,
+        FormattingOptions {
+            normalize_header_levels: Some(true),
+            ..Default::default()
+        },
+    );
+
+    write(
+        temp_path.join("notes.md"),
+        "## first\n\ntext\n\n#### second\n\ntext\n",
+    )
+    .expect("Should write file");
+
+    let output = run_normalize_command(temp_path);
+    assert!(output.status.success(), "Normalize should succeed");
+
+    let content = read_to_string(temp_path.join("notes.md")).unwrap();
+    assert_eq!(
+        content,
+        indoc! {"
+            # first
+
+            text
+
+            ## second
+
+            text
+        "},
+    );
+}
+
+#[test]
 fn test_normalize_keeps_link_to_parent_hub() {
     let temp_dir = TempDir::new().expect("Failed to create temp directory");
     let temp_path = temp_dir.path();
@@ -1098,6 +1135,34 @@ fn normalize_keeps_code_block_blank_lines_and_list_start_number() {
     let temp_path = temp_dir.path();
     setup_iwe_config(temp_path);
     let document = "# Doc\n\n```\n\nlet value = 1;\n\n```\n\n3. alpha\n4. beta\n";
+    write(temp_path.join("doc.md"), document).unwrap();
+
+    let output = run_normalize_command(temp_path);
+
+    assert!(output.status.success());
+    assert_eq!(read_to_string(temp_path.join("doc.md")).unwrap(), document);
+}
+
+#[test]
+fn normalize_keeps_heading_levels_as_written() {
+    let temp_dir = TempDir::new().expect("tempdir");
+    let temp_path = temp_dir.path();
+    setup_iwe_config(temp_path);
+    let document = "## First\n\ntext\n\n#### Second\n\ntext\n";
+    write(temp_path.join("doc.md"), document).unwrap();
+
+    let output = run_normalize_command(temp_path);
+
+    assert!(output.status.success());
+    assert_eq!(read_to_string(temp_path.join("doc.md")).unwrap(), document);
+}
+
+#[test]
+fn normalize_keeps_heading_levels_after_frontmatter() {
+    let temp_dir = TempDir::new().expect("tempdir");
+    let temp_path = temp_dir.path();
+    setup_iwe_config(temp_path);
+    let document = "---\ntitle: Doc\n---\n\n## First\n\ntext\n\n### Second\n\ntext\n";
     write(temp_path.join("doc.md"), document).unwrap();
 
     let output = run_normalize_command(temp_path);

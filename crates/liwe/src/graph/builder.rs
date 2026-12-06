@@ -168,33 +168,39 @@ impl<'a> GraphBuilder<'a> {
     }
 
     pub fn section_text(&mut self, text: &str) -> &mut Self {
-        let line_id = self.store.add_line(Inline::from_string(text));
-        let new_id = self.store.new_node_id();
-        self.add_node_and(GraphNode::new_section(self.id, new_id, line_id), |_| {});
-        self
+        self.section_with_step(1, Inline::from_string(text))
     }
 
     pub fn section_text_and<F>(&mut self, text: &str, f: F) -> &mut Self
     where
         F: FnOnce(&mut GraphBuilder),
     {
-        let line_id = self.store.add_line(Inline::from_string(text));
-        let new_id = self.store.new_node_id();
-        self.add_node_and(GraphNode::new_section(self.id, new_id, line_id), f);
-        self
+        self.section_with_step_and(1, Inline::from_string(text), f)
     }
 
     pub fn section(&mut self, inlines: Inlines) {
-        self.section_and(inlines, |_| {})
+        self.section_with_step(1, inlines);
     }
 
     pub fn section_and<F>(&mut self, inlines: Inlines, f: F)
     where
         F: FnOnce(&mut GraphBuilder),
     {
+        self.section_with_step_and(1, inlines, f);
+    }
+
+    pub fn section_with_step(&mut self, step: u8, inlines: Inlines) -> &mut Self {
+        self.section_with_step_and(step, inlines, |_| {})
+    }
+
+    pub fn section_with_step_and<F>(&mut self, step: u8, inlines: Inlines, f: F) -> &mut Self
+    where
+        F: FnOnce(&mut GraphBuilder),
+    {
         let line_id = self.store.add_line(inlines);
         let new_id = self.store.new_node_id();
-        self.add_node_and(GraphNode::new_section(self.id, new_id, line_id), f);
+        self.add_node_and(GraphNode::new_section(self.id, new_id, line_id, step), f);
+        self
     }
 
     pub fn leaf_text(&mut self, text: &str) -> &mut Self {
@@ -312,9 +318,9 @@ impl<'a> GraphBuilder<'a> {
     fn add_new_node_with_id(&mut self, node: Node, id: NodeId) -> GraphBuilder<'_> {
         match node {
             Node::Document(_, _) => panic!("Document node is not allowed"),
-            Node::Section(inlines) => {
+            Node::Section(step, inlines) => {
                 let line_id = self.store.add_line(inlines);
-                self.attach_node(GraphNode::new_section(self.id, id, line_id))
+                self.attach_node(GraphNode::new_section(self.id, id, line_id, step))
             }
             Node::Quote() => self.attach_node(GraphNode::new_quote(self.id, id)),
             Node::Footnote(label) => self.attach_node(GraphNode::new_footnote(self.id, id, label)),
@@ -330,7 +336,7 @@ impl<'a> GraphBuilder<'a> {
                 let line_id = self
                     .store
                     .add_line(crate::model::inline::prepend_checkbox(checked, inlines));
-                self.attach_node(GraphNode::new_section(self.id, id, line_id))
+                self.attach_node(GraphNode::new_section(self.id, id, line_id, 1))
             }
             Node::Raw(lang, content) => self.attach_node(GraphNode::new_raw_leaf(
                 self.id,
@@ -484,7 +490,7 @@ mod test {
     pub fn nested_tree() {
         let graph = Graph::with(|graph| {
             graph.build_key(&"key".into()).add_new_node_and(
-                Node::Section(vec![Inline::Str("item".to_string())]),
+                Node::Section(1, vec![Inline::Str("item".to_string())]),
                 |f| {
                     f.add_new_node_and(Node::Leaf(vec![Inline::Str("item".to_string())]), |_| {});
                 },
@@ -501,7 +507,7 @@ mod test {
                 children: vec![Tree {
                     id: 1,
                     line_range: None,
-                    node: Node::Section(vec![Inline::Str("item".to_string())]),
+                    node: Node::Section(1, vec![Inline::Str("item".to_string())]),
                     children: vec![Tree {
                         id: 2,
                         line_range: None,
@@ -564,7 +570,7 @@ mod test {
                     .build_key(&"key".into())
                     .add_new_node_and(Node::BulletList(), |f| {
                         f.add_new_node_and(
-                            Node::Section(vec![Inline::Str("item".to_string())]),
+                            Node::Section(1, vec![Inline::Str("item".to_string())]),
                             |_| {},
                         )
                     })
@@ -583,11 +589,11 @@ mod test {
                     .build_key(&"key".into())
                     .add_new_node_and(Node::BulletList(), |list| {
                         list.add_new_node_and(
-                            Node::Section(vec![Inline::Str("item".to_string())]),
+                            Node::Section(1, vec![Inline::Str("item".to_string())]),
                             |section| {
                                 section.add_new_node_and(Node::BulletList(), |list| {
                                     list.add_new_node_and(
-                                        Node::Section(vec![Inline::Str("item2".to_string())]),
+                                        Node::Section(1, vec![Inline::Str("item2".to_string())]),
                                         |_| {},
                                     );
                                 });

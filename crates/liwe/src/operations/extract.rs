@@ -94,7 +94,8 @@ pub fn extract(
         reference_type,
     );
 
-    let (updated_tree, extracted) = place_footnote_definitions(&updated_tree, &tree.get(target_id));
+    let (updated_tree, extracted) =
+        place_footnote_definitions(&updated_tree, &tree.get(target_id).with_section_step(1));
     let new_markdown = extracted.iter().to_text(&new_key.parent(), &format);
 
     let source_markdown = updated_tree.iter().to_text(&source_key.parent(), &format);
@@ -247,7 +248,7 @@ pub fn extract_all(
         let new_key = ensure_unique_key_in_batch(&base_key, graph, &generated_keys);
         generated_keys.push(new_key.clone());
 
-        let extracted = current_tree.get(*section_id);
+        let extracted = current_tree.get(*section_id).with_section_step(1);
 
         let reference_type = match &config.link_type {
             Some(LinkType::WikiLink) => ReferenceType::WikiLink,

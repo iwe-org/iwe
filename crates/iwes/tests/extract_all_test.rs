@@ -220,6 +220,30 @@ fn extract_multiple_sub_sections_with_title_template() {
     );
 }
 
+#[test]
+fn extract_sub_sections_keeps_levels_inside_them() {
+    assert_extracted_multiple(
+        indoc! {"
+            ## test
+
+            ### section1
+
+            ##### section1-1
+
+            ### section2
+            "},
+        0,
+        indoc! {"
+            ## test
+
+            [section1](2)
+
+            [section2](3)
+            "},
+        vec![(2, "# section1\n\n### section1-1\n"), (3, "# section2\n")],
+    );
+}
+
 fn assert_extracted(source: &str, line: u32, target: &str, extracted: &str) {
     Fixture::with_config(source, extract_all_config()).code_action(
         uri(1).to_code_action_params(line, "custom.extract_all"),

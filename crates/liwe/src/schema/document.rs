@@ -171,7 +171,7 @@ fn block_kind(node: &Node) -> Option<BlockKind> {
         Node::Reference(_) => Some(BlockKind::Paragraph),
         Node::HorizontalRule() => Some(BlockKind::Rule),
         Node::Comment(_) | Node::Html(_) | Node::Footnote(_) => None,
-        Node::Document(_, _) | Node::Section(_) | Node::Item(_, _) => Some(BlockKind::Paragraph),
+        Node::Document(_, _) | Node::Section(_, _) | Node::Item(_, _) => Some(BlockKind::Paragraph),
     }
 }
 

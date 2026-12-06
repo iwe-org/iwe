@@ -55,22 +55,13 @@ fn normalization_three_headers_different_levels() {
 
 #[test]
 fn normalization_three_headers_different_levels_extra_level() {
-    normalize_to(
-        indoc! {"
-        # header 1
-
-        ## header 3
-
-        # header 1
-        "},
-        indoc! {"
+    normalize(indoc! {"
         # header 1
 
         ### header 3
 
         # header 1
-        "},
-    );
+        "});
 }
 
 #[test]
@@ -106,42 +97,24 @@ fn normalization_paragraph_and_nested_headers() {
 
 #[test]
 fn normalization_header_zero_level() {
-    normalize_to(
-        indoc! {"
-        # header-1
-
-        # header-2
-
-        # header-2
-        "},
-        indoc! {"
+    normalize(indoc! {"
         ### header-1
 
         ## header-2
 
         # header-2
-        "},
-    );
+        "});
 }
 
 #[test]
 fn normalization_headers_to_same_zero_level() {
-    normalize_to(
-        indoc! {"
-        # header-1
-
-        # header-2
-
-        # header-2
-        "},
-        indoc! {"
+    normalize(indoc! {"
         ## header-1
 
         ## header-2
 
         ## header-2
-        "},
-    );
+        "});
 }
 
 #[test]
@@ -220,42 +193,97 @@ fn normalization_headers_2() {
 
 #[test]
 fn normalization_headers_3() {
-    normalize_to(
-        indoc! {"
-             # header-1
+    normalize(indoc! {"
+        # header-1
 
-             ## header-2
+        ### header-2
 
-             ## header-3
-            "},
-        indoc! {"
-            # header-1
-
-            ### header-2
-
-            ## header-3
-        "},
-    );
+        ## header-3
+        "});
 }
 
 #[test]
 fn normalization_headers_4() {
-    normalize_to(
-        indoc! {"
-             # header-1
+    normalize(indoc! {"
+        # header-1
 
-             ## header-2
+        ### header-2
 
-             ## header-3
-            "},
-        indoc! {"
-            # header-1
+        ### header-3
+        "});
+}
 
-            ### header-2
+#[test]
+fn normalization_keeps_document_starting_at_second_level() {
+    normalize(indoc! {"
+        ## header-1
 
-            ### header-3
-        "},
-    );
+        para
+
+        ### header-2
+
+        para
+
+        ## header-3
+        "});
+}
+
+#[test]
+fn normalization_keeps_document_with_frontmatter_starting_at_second_level() {
+    normalize(indoc! {"
+        ---
+        title: document
+        ---
+
+        ## header-1
+
+        para
+
+        ### header-2
+
+        para
+        "});
+}
+
+#[test]
+fn normalization_keeps_skipped_levels() {
+    normalize(indoc! {"
+        # header-1
+
+        #### header-2
+
+        para
+
+        ###### header-3
+
+        ## header-4
+        "});
+}
+
+#[test]
+fn normalization_keeps_header_levels_inside_quote() {
+    normalize(indoc! {"
+        # header-1
+
+        > ### header-2
+        >
+        > para
+        >
+        > #### header-3
+        "});
+}
+
+#[test]
+fn normalization_keeps_header_levels_inside_list_item() {
+    normalize(indoc! {"
+        # header-1
+
+        - item
+
+          ### header-2
+
+          para
+        "});
 }
 
 #[test]
@@ -328,6 +356,39 @@ fn empty_document() {
 #[test]
 fn empty_line_document() {
     normalize_to(indoc! {""}, indoc! {"\n \n "});
+}
+
+#[test]
+fn normalization_keeps_header_levels_inside_header_list_item() {
+    normalize_to(
+        indoc! {"
+        - item
+
+          ## header-1
+
+          para
+        "},
+        indoc! {"
+        - # item
+
+          ## header-1
+
+          para
+        "},
+    );
+}
+
+#[test]
+fn normalization_nests_header_under_nearest_shallower_header() {
+    normalize(indoc! {"
+        # header-1
+
+        ### header-2
+
+        ## header-3
+
+        ### header-4
+        "});
 }
 
 fn normalize_to(expected: &str, denormalized: &str) {

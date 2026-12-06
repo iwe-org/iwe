@@ -433,15 +433,15 @@ Insertions are **anchored**: inserted content stays adjacent to its target, so w
 
 **`$replaceText`** operates on own text and applies to **every selected block, un-coalesced** — own texts are pairwise disjoint, so nested selections cannot conflict. A selected header's `$replaceText` edits the heading text and nothing below it; a selected ref's edits its authored link text, and the target key never changes. `from` is optional. When present it must occur **exactly once** in each selected block's own text, matched **byte-exact** against the normalized form — case-sensitive, unlike `$text`; the workflow is to echo text read from `$blocks` output. When omitted, `to` replaces the block's **entire own text** — renaming a header is `{ $header: Goals, to: Aims }`; pair the `from`-less form with a text-bearing predicate or an `expect` guard, since it carries no proof the agent read what it overwrites. A selected block with no own text (a quote or list root, a horizontal rule, a ref without authored text) or a table is a validation error.
 
-**Payload markdown** (`content`) is parsed and normalized on write. Heading levels inside a supplied fragment define nesting within the fragment only; the fragment's root level is set by its attachment point — child of the target for `$append`, sibling of the target for the insertions, the target's own position for `$replace`. At a list attachment point — sibling of an item, child of a list — the fragment must parse as a single list; its items attach, and the target keeps its own list type.
+**Payload markdown** (`content`) is parsed and normalized on write. Heading levels inside a supplied fragment define nesting within the fragment only; the fragment's root level is set by its attachment point — child of the target for `$append` (one level below the target, or the level of the target's existing subsections), sibling of the target for the insertions (the level of the neighbouring heading), the target's own position for `$replace`. Headings below the fragment's top headings keep their distance from them. At a list attachment point — sibling of an item, child of a list — the fragment must parse as a single list; its items attach, and the target keeps its own list type.
 
 #### Headers: retitle, dissolve, remove, clear
 
-Every unit edit splices the target's lines in the normalized rendering; the document re-parses, and normalization re-derives nesting and header levels from the result. Headers are where the node/tree distinction matters — the three selections become three different operations:
+Every unit edit splices the target's lines in the normalized rendering; the document re-parses, and nesting is re-derived from the result. Each heading keeps its level relative to its enclosing section, so a heading whose enclosing section changes moves together with everything below it. Headers are where the node/tree distinction matters — the three selections become three different operations:
 
 | Selection | `$delete` | `$replace: { content: C }` |
 | --- | --- | --- |
-| `$header: Goals` — the heading line | **Dissolve**: the heading line is removed; the former contents re-attach to the enclosing section and re-level | C splices at the heading line. A heading payload **retitles** — the former contents re-nest beneath it; any other payload dissolves the section around it |
+| `$header: Goals` — the heading line | **Dissolve**: the heading line is removed; the former contents re-attach to the enclosing section, and their top headings take the removed heading's level | C splices at the heading line. A heading payload **retitles** — the former contents re-nest beneath it; any other payload dissolves the section around it |
 | `$section: Goals` — header and contents | **Remove**: the header and every block below it | C replaces the whole section |
 | `$within: Goals` — contents only | **Clear**: the header stays, its blocks go | C replaces each content target |
 
@@ -471,7 +471,7 @@ Ship the editor integration
 Deliver block operations spec
 ```
 
-— the paragraph re-attaches to `Roadmap`, and `Q3 Milestones` re-levels from `###` to `##`. Re-leveling ripples through the whole former subtree: after a header edit, expect level changes below the splice point. `$replace: { $header: Goals, content: "## Aims" }` retitles — the same document with `## Aims` in place of `## Goals`, contents intact; the payload's own level is advisory, since normalization re-levels to the attachment point. The destructive whole-section forms require naming the tree: `$delete: { $section: Goals }`.
+— the paragraph re-attaches to `Roadmap`, and `Q3 Milestones` takes the level of the removed `## Goals`, moving from `###` to `##`. Headings deeper in the former subtree move with it and keep their distance from it. `$replace: { $header: Goals, content: "## Aims" }` retitles — the same document with `## Aims` in place of `## Goals`, contents intact; the payload's own level is advisory, since a retitled heading keeps the level of the heading it replaces. The destructive whole-section forms require naming the tree: `$delete: { $section: Goals }`.
 
 The asymmetry of mistakes is deliberate: deleting a header node when the section was meant leaves visible, recoverable content behind; the reverse mistake under subtree semantics would silently destroy a section. The intuition is the text editor's — deleting a heading line does not delete the text under it.
 

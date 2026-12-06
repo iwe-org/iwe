@@ -10,7 +10,7 @@ pub use crate::model::reference::{Reference, ReferenceType, Target};
 #[derive(Clone, Debug, PartialEq)]
 pub enum Node {
     Document(Key, Option<Mapping>),
-    Section(Inlines),
+    Section(u8, Inlines),
     Quote(),
     Footnote(String),
     BulletList(),
@@ -28,7 +28,7 @@ pub enum Node {
 impl Node {
     pub fn plain_text(&self) -> String {
         match self {
-            Node::Section(inlines) => inlines.iter().map(|i| i.plain_text()).collect(),
+            Node::Section(_, inlines) => inlines.iter().map(|i| i.plain_text()).collect(),
             Node::Leaf(inlines) => inlines.iter().map(|i| i.plain_text()).collect(),
             Node::Item(_, inlines) => inlines.iter().map(|i| i.plain_text()).collect(),
             Node::Reference(reference) => reference.text(),
@@ -54,6 +54,20 @@ impl Node {
 
     pub fn is_reference(&self) -> bool {
         matches!(self, Node::Reference(_))
+    }
+
+    pub fn section_step(&self) -> Option<u8> {
+        match self {
+            Node::Section(step, _) => Some(*step),
+            _ => None,
+        }
+    }
+
+    pub fn with_section_step(&self, step: u8) -> Node {
+        match self {
+            Node::Section(_, inlines) => Node::Section(step, inlines.clone()),
+            other => other.clone(),
+        }
     }
 }
 

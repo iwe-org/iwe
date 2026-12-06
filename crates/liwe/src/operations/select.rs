@@ -33,7 +33,7 @@ pub fn sections(tree: &Tree) -> Vec<SectionRef> {
 }
 
 fn collect_sections(tree: &Tree, out: &mut Vec<SectionRef>) {
-    if let Node::Section(inlines) = &tree.node {
+    if let Node::Section(_, inlines) = &tree.node {
         out.push(SectionRef {
             number: out.len() + 1,
             title: inlines.iter().map(|i| i.plain_text()).collect(),

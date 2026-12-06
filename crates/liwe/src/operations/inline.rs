@@ -6,7 +6,7 @@ use crate::graph::{Graph, GraphContext};
 use crate::model::config::InlineType;
 use crate::model::ids::alloc_node_id;
 use crate::model::node::{Node, NodeIter, Target};
-use crate::model::tree::Tree;
+use crate::model::tree::{neighbour_section_step, with_sections_step, Tree};
 use crate::model::{Key, NodeId};
 
 use super::changes::{Changes, OperationError};
@@ -65,15 +65,20 @@ pub fn inline(
                     .ok_or(OperationError::InvalidTarget(
                         "Reference must be within a section to inline as section".to_string(),
                     ))?;
-            tree.remove_node(ref_id)
-                .append_pre_header(section_id, without_frontmatter(&inline_tree))
+            let without_reference = tree.remove_node(ref_id);
+            let section = without_reference.get(section_id);
+            let step = neighbour_section_step(&section.children, section.pre_sub_header_position());
+            without_reference.append_pre_header(
+                section_id,
+                without_frontmatter(&inline_tree).with_child_sections_step(step),
+            )
         }
         InlineType::Quote => {
             let quote_tree = Tree {
                 id: alloc_node_id(),
                 line_range: None,
                 node: Node::Quote(),
-                children: inline_tree.children.clone(),
+                children: with_sections_step(&inline_tree.children, 1),
             };
             tree.replace(ref_id, &quote_tree)
         }

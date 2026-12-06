@@ -206,11 +206,16 @@ impl ActionProvider for TransformBlockAction {
         let mut patch = context.patch();
 
         patch.from_markdown("new".into(), &generated, MarkdownReader::new());
-        let tree = patch.maybe_key(&"new".into()).unwrap().collect_tree();
+        let step = tree.neighbour_section_step_of(target_id).unwrap_or(1);
+        let generated_tree = patch
+            .maybe_key(&"new".into())
+            .unwrap()
+            .collect_tree()
+            .with_child_sections_step(step);
 
         let markdown = context
             .collect(&key)
-            .replace(target_id, &tree)
+            .replace(target_id, &generated_tree)
             .iter()
             .to_text(&key.parent(), &context.format_options());
 

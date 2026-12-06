@@ -122,7 +122,7 @@ pub trait NodeIter<'a>: Sized {
     fn inlines(&self) -> Inlines {
         self.node()
             .map(|node| match node {
-                Node::Section(inlines) => inlines.clone(),
+                Node::Section(_, inlines) => inlines.clone(),
                 Node::Leaf(inlines) => inlines.clone(),
                 Node::Item(_, inlines) => inlines.clone(),
                 Node::Reference(reference) => reference.inlines,
@@ -154,7 +154,7 @@ pub trait NodeIter<'a>: Sized {
     }
 
     fn is_section(&self) -> bool {
-        matches!(self.node(), Some(Node::Section(_)))
+        matches!(self.node(), Some(Node::Section(_, _)))
     }
 
     fn is_ordered_list(&self) -> bool {
