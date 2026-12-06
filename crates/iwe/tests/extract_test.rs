@@ -158,7 +158,7 @@ fn test_extract_ambiguous_section_fails() {
 }
 
 #[test]
-fn test_extract_top_level_not_allowed() {
+fn test_extract_single_top_level_title() {
     let temp_dir = setup_workspace_with_docs(vec![(
         "main",
         indoc! {"
@@ -170,13 +170,67 @@ fn test_extract_top_level_not_allowed() {
     let temp_path = temp_dir.path();
 
     let output = run_extract_command(temp_path, &["main", "--block", "1"]);
-    assert!(
-        !output.status.success(),
-        "Should fail for top-level section"
+    assert!(output.status.success());
+
+    let main_content = read_to_string(temp_path.join("main.md")).unwrap();
+    assert_eq!(
+        main_content,
+        indoc! {"
+            [Main Title](main-title)
+        "}
     );
 
-    let stderr = String::from_utf8(output.stderr).unwrap();
-    assert_eq!(stderr, "Error: Cannot extract top-level document section\n");
+    let extracted_content = read_to_string(temp_path.join("main-title.md")).unwrap();
+    assert_eq!(
+        extracted_content,
+        indoc! {"
+            # Main Title
+
+            Content
+        "}
+    );
+}
+
+#[test]
+fn test_extract_top_level_heading_by_section_title() {
+    let temp_dir = setup_workspace_with_docs(vec![(
+        "main",
+        indoc! {"
+            # First
+
+            Content A
+
+            # Second
+
+            Content B
+        "},
+    )]);
+    let temp_path = temp_dir.path();
+
+    let output = run_extract_command(temp_path, &["main", "--section", "Second"]);
+    assert!(output.status.success());
+
+    let main_content = read_to_string(temp_path.join("main.md")).unwrap();
+    assert_eq!(
+        main_content,
+        indoc! {"
+            [Second](second)
+
+            # First
+
+            Content A
+        "}
+    );
+
+    let extracted_content = read_to_string(temp_path.join("second.md")).unwrap();
+    assert_eq!(
+        extracted_content,
+        indoc! {"
+            # Second
+
+            Content B
+        "}
+    );
 }
 
 #[test]

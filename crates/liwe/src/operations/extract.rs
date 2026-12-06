@@ -34,7 +34,11 @@ pub fn extract(
         .map(|t| t.node.plain_text())
         .unwrap_or_default();
 
-    let parent_title = tree.find_id(parent_id).map(|t| t.node.plain_text());
+    let parent_title = if tree.id_eq(parent_id) {
+        graph.get_ref_text(source_key)
+    } else {
+        tree.find_id(parent_id).map(|t| t.node.plain_text())
+    };
 
     let fmt_ctx = KeyFormatContext {
         id: &id,
@@ -108,15 +112,17 @@ fn extraction_source(
 
     let tree = graph.collect(source_key);
 
-    let parent_id = tree
-        .get_surrounding_section_id(target_id)
-        .ok_or(OperationError::NoParentSection)?;
-
     if !tree.is_header(target_id) {
         return Err(OperationError::InvalidTarget(
             "Target must be a section header".to_string(),
         ));
     }
+
+    let parent_id = tree
+        .extraction_parent_id(target_id)
+        .ok_or(OperationError::InvalidTarget(
+            "Target must be a section header".to_string(),
+        ))?;
 
     Ok((tree, parent_id))
 }

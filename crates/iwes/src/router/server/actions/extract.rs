@@ -26,9 +26,7 @@ impl ActionProvider for SectionExtract {
     ) -> Option<Action> {
         let target_id = context.get_node_id_at(&key, selection.start.line as usize)?;
         let tree = context.collect(&key);
-        context
-            .collect(&key)
-            .get_surrounding_section_id(target_id)
+        tree.extraction_parent_id(target_id)
             .filter(|_| tree.is_header(target_id))
             .map(|_| Action {
                 title: self.title.clone(),
@@ -47,9 +45,7 @@ impl ActionProvider for SectionExtract {
         let target_id = context.get_node_id_at(&key, selection.start.line as usize)?;
         let tree = context.collect(&key);
 
-        context
-            .collect(&key)
-            .get_surrounding_section_id(target_id)
+        tree.extraction_parent_id(target_id)
             .filter(|_| tree.is_header(target_id))
             .and_then(|_| {
                 let graph = context.graph();

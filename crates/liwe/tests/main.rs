@@ -18,6 +18,7 @@ mod normalization_metadata;
 mod normalization_misc;
 mod normalization_raw;
 mod operations_extract_footnotes_test;
+mod operations_extract_test;
 mod operations_inline_test;
 mod operations_rename_test;
 #[allow(dead_code)]
