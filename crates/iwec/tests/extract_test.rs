@@ -15,10 +15,11 @@ async fn extract_list_sections() {
     let output = Fixture::result_json(&result);
 
     let sections = output.as_array().unwrap();
-    assert_eq!(sections.len(), 3);
-    assert_eq!(sections[0]["title"], "Root");
-    assert_eq!(sections[1]["title"], "Section A");
-    assert_eq!(sections[2]["title"], "Section B");
+    assert_eq!(sections.len(), 2);
+    assert_eq!(sections[0]["block_number"], 2);
+    assert_eq!(sections[0]["title"], "Section A");
+    assert_eq!(sections[1]["block_number"], 3);
+    assert_eq!(sections[1]["title"], "Section B");
 }
 
 #[tokio::test]

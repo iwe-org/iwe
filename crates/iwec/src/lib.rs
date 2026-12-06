@@ -33,9 +33,9 @@ use liwe::graph::{Graph, GraphContext};
 use liwe::model::tree::{Tree, TreeIter};
 use liwe::model::{strip_doc_extension, Key};
 use liwe::operations::{
-    attach_reference, delete as op_delete, delete_all, extract as op_extract, inline as op_inline,
-    references, rename as op_rename, sections, select_reference, select_section, AttachTarget,
-    Changes, ExtractConfig, InlineConfig, OperationError, SelectError,
+    attach_reference, delete as op_delete, delete_all, extract as op_extract, extractable_sections,
+    inline as op_inline, references, rename as op_rename, select_reference, select_section,
+    AttachTarget, Changes, ExtractConfig, InlineConfig, OperationError, SelectError,
 };
 use liwe::query::cli::parse_projection;
 use liwe::query::{
@@ -1284,7 +1284,7 @@ impl IweServer {
         let tree = (&*graph).collect(&source_key);
 
         if params.list.unwrap_or(false) {
-            let sections: Vec<SectionEntry> = sections(&tree)
+            let sections: Vec<SectionEntry> = extractable_sections(&tree)
                 .into_iter()
                 .map(|section| SectionEntry {
                     block_number: section.number,

@@ -29,11 +29,37 @@ fn test_extract_list_sections() {
     assert_eq!(
         stdout,
         indoc! {"
-            1: Main Title
             2: Section A
             3: Section B
         "}
     );
+}
+
+#[test]
+fn test_extract_list_leaves_out_the_top_level_section() {
+    let temp_dir = setup_workspace_with_docs(vec![(
+        "main",
+        indoc! {"
+            # Main Title
+
+            ## Section A
+
+            ### Section A1
+        "},
+    )]);
+    let temp_path = temp_dir.path();
+
+    let list = run_extract_command(temp_path, &["main", "--list"]);
+    assert_eq!(
+        String::from_utf8(list.stdout).unwrap(),
+        "2: Section A\n3: Section A1\n"
+    );
+
+    let by_block = run_extract_command(
+        temp_path,
+        &["main", "--block", "3", "--dry-run", "-f", "keys"],
+    );
+    assert!(by_block.status.success());
 }
 
 #[test]

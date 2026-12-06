@@ -57,8 +57,8 @@ use liwe::locale::get_locale;
 use liwe::model::tree::TreeIter;
 use liwe::model::{split_raw_frontmatter, Frontmatter, Key};
 use liwe::operations::{
-    attach_reference, delete_all, extract as op_extract, inline as op_inline, references,
-    rename as op_rename, sections, select_reference, select_section, AttachTarget, Changes,
+    attach_reference, delete_all, extract as op_extract, extractable_sections, inline as op_inline,
+    references, rename as op_rename, select_reference, select_section, AttachTarget, Changes,
     ExtractConfig, InlineConfig, SelectError,
 };
 use liwe::query::block::{
@@ -3474,7 +3474,7 @@ fn extract_command(args: Extract) {
     let tree = (&graph).collect(&source_key);
 
     if args.list {
-        for section in sections(&tree) {
+        for section in extractable_sections(&tree) {
             println!("{}: {}", section.number, section.title);
         }
         return;
