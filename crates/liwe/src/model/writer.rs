@@ -202,9 +202,7 @@ impl Block {
                 format!(
                     "{} {}\n",
                     "#".repeat((*level).min(6) as usize),
-                    escape_closing_hashes(inlines_to_markdown_with_labels(
-                        inlines, options, labels
-                    ))
+                    header_text_to_markdown(inlines, options, labels)
                 )
             }
             Block::HorizontalRule => {
@@ -295,6 +293,14 @@ fn longest_run(text: &str, token: char) -> usize {
         }
     }
     max_run
+}
+
+pub(crate) fn header_text_to_markdown(
+    inlines: &Inlines,
+    options: &MarkdownOptions,
+    labels: &FootnoteLabels,
+) -> String {
+    escape_closing_hashes(inlines_to_markdown_with_labels(inlines, options, labels))
 }
 
 fn escape_closing_hashes(text: String) -> String {

@@ -7,6 +7,7 @@ use crate::model::inline::{footnote_label_key, text_to_inlines, Inline};
 use crate::model::node::Node;
 use crate::model::tree::{neighbour_section_step, with_sections_step, Tree};
 use crate::model::{Key, NodeId};
+use crate::operations::{defined_footnote_labels, parse_fragment_in_page, ParsedFragment};
 use crate::query::block::BlockPredicate;
 use crate::query::block_eval::{BlockIndex, Target};
 use crate::query::document::{BlockUpdate, BlockUpdateOp, Expect};
@@ -53,6 +54,18 @@ pub enum EvalError {
         blocks: Vec<BlockRef>,
     },
     ReplaceTextAnchor {
+        blocks: Vec<BlockRef>,
+    },
+    ReplaceTextShape {
+        blocks: Vec<BlockRef>,
+    },
+    PayloadFrontmatter {
+        op: &'static str,
+        blocks: Vec<BlockRef>,
+    },
+    FootnoteLabelTaken {
+        op: &'static str,
+        labels: Vec<String>,
         blocks: Vec<BlockRef>,
     },
     Overlap {
@@ -147,6 +160,31 @@ impl std::fmt::Display for EvalError {
                 "$replaceText 'from' must occur exactly once in the selected block\n{}",
                 blocks_str(blocks)
             ),
+            EvalError::ReplaceTextShape { blocks } => write!(
+                f,
+                "$replaceText result must stay a single block of the same kind\n{}\n\
+                 hint: use $replace or $insertAfter to add blocks",
+                blocks_str(blocks)
+            ),
+            EvalError::PayloadFrontmatter { op, blocks } => write!(
+                f,
+                "{} content cannot carry frontmatter\n{}\n\
+                 hint: change frontmatter fields with $set",
+                op,
+                blocks_str(blocks)
+            ),
+            EvalError::FootnoteLabelTaken { op, labels, blocks } => write!(
+                f,
+                "{} content defines {} already defined in the document\n{}\n\
+                 hint: use another label, or $replace the existing definition",
+                op,
+                labels
+                    .iter()
+                    .map(|label| format!("[^{}]", label))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                blocks_str(blocks)
+            ),
             EvalError::Overlap { op_a, op_b, block } => write!(
                 f,
                 "overlapping selections: {} and {} both touch\n{}\n\
@@ -196,6 +234,11 @@ impl std::fmt::Display for EvalError {
 
 impl std::error::Error for EvalError {}
 
+enum PayloadError {
+    Frontmatter,
+    FootnoteTaken(Vec<String>),
+}
+
 enum Action {
     Delete,
     Dissolve,
@@ -228,7 +271,7 @@ impl DocCtx {
         let index = BlockIndex::from_tree(
             &tree,
             graph.key_index(),
-            graph.format_options().markdown_options(),
+            graph.format_options(),
             key.parent(),
         );
         let footnote_labels = defined_footnote_labels(&tree);
@@ -241,64 +284,70 @@ impl DocCtx {
         }
     }
 
-    fn parse_fragment(&self, content: &str) -> Vec<Tree> {
-        let parsed = self.parse_tree(content);
-        let defined: HashSet<String> = defined_footnote_labels(&parsed)
-            .iter()
-            .map(|label| footnote_label_key(label))
-            .collect();
-        let missing: Vec<&String> = self
+    fn parse(&self, content: &str) -> ParsedFragment {
+        parse_fragment_in_page(
+            &self.format_options,
+            self.index.parent_dir(),
+            content,
+            &self.footnote_labels,
+        )
+    }
+
+    fn parse_payload(
+        &self,
+        content: &str,
+        i: usize,
+        replacing: bool,
+    ) -> Result<Vec<Tree>, PayloadError> {
+        let parsed = self.parse(content);
+        if parsed.has_frontmatter {
+            return Err(PayloadError::Frontmatter);
+        }
+        let replaced: HashSet<String> = if replacing {
+            self.index
+                .footnote_labels_within(i)
+                .iter()
+                .map(|label| footnote_label_key(label))
+                .collect()
+        } else {
+            HashSet::new()
+        };
+        let reserved: HashSet<String> = self
             .footnote_labels
             .iter()
-            .filter(|label| !defined.contains(&footnote_label_key(label)))
-            .collect();
-        if missing.is_empty() {
-            return fragment_blocks(parsed);
-        }
-        let mut with_definitions = content.trim_end().to_string();
-        for label in &missing {
-            with_definitions.push_str(&format!("\n\n[^{}]: _", label));
-        }
-        with_definitions.push('\n');
-        let placeholders: HashSet<String> = missing
-            .iter()
             .map(|label| footnote_label_key(label))
+            .filter(|key| !replaced.contains(key))
             .collect();
-        let resolved = self.parse_tree(&with_definitions);
-        let found: HashSet<String> = defined_footnote_labels(&resolved)
-            .iter()
-            .map(|label| footnote_label_key(label))
-            .filter(|key| placeholders.contains(key))
+        let taken: Vec<String> = defined_footnote_labels(&parsed.tree)
+            .into_iter()
+            .filter(|label| reserved.contains(&footnote_label_key(label)))
             .collect();
-        if found != placeholders {
-            return fragment_blocks(parsed);
+        if !taken.is_empty() {
+            return Err(PayloadError::FootnoteTaken(taken));
         }
-        fragment_blocks(resolved.without_footnote_definitions(&placeholders))
+        Ok(fragment_blocks(parsed.tree))
     }
 
-    fn parse_tree(&self, content: &str) -> Tree {
-        let parent_dir = self.index.parent_dir();
-        let mut graph = Graph::new_with_options(self.format_options.clone());
-        let temp = if parent_dir.is_empty() {
-            Key::name("__iwe_fragment__")
-        } else {
-            Key::combine(parent_dir, "__iwe_fragment__")
+    fn parse_block_text(&self, i: usize, text: &str) -> Option<Vec<Inline>> {
+        let kind = self.index.kind_name(i);
+        let content = match kind {
+            "header" => format!("# {}", text),
+            "item" => format!("- {}", text),
+            _ => text.to_string(),
         };
-        graph.update_key(temp.clone(), content);
-        let graph_ref: &Graph = &graph;
-        graph_ref.collect(&temp)
-    }
-
-    fn parse_inlines(&self, text: &str) -> Vec<Inline> {
-        for block in self.parse_fragment(text) {
-            match block.node {
-                Node::Leaf(inlines) | Node::Section(_, inlines) | Node::Item(_, inlines) => {
-                    return inlines
-                }
-                _ => {}
-            }
+        let blocks = fragment_blocks(self.parse(&content).tree);
+        let [block] = blocks.as_slice() else {
+            return None;
+        };
+        match (kind, &block.node, block.children.as_slice()) {
+            ("header", Node::Section(_, inlines), []) => Some(inlines.clone()),
+            ("paragraph", Node::Leaf(inlines), []) => Some(inlines.clone()),
+            ("item", Node::BulletList(), [item]) if item.children.is_empty() => match &item.node {
+                Node::Item(_, inlines) => Some(inlines.clone()),
+                _ => None,
+            },
+            _ => None,
         }
-        vec![Inline::Str(text.to_string())]
     }
 
     fn block_ref(&self, i: usize) -> BlockRef {
@@ -338,6 +387,9 @@ pub fn plan_and_apply(
     let mut replacetext_no_text: Vec<BlockRef> = Vec::new();
     let mut fragment_not_list: Vec<(&'static str, BlockRef)> = Vec::new();
     let mut anchor_fail: Vec<BlockRef> = Vec::new();
+    let mut replacetext_shape: Vec<BlockRef> = Vec::new();
+    let mut payload_frontmatter: Vec<(&'static str, BlockRef)> = Vec::new();
+    let mut footnote_taken: Vec<(&'static str, Vec<String>, BlockRef)> = Vec::new();
 
     for (d, doc) in docs.iter().enumerate() {
         for (o, bu) in ops.iter().enumerate() {
@@ -351,6 +403,31 @@ pub fn plan_and_apply(
                 };
                 let node_header = doc.index.is_header(i) && !target.tree;
                 let has_children = doc.index.has_children(i);
+                if matches!(bu.op, BlockUpdateOp::Append { .. }) && !doc.index.is_container(i) {
+                    append_non_container.push(doc.block_ref(i));
+                    continue;
+                }
+                let payload = match &bu.op {
+                    BlockUpdateOp::Replace { content }
+                    | BlockUpdateOp::InsertBefore { content }
+                    | BlockUpdateOp::InsertAfter { content }
+                    | BlockUpdateOp::Append { content } => {
+                        let replacing = matches!(bu.op, BlockUpdateOp::Replace { .. })
+                            && !(node_header && has_children);
+                        match doc.parse_payload(content, i, replacing) {
+                            Ok(frag) => frag,
+                            Err(PayloadError::Frontmatter) => {
+                                payload_frontmatter.push((bu.op.name(), doc.block_ref(i)));
+                                continue;
+                            }
+                            Err(PayloadError::FootnoteTaken(labels)) => {
+                                footnote_taken.push((bu.op.name(), labels, doc.block_ref(i)));
+                                continue;
+                            }
+                        }
+                    }
+                    _ => Vec::new(),
+                };
                 match &bu.op {
                     BlockUpdateOp::Delete => {
                         if node_header && has_children {
@@ -360,7 +437,7 @@ pub fn plan_and_apply(
                         }
                     }
                     BlockUpdateOp::ReplaceText { from, to } => {
-                        let Some(text) = doc.index.own_text(i) else {
+                        let Some(text) = doc.index.edit_text(i) else {
                             replacetext_no_text.push(doc.block_ref(i));
                             continue;
                         };
@@ -381,23 +458,27 @@ pub fn plan_and_apply(
                         let action = match doc.index.kind_name(i) {
                             "ref" => Action::SetRefText(replaced),
                             "code" | "html" => Action::SetRawContent(replaced),
-                            _ => Action::SetInlines(doc.parse_inlines(&replaced)),
+                            _ => match doc.parse_block_text(i, &replaced) {
+                                Some(inlines) => Action::SetInlines(inlines),
+                                None => {
+                                    replacetext_shape.push(doc.block_ref(i));
+                                    continue;
+                                }
+                            },
                         };
                         edits[d].insert(id, action);
                     }
-                    BlockUpdateOp::Replace { content } => {
+                    BlockUpdateOp::Replace { .. } => {
                         if node_header && has_children {
-                            let frag = doc.parse_fragment(content);
-                            let action = match section_retitle(&frag) {
+                            let action = match section_retitle(&payload) {
                                 Some((inlines, prepend)) => {
                                     Action::RetitleHeader { inlines, prepend }
                                 }
-                                None => Action::DissolveReplace(frag),
+                                None => Action::DissolveReplace(payload),
                             };
                             edits[d].insert(id, action);
                         } else {
-                            let list_mode = doc.index.is_item(i);
-                            match fragment_for(doc, content, list_mode) {
+                            match list_fragment(payload, doc.index.is_item(i)) {
                                 Some(frag) => {
                                     edits[d].insert(id, Action::Replace(frag));
                                 }
@@ -405,22 +486,19 @@ pub fn plan_and_apply(
                             }
                         }
                     }
-                    BlockUpdateOp::InsertBefore { content } => {
-                        let list_mode = doc.index.is_item(i);
-                        match fragment_for(doc, content, list_mode) {
+                    BlockUpdateOp::InsertBefore { .. } => {
+                        match list_fragment(payload, doc.index.is_item(i)) {
                             Some(frag) => {
                                 edits[d].insert(id, Action::InsertBefore(frag));
                             }
                             None => fragment_not_list.push(("$insertBefore", doc.block_ref(i))),
                         }
                     }
-                    BlockUpdateOp::InsertAfter { content } => {
+                    BlockUpdateOp::InsertAfter { .. } => {
                         if node_header {
-                            let frag = doc.parse_fragment(content);
-                            edits[d].insert(id, Action::InsertFirstChild(frag));
+                            edits[d].insert(id, Action::InsertFirstChild(payload));
                         } else {
-                            let list_mode = doc.index.is_item(i);
-                            match fragment_for(doc, content, list_mode) {
+                            match list_fragment(payload, doc.index.is_item(i)) {
                                 Some(frag) => {
                                     edits[d].insert(id, Action::InsertAfter(frag));
                                 }
@@ -428,13 +506,8 @@ pub fn plan_and_apply(
                             }
                         }
                     }
-                    BlockUpdateOp::Append { content } => {
-                        if !doc.index.is_container(i) {
-                            append_non_container.push(doc.block_ref(i));
-                            continue;
-                        }
-                        let list_mode = doc.index.is_list(i);
-                        match fragment_for(doc, content, list_mode) {
+                    BlockUpdateOp::Append { .. } => {
+                        match list_fragment(payload, doc.index.is_list(i)) {
                             Some(frag) => {
                                 edits[d].insert(id, Action::Append(frag));
                             }
@@ -465,6 +538,30 @@ pub fn plan_and_apply(
         return Err(EvalError::ReplaceTextAnchor {
             blocks: anchor_fail,
         });
+    }
+    if !replacetext_shape.is_empty() {
+        return Err(EvalError::ReplaceTextShape {
+            blocks: replacetext_shape,
+        });
+    }
+    if !payload_frontmatter.is_empty() {
+        let op = payload_frontmatter[0].0;
+        let blocks = payload_frontmatter.into_iter().map(|(_, b)| b).collect();
+        return Err(EvalError::PayloadFrontmatter { op, blocks });
+    }
+    if !footnote_taken.is_empty() {
+        let op = footnote_taken[0].0;
+        let mut labels: Vec<String> = Vec::new();
+        let mut blocks = Vec::new();
+        for (_, taken, block) in footnote_taken {
+            for label in taken {
+                if !labels.contains(&label) {
+                    labels.push(label);
+                }
+            }
+            blocks.push(block);
+        }
+        return Err(EvalError::FootnoteLabelTaken { op, labels, blocks });
     }
 
     check_disjoint(&docs, &acted, ops)?;
@@ -564,8 +661,7 @@ pub fn check_document_expect(
     Ok(())
 }
 
-fn fragment_for(doc: &DocCtx, content: &str, list_mode: bool) -> Option<Vec<Tree>> {
-    let blocks = doc.parse_fragment(content);
+fn list_fragment(blocks: Vec<Tree>, list_mode: bool) -> Option<Vec<Tree>> {
     if list_mode {
         as_single_list(&blocks)
     } else {
@@ -590,13 +686,6 @@ fn section_retitle(blocks: &[Tree]) -> Option<(Vec<Inline>, Vec<Tree>)> {
         },
         _ => None,
     }
-}
-
-fn defined_footnote_labels(tree: &Tree) -> Vec<String> {
-    tree.footnote_definitions()
-        .iter()
-        .filter_map(|definition| definition.footnote_label().map(str::to_string))
-        .collect()
 }
 
 fn fragment_blocks(tree: Tree) -> Vec<Tree> {

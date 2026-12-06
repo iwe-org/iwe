@@ -1488,6 +1488,16 @@ pub fn inlines_to_markdown(content: &Inlines, options: &MarkdownOptions) -> Stri
     inlines_to_markdown_with_labels(content, options, &FootnoteLabels::default())
 }
 
+pub(crate) fn block_inlines_to_markdown(
+    content: &Inlines,
+    options: &MarkdownOptions,
+    labels: &FootnoteLabels,
+) -> String {
+    let mut out = String::new();
+    render_block_inlines(content, options, labels, &mut out);
+    out
+}
+
 pub(crate) fn inlines_to_markdown_with_labels(
     content: &Inlines,
     options: &MarkdownOptions,
