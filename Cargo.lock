@@ -737,6 +737,7 @@ dependencies = [
  "liwe",
  "log",
  "notify",
+ "percent-encoding",
  "pretty_assertions",
  "rayon",
  "relative-path",

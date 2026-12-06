@@ -2,14 +2,16 @@ use std::collections::{HashMap, HashSet};
 use std::io::Write;
 
 use itertools::Itertools;
+use percent_encoding::percent_decode_str;
 use rayon::prelude::*;
 use serde::Serialize;
 
 use liwe::graph::basic_iter::GraphNodePointer;
 use liwe::graph::{Graph, GraphContext};
-use liwe::model::node::{Node, NodeIter, NodePointer};
+use liwe::model::node::{Node, NodeIter, NodePointer, Target};
 use liwe::model::Key;
 use liwe::model::{is_document_url, is_ref_url, NodeId};
+use liwe::operations::string_to_slug;
 
 use crate::search::{Bm25Index, Language};
 use crate::search_query::corpus_text;
@@ -95,6 +97,88 @@ pub fn broken_links(graph: &Graph) -> Vec<BrokenLink> {
     }
 
     broken.sort_by(|a, b| (&a.source_key, &a.target_key).cmp(&(&b.source_key, &b.target_key)));
+    broken
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BrokenAnchor {
+    #[serde(serialize_with = "serialize_key")]
+    pub source_key: Key,
+    #[serde(serialize_with = "serialize_key")]
+    pub target_key: Key,
+    pub anchor: String,
+}
+
+fn anchor_slug(text: &str) -> String {
+    string_to_slug(&percent_decode_str(text).decode_utf8_lossy())
+}
+
+fn heading_slugs(graph: &Graph, key: &Key) -> HashSet<String> {
+    graph
+        .maybe_key(key)
+        .map(|pointer| {
+            pointer
+                .get_all_sub_nodes()
+                .into_iter()
+                .map(|id| graph.graph_node(id))
+                .filter(|node| node.is_section())
+                .filter_map(|node| node.line_id())
+                .map(|line_id| string_to_slug(&graph.get_line(line_id).to_plain_text()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn anchor_target_key(graph: &Graph, source_key: &Key, target: &Target) -> Option<Key> {
+    match target.written_name() {
+        Some("") => Some(source_key.clone()),
+        Some(name) if !is_document_url(name) => None,
+        _ => Some(graph.target_key(target)),
+    }
+}
+
+pub fn broken_anchors(graph: &Graph) -> Vec<BrokenAnchor> {
+    let existing_keys: HashSet<Key> = graph.keys().into_iter().collect();
+    let mut headings: HashMap<Key, HashSet<String>> = HashMap::new();
+    let mut broken = Vec::new();
+
+    for source_key in graph.keys() {
+        let Some(pointer) = graph.maybe_key(&source_key) else {
+            continue;
+        };
+        for node_id in pointer.get_all_sub_nodes() {
+            for target in graph.graph_node(node_id).targets(graph) {
+                let Some(anchor) = target.fragment() else {
+                    continue;
+                };
+                if anchor.is_empty() || anchor.starts_with('^') {
+                    continue;
+                }
+                let Some(target_key) = anchor_target_key(graph, &source_key, &target) else {
+                    continue;
+                };
+                if !existing_keys.contains(&target_key) {
+                    continue;
+                }
+                let slugs = headings
+                    .entry(target_key.clone())
+                    .or_insert_with(|| heading_slugs(graph, &target_key));
+                if !slugs.contains(&anchor_slug(anchor)) {
+                    broken.push(BrokenAnchor {
+                        source_key: source_key.clone(),
+                        target_key,
+                        anchor: anchor.to_string(),
+                    });
+                }
+            }
+        }
+    }
+
+    broken.sort_by(|a, b| {
+        (&a.source_key, &a.target_key, &a.anchor).cmp(&(&b.source_key, &b.target_key, &b.anchor))
+    });
+    broken.dedup();
     broken
 }
 
@@ -545,6 +629,8 @@ pub struct GraphStatistics {
 
     pub broken_link_count: usize,
     pub broken_links: Vec<BrokenLink>,
+    pub broken_anchor_count: usize,
+    pub broken_anchors: Vec<BrokenAnchor>,
 }
 
 impl GraphStatistics {
@@ -585,6 +671,8 @@ impl GraphStatistics {
             broken_links,
         );
         stats.orphans = orphan_keys(graph);
+        stats.broken_anchors = broken_anchors(graph);
+        stats.broken_anchor_count = stats.broken_anchors.len();
         stats
     }
 
@@ -735,6 +823,8 @@ impl GraphStatistics {
             most_connected,
             broken_link_count: broken_links.len(),
             broken_links,
+            broken_anchor_count: 0,
+            broken_anchors: Vec::new(),
         }
     }
 }
