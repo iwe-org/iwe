@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.0](https://github.com/iwe-org/iwe/compare/liwe-v0.37.0...liwe-v0.38.0) - 2026-12-06
+
+### Added
+- `FormattingOptions::normalize_header_levels` field and getter
+- `operations::parse_fragment_in_page` parses a markdown or djot fragment as if it sat inside a page, with that page's footnote labels; `operations::defined_footnote_labels` lists the labels a tree defines
+- `BlockIndex::edit_text` and `BlockIndex::footnote_labels_within`
+- `EvalError::ReplaceTextShape`, `EvalError::PayloadFrontmatter` and `EvalError::FootnoteLabelTaken`
+- `extract_to_key` operation to extract a section into a document with a given key
+- `Tree::extraction_parent_id` to find where the link to an extracted heading goes
+
+### Changed
+- `Node::Section` carries the heading's level step relative to its parent (`Node::Section(u8, Inlines)`, was `Node::Section(Inlines)`)
+- `SectionsBuilder::new` takes a `normalize_header_levels` flag
+- `BlockIndex::from_tree` takes `&FormatOptions` (was `MarkdownOptions`), and a block's own text is rendered in the workspace format with the document's escapes (previously always markdown, without line-start escapes)
+- `FormattingOptions::preserve_line_breaks()` returns `true` when the option is unset (was `false`)
+
+### Removed
+- `OperationError::NoParentSection`
+
 ## [0.37.0](https://github.com/iwe-org/iwe/compare/liwe-v0.36.1...liwe-v0.37.0) - 2026-12-01
 
 ### Added

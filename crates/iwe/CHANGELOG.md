@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.0](https://github.com/iwe-org/iwe/compare/iwe-v0.37.0...iwe-v0.38.0) - 2026-12-06
+
+### Added
+- `normalize_header_levels` option in `[markdown.formatting]` that rewrites heading levels from the document structure, so top-level headings become `#` and skipped levels are closed up
+- `stats` lists links whose `#anchor` matches no heading in the target note in a new Broken Anchors section (previously only links to missing notes were reported)
+- `extract --new-key <KEY>` to choose the key of the extracted document, so `--dry-run` shows the key the real run will use
+- `-k/--key` on `extract` and `inline` as an alternative to the positional document key
+
+### Changed
+- `normalize` keeps heading levels as written, including documents that start at `##` and skipped levels (previously every document was re-leveled to start at `#` with no gaps)
+- Headings nest under the nearest heading above them with a lower level (previously a heading at or above the level of the first heading in a section was treated as its sibling)
+- `normalize` keeps hard line breaks by default and writes them as a trailing `\` unless `line_break_style = "spaces"` is set; set `preserve_line_breaks = false` to join the lines as before (previously hard breaks were replaced with a space)
+- `init` no longer writes `preserve_line_breaks` into the config and only detects whether hard breaks use trailing spaces
+
+### Fixed
+- `update` places inserted headings at the level of the section they go under or next to, and deleting a heading keeps the headings below it at its level (previously heading levels were recomputed from the nesting depth)
+- `update` block edits keep footnote references as `[^label]` (previously written as escaped text `\[^label]`)
+- `update --replace-text` keeps the rest of the block as written: djot syntax, inline comments and escaped characters at the start of a paragraph (previously the block could be rewritten in markdown syntax, lose comments or change kind)
+- `update --replace-text` rejects a result that is no longer a single block of the same kind (previously everything after the first block was dropped)
+- `update` block payloads that define a footnote label the page already defines are rejected (previously the page ended up with two definitions)
+- `update` block payloads that carry frontmatter are rejected (previously the frontmatter was dropped)
+- `delete` turns plain `[[key]]` links to the deleted document into the key text (previously the link was removed together with its text)
+- `extract` works on top-level headings, placing the link at the top of the document (previously it failed with "Cannot extract top-level document section")
+- `docs agent` tells agents to always pass `--limit` to `find`, since omitting it returns every match (previously it claimed a default result limit of 20)
+
 ## [0.37.0](https://github.com/iwe-org/iwe/compare/iwe-v0.36.1...iwe-v0.37.0) - 2026-12-01
 
 ### Added

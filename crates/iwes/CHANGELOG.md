@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.0](https://github.com/iwe-org/iwe/compare/iwes-v0.37.0...iwes-v0.38.0) - 2026-12-06
+
+### Changed
+- Formatting keeps heading levels as written; extract, inline and list-to-sections keep the levels inside the moved section and fit its top headings to their new place (previously every document was re-leveled to start at `#` with no gaps)
+- Folded section text shows the heading's real level, also for headings inside list items, quotes and footnotes
+- Document formatting keeps hard line breaks by default and writes them as a trailing `\` unless `line_break_style = "spaces"` is set; set `preserve_line_breaks = false` to join the lines as before (previously hard breaks were replaced with a space)
+
+### Fixed
+- Transform action output that starts with a heading keeps the level of the section it replaces (previously heading levels were recomputed from the nesting depth)
+- Block updates and transform actions keep footnote references as `[^label]` (previously written as escaped text `\[^label]`)
+- Transform actions read the command output in the workspace format (previously always read as markdown)
+- Block updates keep the rest of the block as written and reject payloads they cannot place (previously text could be rewritten, dropped or duplicated)
+- Delete and inline code actions turn plain `[[key]]` links to the removed document into the key text (previously the link was removed together with its text)
+- Extract code action is offered on top-level headings, placing the link at the top of the document (previously it was not offered)
+
 ## [0.37.0](https://github.com/iwe-org/iwe/compare/iwes-v0.36.1...iwes-v0.37.0) - 2026-12-01
 
 ### Added

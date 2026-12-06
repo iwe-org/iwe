@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.0](https://github.com/iwe-org/iwe/compare/iwec-v0.37.0...iwec-v0.38.0) - 2026-12-06
+
+### Added
+- `iwe_stats` returns `brokenAnchors` and `brokenAnchorCount` for links whose `#anchor` matches no heading in the target note
+- `iwe_extract` `new_key` parameter to choose the key of the extracted document
+- `iwe_extract` `action` parameter to use a configured extract action's key template and link type
+
+### Changed
+- Block edits place inserted headings one level below the section they go under, or at the level of the section they are placed next to, and keep the levels inside the inserted content (previously heading levels were recomputed from the nesting depth)
+- `iwe_normalize` keeps hard line breaks by default; set `preserve_line_breaks = false` to join the lines as before (previously hard breaks were replaced with a space)
+
+### Fixed
+- `iwe_update` block edits keep footnote references as `[^label]` (previously written as escaped text `\[^label]`)
+- `iwe_update` text replacement keeps the rest of the block as written: djot syntax, inline comments and escaped characters at the start of a paragraph
+- `iwe_update` rejects a text replacement that is no longer a single block of the same kind, and payloads that carry frontmatter or redefine an existing footnote label (previously text was silently dropped or duplicated)
+- Deleting a document turns plain `[[key]]` links to it into the key text (previously the link was removed together with its text)
+- `iwe_extract` works on top-level headings, placing the link at the top of the document (previously it failed with "Cannot extract top-level document section")
+
 ## [0.37.0](https://github.com/iwe-org/iwe/compare/iwec-v0.36.1...iwec-v0.37.0) - 2026-12-01
 
 ### Added

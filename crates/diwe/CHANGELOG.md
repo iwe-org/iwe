@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.0](https://github.com/iwe-org/iwe/compare/diwe-v0.37.0...diwe-v0.38.0) - 2026-12-06
+
+### Added
+- `broken_anchors` function, `BrokenAnchor` type and `broken_anchors` / `broken_anchor_count` fields on `GraphStatistics`
+
 ## [0.37.0](https://github.com/iwe-org/iwe/compare/diwe-v0.36.1...diwe-v0.37.0) - 2026-12-01
 
 Workspace version bump — no user-visible changes in this crate.
