@@ -212,6 +212,50 @@ fn transform_action_with_static_output() {
 }
 
 #[test]
+fn transform_action_output_heading_keeps_level_of_replaced_section() {
+    let config = Configuration {
+        actions: vec![(
+            "static".to_string(),
+            ActionDefinition::Transform(Transform {
+                title: "Static Output".to_string(),
+                command: "static".to_string(),
+                input_template: "ignored".to_string(),
+            }),
+        )]
+        .into_iter()
+        .collect(),
+        commands: vec![(
+            "static".to_string(),
+            Command {
+                run: "printf '## second\\n\\nnew text\\n'".to_string(),
+                timeout_seconds: Some(5),
+                ..Default::default()
+            },
+        )]
+        .into_iter()
+        .collect(),
+        ..Default::default()
+    };
+
+    Fixture::with_config(
+        indoc! {"
+            # first
+
+            ## second
+
+            text
+        "},
+        config,
+    )
+    .code_action(
+        uri(1).to_code_action_params(2, "custom.static"),
+        vec![uri(1).to_edit("# first\n\n## second\n\nnew text\n")]
+            .to_workspace_edit()
+            .to_code_action("Static Output", "custom.static"),
+    );
+}
+
+#[test]
 fn transform_action_with_multiline_content() {
     let config = Configuration {
         actions: vec![(

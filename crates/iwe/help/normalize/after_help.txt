@@ -1,7 +1,7 @@
 OPERATIONS PERFORMED:
 
   - Link titles: Update link text to match target document headers
-  - Header levels: Ensure consistent hierarchy within documents
+  - Header levels: Kept as written
   - Ordered lists: Renumber sequential list items
   - Formatting: Standardize newlines, indentation, spacing
   - List formatting: Consistent bullet and numbering styles

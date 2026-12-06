@@ -259,7 +259,7 @@ The command fails with an error if:
 
 ## Technical Notes
 
-- When inlining as a section, header levels are adjusted appropriately
+- When inlining as a section, the inlined document's top headings are placed one level below the enclosing section (or at the level of its existing subsections), and headings below them keep their distance from them
 - When deleting the target, all other references to it are cleaned up
 - Inline references (not inclusion links) are converted to plain text
 - The command uses the same inline logic as the LSP code action

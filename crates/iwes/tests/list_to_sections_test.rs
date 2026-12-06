@@ -183,6 +183,44 @@ fn unwrap_list_prior_to_level_two_header_test() {
     );
 }
 
+#[test]
+fn unwrap_list_takes_level_of_neighbour_header_test() {
+    assert_sections(
+        indoc! {"
+            # test
+
+            - test2
+
+            ### test3
+            "},
+        2,
+        indoc! {"
+            # test
+
+            ### test2
+
+            ### test3
+        "},
+    );
+}
+
+#[test]
+fn unwrap_top_level_list_in_document_starting_at_second_level_test() {
+    assert_sections(
+        indoc! {"
+            - test
+
+            ## test2
+            "},
+        0,
+        indoc! {"
+            ## test
+
+            ## test2
+        "},
+    );
+}
+
 fn assert_sections(source: &str, line: u32, expected: &str) {
     Fixture::with(source).code_action(
         uri(1).to_code_action_params(line, "refactor.rewrite.list.section"),

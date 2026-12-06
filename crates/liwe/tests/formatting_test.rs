@@ -479,6 +479,7 @@ fn valid_values_preserved_after_validation() {
         preserve_line_breaks: Some(true),
         line_break_style: Some(LineBreakStyle::Spaces),
         preserve_newlines: Some(true),
+        normalize_header_levels: Some(true),
     }
     .validated();
 
@@ -497,6 +498,7 @@ fn valid_values_preserved_after_validation() {
     assert_eq!(formatting.preserve_line_breaks(), true);
     assert_eq!(formatting.line_break_marker(), "  \n");
     assert_eq!(formatting.preserve_newlines(), true);
+    assert_eq!(formatting.normalize_header_levels(), true);
 }
 
 #[test]
@@ -1178,6 +1180,91 @@ fn content_indent_is_idempotent() {
     let twice = normalize_with(&once, formatting);
 
     assert_str_eq!(once, twice);
+}
+
+#[test]
+fn header_levels_kept_by_default() {
+    compare(
+        indoc! {"
+        ## header-1
+
+        para
+
+        #### header-2
+
+        para
+        "},
+        indoc! {"
+        ## header-1
+
+        para
+
+        #### header-2
+
+        para
+        "},
+        FormattingOptions::default(),
+    );
+}
+
+#[test]
+fn normalize_header_levels_starts_at_first_level_and_closes_skipped_levels() {
+    compare(
+        indoc! {"
+        # header-1
+
+        para
+
+        ## header-2
+
+        para
+
+        # header-3
+        "},
+        indoc! {"
+        ## header-1
+
+        para
+
+        #### header-2
+
+        para
+
+        ## header-3
+        "},
+        FormattingOptions {
+            normalize_header_levels: Some(true),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
+fn normalize_header_levels_keeps_nesting() {
+    compare(
+        indoc! {"
+        # header-1
+
+        ## header-2
+
+        ### header-3
+
+        ## header-4
+        "},
+        indoc! {"
+        # header-1
+
+        ### header-2
+
+        ##### header-3
+
+        ## header-4
+        "},
+        FormattingOptions {
+            normalize_header_levels: Some(true),
+            ..Default::default()
+        },
+    );
 }
 
 fn compare(expected: &str, input: &str, formatting: FormattingOptions) {

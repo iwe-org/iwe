@@ -35,7 +35,7 @@ The `extract` command creates a new document from an existing section:
 1.  **Select a section** - Use `--list` to see available sections, then select with `--section` or `--block`
 2.  **Create new document** - The section content is moved to a new document
 3.  **Add inclusion link** - The original section is replaced with a link to the new document
-4.  **Adjust headers** - Header levels are adjusted to maintain proper document structure
+4.  **Adjust headers** - The extracted section becomes the top heading of the new document; headings below it keep their distance from it
 
 ## Workflow
 
@@ -193,7 +193,7 @@ When the generated key already exists, IWE automatically appends numeric suffixe
 
 ## Technical Notes
 
-- Header levels are adjusted automatically (H2 in source becomes H1 in extracted document)
+- The extracted heading becomes H1 in the new document (an H2 in the source becomes H1), and headings below it keep their distance from it
 - The original section is replaced with an inclusion link
 - The command uses the same extraction logic as the LSP code action
 - Directory structure is preserved based on the source document location

@@ -3,7 +3,7 @@ named documents only.
 
 Operations performed:
 - Update link titles to match target document headers
-- Adjust header levels for consistent hierarchy
+- Keep header levels as written
 - Renumber ordered lists
 - Fix markdown formatting (newlines, indentation)
 - Standardize list formatting

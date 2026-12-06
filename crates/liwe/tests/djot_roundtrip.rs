@@ -35,6 +35,20 @@ fn nested_headers() {
 }
 
 #[test]
+fn headers_starting_at_second_level_with_skipped_level() {
+    let input = indoc! {"
+        ## One
+
+        text
+
+        #### Two
+
+        text
+        "};
+    assert_eq!(input, roundtrip(input));
+}
+
+#[test]
 fn emphasis_and_strong() {
     let input = indoc! {"
         A _word_ and a *strong* one.

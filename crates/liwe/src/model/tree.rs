@@ -70,7 +70,38 @@ impl Tree {
     }
 
     pub fn is_section(&self) -> bool {
-        matches!(self.node, Node::Section(_))
+        matches!(self.node, Node::Section(_, _))
+    }
+
+    pub fn section_step(&self) -> Option<u8> {
+        self.node.section_step()
+    }
+
+    pub fn with_section_step(&self, step: u8) -> Tree {
+        Tree {
+            id: self.id,
+            line_range: self.line_range.clone(),
+            node: self.node.with_section_step(step),
+            children: self.children.clone(),
+        }
+    }
+
+    pub fn with_child_sections_step(&self, step: u8) -> Tree {
+        Tree {
+            id: self.id,
+            line_range: self.line_range.clone(),
+            node: self.node.clone(),
+            children: with_sections_step(&self.children, step),
+        }
+    }
+
+    pub fn neighbour_section_step_of(&self, id: NodeId) -> Option<u8> {
+        if self.parent_of(id) {
+            return Some(neighbour_section_step(&self.children, self.position(id)));
+        }
+        self.children
+            .iter()
+            .find_map(|child| child.neighbour_section_step_of(id))
     }
 
     pub fn is_list(&self) -> bool {
@@ -87,7 +118,7 @@ impl Tree {
 
     fn own_inlines(&self) -> Vec<&Inline> {
         match &self.node {
-            Node::Section(inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => {
+            Node::Section(_, inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => {
                 inlines.iter().collect()
             }
             Node::Reference(reference) => reference.inlines.iter().collect(),
@@ -215,7 +246,7 @@ impl Tree {
                     .cloned()
                     .unwrap_or_else(|| label.clone()),
             ),
-            Node::Section(inlines) => Node::Section(map(inlines)),
+            Node::Section(step, inlines) => Node::Section(*step, map(inlines)),
             Node::Leaf(inlines) => Node::Leaf(map(inlines)),
             Node::Item(checked, inlines) => Node::Item(*checked, map(inlines)),
             Node::Reference(reference) => Node::Reference(Reference {
@@ -375,7 +406,7 @@ impl Tree {
                 id: self.id,
                 line_range: self.line_range.clone(),
                 node: match &self.node {
-                    Node::Section(_) => Node::Section(inlines.clone()),
+                    Node::Section(step, _) => Node::Section(*step, inlines.clone()),
                     Node::Leaf(_) => Node::Leaf(inlines.clone()),
                     Node::Item(checked, _) => Node::Item(*checked, inlines.clone()),
                     _ => self.node.clone(),
@@ -532,12 +563,12 @@ impl Tree {
         }
     }
 
-    fn list_item_to_section(&self) -> Tree {
+    fn list_item_to_section(&self, step: u8) -> Tree {
         match &self.node {
             Node::Item(checked, inlines) => Tree {
                 id: self.id,
                 line_range: self.line_range.clone(),
-                node: Node::Section(prepend_checkbox(*checked, inlines.clone())),
+                node: Node::Section(step, prepend_checkbox(*checked, inlines.clone())),
                 children: self.children.clone(),
             },
             _ => self.clone(),
@@ -547,6 +578,7 @@ impl Tree {
     pub fn unwrap_list(&self, node_id: NodeId) -> Tree {
         if self.children.iter().any(|child| child.id_eq(node_id)) {
             let mut children = vec![];
+            let step = neighbour_section_step(&self.children, self.position(node_id));
 
             for child in self.children.iter() {
                 if child.id_eq(node_id) {
@@ -554,7 +586,7 @@ impl Tree {
                         child
                             .children
                             .iter()
-                            .map(|item| item.list_item_to_section()),
+                            .map(|item| item.list_item_to_section(step)),
                     );
                 } else {
                     children.push(child.unwrap_list(node_id));
@@ -583,7 +615,7 @@ impl Tree {
             id: self.id,
             line_range: self.line_range.clone(),
             node: match &self.node {
-                Node::Section(inlines) => Node::Section(map(inlines)),
+                Node::Section(step, inlines) => Node::Section(*step, map(inlines)),
                 Node::Leaf(inlines) => Node::Leaf(map(inlines)),
                 Node::Item(checked, inlines) => Node::Item(*checked, map(inlines)),
                 Node::Reference(reference) => match rewrite(&reference.target) {
@@ -705,7 +737,11 @@ impl Tree {
                 content.extend(Tree::squash_along_path(child, depth, path, scope));
             }
         }
-        content.extend(expanded_sections);
+        let step = sections
+            .first()
+            .and_then(|section| section.section_step())
+            .unwrap_or(1);
+        content.extend(with_sections_step(&expanded_sections, step));
         content.extend(sections);
 
         vec![Tree {
@@ -918,8 +954,8 @@ impl Tree {
     pub fn remove_inline_links_to(&self, links_to: &dyn Fn(&Target) -> bool) -> Tree {
         let updated_node = match &self.node {
             Node::Leaf(inlines) => Node::Leaf(Self::remove_inline_links_to_rec(inlines, links_to)),
-            Node::Section(inlines) => {
-                Node::Section(Self::remove_inline_links_to_rec(inlines, links_to))
+            Node::Section(step, inlines) => {
+                Node::Section(*step, Self::remove_inline_links_to_rec(inlines, links_to))
             }
             Node::Item(checked, inlines) => Node::Item(
                 *checked,
@@ -1029,6 +1065,32 @@ impl Tree {
     }
 }
 
+pub fn neighbour_section_step(siblings: &[Tree], position: usize) -> u8 {
+    siblings
+        .get(position)
+        .and_then(|tree| tree.section_step())
+        .or_else(|| {
+            siblings[..position.min(siblings.len())]
+                .iter()
+                .rev()
+                .find_map(|tree| tree.section_step())
+        })
+        .or_else(|| {
+            siblings
+                .iter()
+                .skip(position + 1)
+                .find_map(|tree| tree.section_step())
+        })
+        .unwrap_or(1)
+}
+
+pub fn with_sections_step(trees: &[Tree], step: u8) -> Vec<Tree> {
+    trees
+        .iter()
+        .map(|tree| tree.with_section_step(step))
+        .collect()
+}
+
 pub fn colliding_footnote_renames(
     labels: &[String],
     reserved: &mut HashSet<String>,
@@ -1097,7 +1159,7 @@ mod tests {
 
     #[test]
     fn with_new_ids_reallocates_all_ids_preserving_structure() {
-        let child = Tree::new_generated(Node::Section(vec![]), vec![]);
+        let child = Tree::new_generated(Node::Section(1, vec![]), vec![]);
         let parent = Tree::new_generated(Node::Quote(), vec![child]);
         let fresh = parent.with_new_ids();
 
@@ -1111,7 +1173,7 @@ mod tests {
         let section_node = Tree {
             id: 0,
             line_range: None,
-            node: Node::Section(vec![]),
+            node: Node::Section(1, vec![]),
             children: vec![],
         };
         let non_section_node = Tree {
@@ -1142,7 +1204,7 @@ mod tests {
         let non_list_node = Tree {
             id: 0,
             line_range: None,
-            node: Node::Section(vec![]),
+            node: Node::Section(1, vec![]),
             children: vec![],
         };
 
@@ -1156,7 +1218,7 @@ mod tests {
         let replacer = Tree {
             id: 2,
             line_range: None,
-            node: Node::Section(vec![]),
+            node: Node::Section(1, vec![]),
             children: vec![],
         };
         let root = Tree {
@@ -1186,14 +1248,14 @@ mod tests {
             children: vec![Tree {
                 id: 2,
                 line_range: None,
-                node: Node::Section(vec![Inline::Str("Old".to_string())]),
+                node: Node::Section(1, vec![Inline::Str("Old".to_string())]),
                 children: vec![],
             }],
         };
 
         let result = root.update_node(2, &inlines);
 
-        if let Node::Section(updated_inlines) = &result.children[0].node {
+        if let Node::Section(_, updated_inlines) = &result.children[0].node {
             assert_eq!(*updated_inlines, inlines);
         } else {
             panic!("The node was not updated properly");
@@ -1211,7 +1273,7 @@ mod tests {
         let root = Tree {
             id: 1,
             line_range: None,
-            node: Node::Section(vec![]),
+            node: Node::Section(1, vec![]),
             children: vec![child_tree.clone()],
         };
 
@@ -1224,7 +1286,7 @@ mod tests {
         let root = Tree {
             id: 1,
             line_range: None,
-            node: Node::Section(vec![]),
+            node: Node::Section(1, vec![]),
             children: vec![Tree {
                 id: 2,
                 line_range: None,
@@ -1264,7 +1326,7 @@ mod tests {
             let root = Tree {
                 id: 1,
                 line_range: None,
-                node: Node::Section(vec![]),
+                node: Node::Section(1, vec![]),
                 children: vec![Tree {
                     id: 2,
                     line_range: None,

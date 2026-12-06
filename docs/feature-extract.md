@@ -9,7 +9,7 @@ Both operations:
 
 - Create new files containing the selected content
 - Add [Inclusion Links](inclusion-links.md) (like `[Section Title](new-file)`) to the newly created files
-- Automatically adjust header levels to maintain proper document structure
+- Make the extracted section the top heading of the new document, keeping the levels below it relative to it
 - Support relative path preservation
 
 The reverse operation, known as **inline**, allows you to:

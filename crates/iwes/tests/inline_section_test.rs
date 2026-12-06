@@ -345,6 +345,56 @@ fn inline_with_keep_target_true_keeps_other_references() {
     );
 }
 
+#[test]
+fn inline_document_starting_at_second_level() {
+    assert_inlined_remove(
+        indoc! {"
+            ## test
+
+            [test2](2)
+            _
+            ## test2
+
+            para
+
+            #### test3
+            "},
+        2,
+        indoc! {"
+            ## test
+
+            ### test2
+
+            para
+
+            ##### test3
+            "},
+    );
+}
+
+#[test]
+fn inline_section_takes_level_of_neighbour_sub_section() {
+    assert_inlined_remove(
+        indoc! {"
+            # test
+
+            [test2](2)
+
+            ### test3
+            _
+            # test2
+            "},
+        2,
+        indoc! {"
+            # test
+
+            ### test2
+
+            ### test3
+            "},
+    );
+}
+
 fn assert_no_action(source: &str, line: u32) {
     Fixture::with_config(source, Configuration::template())
         .no_code_action(uri(1).to_code_action_params(line, "custom.inline_section"));

@@ -5,7 +5,7 @@ use crate::model::config::FormatOptions;
 use crate::model::ids::alloc_node_id;
 use crate::model::inline::{text_to_inlines, Inline};
 use crate::model::node::Node;
-use crate::model::tree::Tree;
+use crate::model::tree::{neighbour_section_step, with_sections_step, Tree};
 use crate::model::{Key, NodeId};
 use crate::query::block::BlockPredicate;
 use crate::query::block_eval::{BlockIndex, Target};
@@ -534,7 +534,7 @@ fn as_single_list(blocks: &[Tree]) -> Option<Vec<Tree>> {
 fn section_retitle(blocks: &[Tree]) -> Option<(Vec<Inline>, Vec<Tree>)> {
     match blocks {
         [only] => match &only.node {
-            Node::Section(inlines) => Some((inlines.clone(), only.children.clone())),
+            Node::Section(_, inlines) => Some((inlines.clone(), only.children.clone())),
             _ => None,
         },
         _ => None,
@@ -557,7 +557,7 @@ fn parse_fragment(options: &FormatOptions, parent_dir: &str, content: &str) -> V
 fn parse_inlines(options: &FormatOptions, parent_dir: &str, text: &str) -> Vec<Inline> {
     for block in parse_fragment(options, parent_dir, text) {
         match block.node {
-            Node::Leaf(inlines) | Node::Section(inlines) | Node::Item(_, inlines) => {
+            Node::Leaf(inlines) | Node::Section(_, inlines) | Node::Item(_, inlines) => {
                 return inlines
             }
             _ => {}
@@ -589,16 +589,18 @@ fn fragment_within(frag: &[Tree], inside_footnote: bool) -> Vec<Tree> {
 
 fn apply_edits_within(tree: &Tree, edits: &HashMap<NodeId, Action>, inside_footnote: bool) -> Tree {
     let mut children = Vec::new();
-    for child in &tree.children {
+    for (position, child) in tree.children.iter().enumerate() {
         let action = edits.get(&child.id);
+        let placed =
+            |frag: &[Tree]| placed_fragment(frag, &tree.children, position, inside_footnote);
         let child_inside = inside_footnote || child.is_footnote();
         match action {
             Some(Action::Delete) => {}
             Some(Action::Dissolve) => {
                 let updated = apply_edits_within(child, edits, child_inside);
-                children.extend(updated.children);
+                children.extend(promoted_children(child, updated));
             }
-            Some(Action::Replace(frag)) => children.extend(fragment_within(frag, inside_footnote)),
+            Some(Action::Replace(frag)) => children.extend(placed(frag)),
             Some(Action::RetitleHeader { inlines, prepend }) => {
                 let mut updated = apply_edits_within(child, edits, child_inside);
                 updated.node = with_inlines(&updated.node, inlines.clone());
@@ -609,27 +611,33 @@ fn apply_edits_within(tree: &Tree, edits: &HashMap<NodeId, Action>, inside_footn
             }
             Some(Action::DissolveReplace(frag)) => {
                 let updated = apply_edits_within(child, edits, child_inside);
-                children.extend(fragment_within(frag, inside_footnote));
-                children.extend(updated.children);
+                children.extend(placed(frag));
+                children.extend(promoted_children(child, updated));
             }
             Some(Action::InsertBefore(frag)) => {
-                children.extend(fragment_within(frag, inside_footnote));
+                children.extend(placed(frag));
                 children.push(apply_edits_within(child, edits, child_inside));
             }
             Some(Action::InsertAfter(frag)) => {
                 children.push(apply_edits_within(child, edits, child_inside));
-                children.extend(fragment_within(frag, inside_footnote));
+                children.extend(placed(frag));
             }
             Some(Action::InsertFirstChild(frag)) => {
                 let mut updated = apply_edits_within(child, edits, child_inside);
-                let mut new_children = fragment_within(frag, child_inside);
+                let mut new_children = placed_fragment(frag, &updated.children, 0, child_inside);
                 new_children.extend(updated.children);
                 updated.children = new_children;
                 children.push(updated);
             }
             Some(Action::Append(frag)) => {
                 let mut updated = apply_edits_within(child, edits, child_inside);
-                updated.children.extend(fragment_within(frag, child_inside));
+                let appended = placed_fragment(
+                    frag,
+                    &updated.children,
+                    updated.children.len(),
+                    child_inside,
+                );
+                updated.children.extend(appended);
                 children.push(updated);
             }
             Some(Action::SetInlines(inlines)) => {
@@ -663,9 +671,25 @@ fn apply_edits_within(tree: &Tree, edits: &HashMap<NodeId, Action>, inside_footn
     }
 }
 
+fn placed_fragment(
+    frag: &[Tree],
+    siblings: &[Tree],
+    position: usize,
+    inside_footnote: bool,
+) -> Vec<Tree> {
+    fragment_within(
+        &with_sections_step(frag, neighbour_section_step(siblings, position)),
+        inside_footnote,
+    )
+}
+
+fn promoted_children(dissolved: &Tree, updated: Tree) -> Vec<Tree> {
+    with_sections_step(&updated.children, dissolved.section_step().unwrap_or(1))
+}
+
 fn with_inlines(node: &Node, inlines: Vec<Inline>) -> Node {
     match node {
-        Node::Section(_) => Node::Section(inlines),
+        Node::Section(step, _) => Node::Section(*step, inlines),
         Node::Leaf(_) => Node::Leaf(inlines),
         Node::Item(checked, _) => Node::Item(*checked, inlines),
         other => other.clone(),

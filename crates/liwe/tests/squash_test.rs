@@ -524,6 +524,72 @@ fn squash_does_not_expand_link_inside_footnote() {
     );
 }
 
+#[test]
+fn squash_inside_section_places_sections_one_level_below() {
+    squash(
+        indoc! {"
+            # header-1
+
+            [](2)
+            _
+            ## header-2
+
+            #### header-3
+            "},
+        indoc! {"
+            # header-1
+
+            ## header-2
+
+            #### header-3
+            "},
+    );
+}
+
+#[test]
+fn squash_at_top_level_takes_level_of_neighbour_section() {
+    squash(
+        indoc! {"
+            [](2)
+
+            ## header-1
+            _
+            # header-2
+
+            ### header-3
+            "},
+        indoc! {"
+            ## header-2
+
+            #### header-3
+
+            ## header-1
+            "},
+    );
+}
+
+#[test]
+fn squash_at_top_level_without_sections_places_sections_at_first_level() {
+    squash(
+        indoc! {"
+            text
+
+            [](2)
+            _
+            ## header-2
+
+            ### header-3
+            "},
+        indoc! {"
+            text
+
+            # header-2
+
+            ## header-3
+            "},
+    );
+}
+
 fn squash(source: &str, expected: &str) {
     setup();
 

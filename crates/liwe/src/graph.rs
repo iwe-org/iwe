@@ -508,10 +508,17 @@ impl Graph {
             self.frontmatter.remove(&key);
         }
 
+        let normalize_header_levels = self.format_options.formatting().normalize_header_levels();
         let mut build_key = self.build_key(&key);
         let id = build_key.id();
 
-        let nodes_map = SectionsBuilder::new(&mut build_key, &document.blocks, &key).nodes_map();
+        let nodes_map = SectionsBuilder::new(
+            &mut build_key,
+            &document.blocks,
+            &key,
+            normalize_header_levels,
+        )
+        .nodes_map();
 
         self.nodes_map.insert(key.clone(), nodes_map.clone());
         self.global_nodes_map.extend(nodes_map);
@@ -827,6 +834,7 @@ fn build_doc(
         &mut GraphBuilder::new(&mut arena, root_id),
         &document.blocks,
         &key,
+        format_options.formatting().normalize_header_levels(),
     )
     .nodes_map();
 

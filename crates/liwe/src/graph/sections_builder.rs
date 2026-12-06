@@ -19,6 +19,8 @@ pub struct SectionsBuilder<'a> {
     nodes_map: NodesMap,
     key: Key,
     allow_inclusions: bool,
+    normalize_header_levels: bool,
+    level: u8,
 }
 
 impl<'a> SectionsBuilder<'a> {
@@ -30,8 +32,9 @@ impl<'a> SectionsBuilder<'a> {
         builder: &'a mut GraphBuilder<'a>,
         content: &DocumentBlocks,
         key: &Key,
+        normalize_header_levels: bool,
     ) -> SectionsBuilder<'a> {
-        SectionsBuilder::nested(builder, content, key, true)
+        SectionsBuilder::nested(builder, content, key, true, normalize_header_levels)
     }
 
     fn nested(
@@ -39,12 +42,15 @@ impl<'a> SectionsBuilder<'a> {
         content: &DocumentBlocks,
         key: &Key,
         allow_inclusions: bool,
+        normalize_header_levels: bool,
     ) -> SectionsBuilder<'a> {
         let mut builder = SectionsBuilder {
             builder,
             nodes_map: vec![],
             key: key.clone(),
             allow_inclusions,
+            normalize_header_levels,
+            level: 0,
         };
         builder.process_blocks(0..content.len(), content);
         builder
@@ -65,23 +71,14 @@ impl<'a> SectionsBuilder<'a> {
             self.block(&content[i]);
         }
 
-        if first_header_level(range.clone(), content).is_none() {
+        let Some(first_header) = first_header else {
             return;
-        }
+        };
 
-        let positions = content
-            .iter()
-            .positions(|x| match x {
-                Header(header) => {
-                    header.level <= first_header_level(range.clone(), content).unwrap()
-                }
-                _ => false,
-            })
-            .filter(|&x| x >= first_header.unwrap_or(range.start))
-            .filter(|&x| x <= range.end)
-            .collect_vec();
-
-        let ranges = ranges(positions, range.end);
+        let ranges = ranges(
+            sibling_header_positions(first_header..range.end, content),
+            range.end,
+        );
 
         for i in ranges {
             self.process_section(i, content);
@@ -97,14 +94,41 @@ impl<'a> SectionsBuilder<'a> {
             return;
         }
 
-        self.section_block(&blocks[range.start]);
+        let section_level = header_level(&blocks[range.start]).unwrap_or(0);
+        let step = if self.normalize_header_levels {
+            1
+        } else {
+            section_level.saturating_sub(self.level).max(1)
+        };
+        self.process_section_at(range, blocks, step, section_level);
+    }
+
+    fn process_list_item(&mut self, range: Range, blocks: &DocumentBlocks) {
+        if range.is_empty() {
+            return;
+        }
+
+        self.process_section_at(range, blocks, 1, 0);
+    }
+
+    fn process_section_at(
+        &mut self,
+        range: Range,
+        blocks: &DocumentBlocks,
+        step: u8,
+        children_level: u8,
+    ) {
+        self.section_block(step, &blocks[range.start]);
 
         let id = self.builder.id();
+        let parent_level = self.level;
+        self.level = children_level;
         self.process_blocks(range.start + 1..range.end, blocks);
+        self.level = parent_level;
         self.builder.set_id(id)
     }
 
-    pub fn section_block(&mut self, block: &DocumentBlock) {
+    pub fn section_block(&mut self, step: u8, block: &DocumentBlock) {
         match block.clone() {
             Para(para) => {
                 self.builder
@@ -118,20 +142,20 @@ impl<'a> SectionsBuilder<'a> {
             }
             Header(header) => {
                 self.builder
-                    .section(to_graph_inlines(&header.inlines, &self.key.parent()));
+                    .section_with_step(step, to_graph_inlines(&header.inlines, &self.key.parent()));
                 self.set_lines_range(header.line_range);
             }
             Div(div) => {
-                self.section_block(div.blocks.first().unwrap());
+                self.section_block(step, div.blocks.first().unwrap());
             }
             BulletList(list) => {
                 for b in list.items.iter() {
-                    self.process_section(0..b.len(), b);
+                    self.process_list_item(0..b.len(), b);
                 }
             }
             OrderedList(list) => {
                 for b in list.items.iter() {
-                    self.process_section(0..b.len(), b);
+                    self.process_list_item(0..b.len(), b);
                 }
             }
             _ => {
@@ -200,7 +224,7 @@ impl<'a> SectionsBuilder<'a> {
                 let id = self.builder.id();
 
                 for b in list.items.iter() {
-                    self.process_section(0..b.len(), b);
+                    self.process_list_item(0..b.len(), b);
                 }
 
                 self.builder.set_id(id);
@@ -212,7 +236,7 @@ impl<'a> SectionsBuilder<'a> {
                 let id = self.builder.id();
 
                 for b in list.items.iter() {
-                    self.process_section(0..b.len(), b);
+                    self.process_list_item(0..b.len(), b);
                 }
 
                 self.builder.set_id(id);
@@ -226,6 +250,7 @@ impl<'a> SectionsBuilder<'a> {
                     &quote.blocks,
                     &self.key,
                     self.allow_inclusions,
+                    self.normalize_header_levels,
                 );
             }
             DocumentBlock::FootnoteDefinition(definition) => {
@@ -237,6 +262,7 @@ impl<'a> SectionsBuilder<'a> {
                     &definition.blocks,
                     &self.key,
                     false,
+                    self.normalize_header_levels,
                 );
             }
             HorizontalRule(rule) => {
@@ -252,7 +278,7 @@ impl<'a> SectionsBuilder<'a> {
                 self.set_lines_range(html.line_range);
             }
             Div(div) => {
-                self.section_block(div.blocks.first().unwrap());
+                self.section_block(1, div.blocks.first().unwrap());
             }
             Header(_) => {
                 panic!("Unexpected block type, headers should be process outside of this block")
@@ -303,11 +329,26 @@ fn ranges(positions: Vec<usize>, end: usize) -> Vec<Range> {
     ranges
 }
 
-pub fn first_header_level(range: Range, content: &DocumentBlocks) -> Option<u8> {
-    range.into_iter().find_map(|i| match content[i].clone() {
+fn header_level(block: &DocumentBlock) -> Option<u8> {
+    match block {
         Header(header) => Some(header.level),
+        Div(div) => div.blocks.first().and_then(header_level),
         _ => None,
-    })
+    }
+}
+
+fn sibling_header_positions(range: Range, content: &DocumentBlocks) -> Vec<usize> {
+    let mut positions = vec![];
+    let mut current_level = None;
+    for i in range {
+        if let Header(header) = &content[i] {
+            if current_level.is_none_or(|level| header.level <= level) {
+                positions.push(i);
+                current_level = Some(header.level);
+            }
+        }
+    }
+    positions
 }
 
 pub fn first_header(range: Range, content: &DocumentBlocks) -> Option<usize> {
@@ -318,7 +359,7 @@ pub fn first_header(range: Range, content: &DocumentBlocks) -> Option<usize> {
 mod test {
     use indoc::indoc;
 
-    use crate::{graph::Graph, markdown::MarkdownReader, model::LineRange};
+    use crate::{graph::Graph, markdown::MarkdownReader, model::inline::Inline, model::LineRange};
 
     use crate::model::Key;
 
@@ -410,7 +451,7 @@ mod test {
                 graph
                     .build_key(&"key".into())
                     .section_text_and("header", |s| {
-                        s.section_text("sub-header");
+                        s.section_with_step(2, Inline::from_string("sub-header"));
                     })
                     .section_text("header-2");
             }),
@@ -451,13 +492,38 @@ mod test {
             Graph::with(|graph| {
                 graph
                     .build_key(&"key".into())
-                    .section_text("header")
+                    .section_with_step(2, Inline::from_string("header"))
                     .section_text("header-2");
             }),
             indoc! {"
             ## header
 
             # header-2
+            "},
+        )
+    }
+
+    #[test]
+    pub fn header_nests_under_nearest_shallower_header() {
+        assert_eq(
+            Graph::with(|graph| {
+                graph
+                    .build_key(&"key".into())
+                    .section_text_and("header", |s| {
+                        s.section_with_step(2, Inline::from_string("sub-header"))
+                            .section_text_and("sub-header-2", |s| {
+                                s.section_text("sub-sub-header");
+                            });
+                    });
+            }),
+            indoc! {"
+            # header
+
+            ### sub-header
+
+            ## sub-header-2
+
+            ### sub-sub-header
             "},
         )
     }

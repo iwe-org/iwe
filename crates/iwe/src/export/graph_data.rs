@@ -282,11 +282,11 @@ mod tests {
             Node::Document(Key::name("1"), None),
             vec![Tree::new(
                 2,
-                Node::Section(vec!["title".to_string().into()]),
+                Node::Section(1, vec!["title".to_string().into()]),
                 vec![
                     Tree::new(
                         3,
-                        Node::Section(vec!["1.1".to_string().into()]),
+                        Node::Section(1, vec!["1.1".to_string().into()]),
                         vec![Tree::new(
                             4,
                             Node::Reference(Reference {
@@ -301,7 +301,7 @@ mod tests {
                     ),
                     Tree::new(
                         5,
-                        Node::Section(vec!["1.2".to_string().into()]),
+                        Node::Section(1, vec!["1.2".to_string().into()]),
                         vec![Tree::new(
                             6,
                             Node::Reference(Reference {

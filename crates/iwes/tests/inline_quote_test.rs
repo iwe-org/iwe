@@ -139,6 +139,29 @@ fn inline_quote_with_keep_target_true_keeps_other_references() {
     );
 }
 
+#[test]
+fn inline_quote_document_starting_at_second_level() {
+    assert_inlined(
+        indoc! {"
+            # test
+
+            [test2](2)
+            _
+            ## test2
+
+            #### test3
+            "},
+        2,
+        indoc! {"
+            # test
+
+            > # test2
+            >
+            > ### test3
+        "},
+    );
+}
+
 fn assert_inlined_with_keep_target(source: &str, line: u32, inlined: &str) {
     let mut config = Configuration::template();
     config.actions.insert(

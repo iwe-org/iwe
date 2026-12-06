@@ -53,6 +53,7 @@ pub struct Section {
     child: MaybeNodeId,
 
     line: LineId,
+    step: u8,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -114,6 +115,10 @@ impl Section {
 
     pub fn line_id(&self) -> LineId {
         self.line
+    }
+
+    pub fn step(&self) -> u8 {
+        self.step
     }
 
     pub fn child_id(&self) -> MaybeNodeId {
@@ -714,13 +719,14 @@ impl GraphNode {
         })
     }
 
-    pub fn new_section(prev: NodeId, id: NodeId, line: LineId) -> GraphNode {
+    pub fn new_section(prev: NodeId, id: NodeId, line: LineId, step: u8) -> GraphNode {
         GraphNode::Section(Section {
             id,
             prev,
             next: None,
             child: None,
             line,
+            step,
         })
     }
     pub fn new_root(key: Key, id: NodeId) -> GraphNode {

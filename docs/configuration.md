@@ -76,6 +76,7 @@ list_token = "-"
 - `preserve_line_breaks`: Keep hard line breaks instead of dropping them (default: `false`). Recognizes two trailing spaces (`  \n`) and backslash (`\\\n`) in the source and emits them in the configured `line_break_style` on output.
 - `line_break_style`: How preserved hard breaks are emitted (default: `"backslash"`). Options: `"backslash"` (`\\\n`, visible and survives whitespace-trimming editors), `"spaces"` (`  \n`, invisible CommonMark default). Only takes effect when `preserve_line_breaks = true`.
 - `preserve_newlines`: Keep soft line breaks inside a paragraph instead of joining the lines (default: `false`). With this on, a paragraph written one sentence per line ([semantic line breaks](https://sembr.org/)) keeps its line layout through normalization instead of being reflowed onto a single line. Composes with `wrap_column`: a preserved line longer than the limit is wrapped on its own, and short lines are left alone instead of being joined.
+- `normalize_header_levels`: Rewrite heading levels from the document structure (default: `false`). With this on, every heading is written one level below the section that holds it, so top-level headings become `#` and skipped levels are closed up (`## A` followed by `#### B` becomes `# A` followed by `## B`). When off, headings keep the levels they were written with.
 
 ### Workspace Settings
 

@@ -106,7 +106,7 @@ impl<'a> NodeIter<'a> for GraphNodePointer<'a> {
                         crate::model::inline::detect_and_strip_checkbox(&inlines);
                     Some(Node::Item(checked, stripped))
                 } else {
-                    Some(Node::Section(inlines))
+                    Some(Node::Section(section.step(), inlines))
                 }
             }
             GraphNode::Quote(_) => Some(Node::Quote()),

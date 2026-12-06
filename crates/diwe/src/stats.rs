@@ -401,7 +401,7 @@ impl KeyStatistics {
 
     pub fn count_node(&mut self, node: &Node) {
         match node {
-            Node::Section(_) => self.sections += 1,
+            Node::Section(_, _) => self.sections += 1,
             Node::Leaf(_) => self.paragraphs += 1,
             Node::BulletList() => self.bullet_lists += 1,
             Node::OrderedList(_) => self.ordered_lists += 1,

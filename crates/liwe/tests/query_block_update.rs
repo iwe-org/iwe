@@ -1369,3 +1369,354 @@ fn block_op_matching_a_block_changes_document() {
         (1, vec![("1".to_string(), "# Doc\n\nkeep\n".to_string())]),
     );
 }
+
+#[test]
+fn insert_after_header_places_fragment_section_one_level_below() {
+    assert_update(
+        indoc! {"
+            # Parent
+
+            text
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $insertAfter:
+                $header: Parent
+                content: \"## Child\"
+        "},
+        indoc! {"
+            # Parent
+
+            ## Child
+
+            text
+        "},
+    );
+}
+
+#[test]
+fn insert_after_header_takes_level_of_existing_sub_section() {
+    assert_update(
+        indoc! {"
+            # Parent
+
+            ### Existing
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $insertAfter:
+                $header: Parent
+                content: \"# Child\"
+        "},
+        indoc! {"
+            # Parent
+
+            ### Child
+
+            ### Existing
+        "},
+    );
+}
+
+#[test]
+fn insert_before_section_in_document_starting_at_second_level() {
+    assert_update(
+        indoc! {"
+            ## First
+
+            text
+
+            ## Second
+
+            text
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $insertBefore:
+                $section: Second
+                content: \"# Inserted\"
+        "},
+        indoc! {"
+            ## First
+
+            text
+
+            ## Inserted
+
+            ## Second
+
+            text
+        "},
+    );
+}
+
+#[test]
+fn insert_after_section_in_document_starting_at_second_level() {
+    assert_update(
+        indoc! {"
+            ## First
+
+            text
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $insertAfter:
+                $section: First
+                content: \"### Inserted\"
+        "},
+        indoc! {"
+            ## First
+
+            text
+
+            ## Inserted
+        "},
+    );
+}
+
+#[test]
+fn append_fragment_keeps_relative_levels_inside_it() {
+    assert_update(
+        indoc! {"
+            # Parent
+
+            text
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $append:
+                $header: Parent
+                content: \"## First\\n\\n#### Second\"
+        "},
+        indoc! {"
+            # Parent
+
+            text
+
+            ## First
+
+            #### Second
+        "},
+    );
+}
+
+#[test]
+fn append_fragment_past_level_six_is_written_at_level_six() {
+    assert_update(
+        indoc! {"
+            ##### Parent
+
+            text
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $append:
+                $header: Parent
+                content: \"# First\\n\\n## Second\"
+        "},
+        indoc! {"
+            ##### Parent
+
+            text
+
+            ###### First
+
+            ###### Second
+        "},
+    );
+}
+
+#[test]
+fn replace_text_keeps_header_level() {
+    assert_update(
+        indoc! {"
+            # Doc
+
+            ### Old
+
+            text
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replaceText:
+                $header: Old
+                to: New
+        "},
+        indoc! {"
+            # Doc
+
+            ### New
+
+            text
+        "},
+    );
+}
+
+#[test]
+fn replace_header_with_heading_keeps_header_level() {
+    assert_update(
+        indoc! {"
+            # Doc
+
+            ### Old
+
+            text
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replace:
+                $header: Old
+                content: \"# New\"
+        "},
+        indoc! {"
+            # Doc
+
+            ### New
+
+            text
+        "},
+    );
+}
+
+#[test]
+fn replace_header_with_non_heading_takes_level_of_replaced_header() {
+    assert_update(
+        indoc! {"
+            # Doc
+
+            ### Old
+
+            text
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replace:
+                $header: Old
+                content: \"summary\\n\\n# New\"
+        "},
+        indoc! {"
+            # Doc
+
+            summary
+
+            ### New
+
+            text
+        "},
+    );
+}
+
+#[test]
+fn delete_header_with_skipped_level_keeps_contents_at_its_level() {
+    assert_update(
+        indoc! {"
+            # Doc
+
+            ### First
+
+            text
+
+            #### Inner
+
+            text
+
+            ### Last
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $delete:
+                $header: First
+        "},
+        indoc! {"
+            # Doc
+
+            text
+
+            ### Inner
+
+            text
+
+            ### Last
+        "},
+    );
+}
+
+#[test]
+fn replace_header_with_paragraph_keeps_contents_at_its_level() {
+    assert_update(
+        indoc! {"
+            # Doc
+
+            ### First
+
+            text
+
+            #### Inner
+
+            text
+
+            ### Last
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replace:
+                $header: First
+                content: summary
+        "},
+        indoc! {"
+            # Doc
+
+            summary
+
+            text
+
+            ### Inner
+
+            text
+
+            ### Last
+        "},
+    );
+}
+
+#[test]
+fn fragment_top_headings_at_different_levels_land_at_one_level() {
+    assert_update(
+        indoc! {"
+            # Doc
+
+            text
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $append:
+                $header: Doc
+                content: \"### First\\n\\n## Second\\n\\n#### Inner\\n\\n# Third\"
+        "},
+        indoc! {"
+            # Doc
+
+            text
+
+            ## First
+
+            ## Second
+
+            #### Inner
+
+            ## Third
+        "},
+    );
+}

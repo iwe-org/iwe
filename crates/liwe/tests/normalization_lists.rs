@@ -612,7 +612,7 @@ fn normalization_bullet_item_text_after_header_is_separate() {
         indoc! {"
         - item
 
-          # header
+          ## header
 
           text after header
         "},
