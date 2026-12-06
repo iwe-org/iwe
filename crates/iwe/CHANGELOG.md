@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `extract --list` leaves out the document's top-level section, which `extract` rejects
+
 ## [0.37.0](https://github.com/iwe-org/iwe/compare/iwe-v0.36.1...iwe-v0.37.0) - 2026-12-01
 
 ### Added

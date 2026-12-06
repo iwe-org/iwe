@@ -21,7 +21,7 @@ iwe extract <KEY> [OPTIONS]
 | ------------------- | --------------------------------------------- |
 | `--section <TITLE>` | Section title to extract (case-insensitive)   |
 | `--block <N>`       | Block number to extract (1-indexed)           |
-| `--list`            | List all sections with block numbers          |
+| `--list`            | List extractable sections with block numbers  |
 | `--action <NAME>`   | Action name from config to use for extraction |
 | `--dry-run`         | Preview changes without writing to disk       |
 | `--quiet`           | Suppress progress output                      |
@@ -43,11 +43,13 @@ The `extract` command creates a new document from an existing section:
 
 ``` bash
 $ iwe extract my-document --list
-1: Introduction
-2: Getting Started
-3: Configuration
-4: Advanced Topics
+2: Introduction
+3: Getting Started
+4: Configuration
+5: Advanced Topics
 ```
+
+The document's own top-level section (block 1 here) cannot be extracted, so it is not listed. Block numbers still count it.
 
 ### Step 2: Extract by Title or Block Number
 
