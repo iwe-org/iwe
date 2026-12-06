@@ -32,6 +32,14 @@ pub fn sections(tree: &Tree) -> Vec<SectionRef> {
     out
 }
 
+/// Sections `extract` accepts: those nested under another section. Block numbers match `sections`.
+pub fn extractable_sections(tree: &Tree) -> Vec<SectionRef> {
+    sections(tree)
+        .into_iter()
+        .filter(|section| tree.get_surrounding_section_id(section.id).is_some())
+        .collect()
+}
+
 fn collect_sections(tree: &Tree, out: &mut Vec<SectionRef>) {
     if let Node::Section(_, inlines) = &tree.node {
         out.push(SectionRef {

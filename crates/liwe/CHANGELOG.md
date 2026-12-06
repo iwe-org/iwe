@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `extractable_sections` lists the sections `extract` accepts (those nested under another section), numbered as `sections` numbers them
+
 ## [0.37.0](https://github.com/iwe-org/iwe/compare/liwe-v0.36.1...liwe-v0.37.0) - 2026-12-01
 
 ### Added

@@ -19,6 +19,7 @@ pub use fragment::{defined_footnote_labels, parse_fragment_in_page, ParsedFragme
 pub use inline::inline;
 pub use rename::rename;
 pub use select::{
-    references, sections, select_reference, select_section, InclusionRef, SectionRef, SelectError,
+    extractable_sections, references, sections, select_reference, select_section, InclusionRef,
+    SectionRef, SelectError,
 };
 pub use util::{format_target_key, string_to_slug, KeyFormatContext};
