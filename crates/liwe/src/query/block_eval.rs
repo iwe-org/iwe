@@ -4,7 +4,8 @@ use crate::graph::{Graph, GraphContext};
 use crate::model::config::{Format, MarkdownOptions};
 use crate::model::ids::alloc_node_id;
 use crate::model::inline::{
-    collect_comments, inlines_to_markdown, to_plain_text, without_comments,
+    collect_comments, footnote_label_key, inlines_to_markdown_with_labels, to_plain_text,
+    without_comments, FootnoteLabels,
 };
 use crate::model::key_index::KeyIndex;
 use crate::model::node::Node;
@@ -86,6 +87,7 @@ pub struct BlockIndex {
     roots: Vec<usize>,
     options: MarkdownOptions,
     parent_dir: String,
+    footnote_labels: FootnoteLabels,
 }
 
 struct ForestNode {
@@ -121,6 +123,11 @@ impl BlockIndex {
             roots: Vec::new(),
             options,
             parent_dir,
+            footnote_labels: tree
+                .footnote_definitions()
+                .iter()
+                .filter_map(|definition| definition.footnote_label().map(footnote_label_key))
+                .collect(),
         };
         let mut owner = None;
         let mut leading = Vec::new();
@@ -319,7 +326,7 @@ impl BlockIndex {
     fn compute_own_text(&self, node: &Node) -> Option<String> {
         match node {
             Node::Section(_, inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => {
-                Some(inlines_to_markdown(
+                Some(inlines_to_markdown_with_labels(
                     &Projector::resolve(
                         &self.parent_dir,
                         self.options.refs_path,
@@ -328,6 +335,7 @@ impl BlockIndex {
                         without_comments(inlines),
                     ),
                     &self.options,
+                    &self.footnote_labels,
                 ))
             }
             Node::Raw(_, content) => Some(content.trim_matches('\n').to_string()),
