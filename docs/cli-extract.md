@@ -6,6 +6,7 @@ Extract a section from a document into a new document with an [Inclusion Links](
 
 ``` bash
 iwe extract <KEY> [OPTIONS]
+iwe extract -k <KEY> [OPTIONS]
 ```
 
 ## Arguments
@@ -19,9 +20,11 @@ iwe extract <KEY> [OPTIONS]
 
 | Flag                | Description                                   |
 | ------------------- | --------------------------------------------- |
+| `-k, --key <KEY>`   | Same as the positional `<KEY>`                |
 | `--section <TITLE>` | Section title to extract (case-insensitive)   |
 | `--block <N>`       | Block number to extract (1-indexed)           |
 | `--list`            | List all sections with block numbers          |
+| `--new-key <KEY>`   | Key for the extracted document, bypassing the action's `key_template`. Fails if the document already exists |
 | `--action <NAME>`   | Action name from config to use for extraction |
 | `--dry-run`         | Preview changes without writing to disk       |
 | `--quiet`           | Suppress progress output                      |
@@ -81,6 +84,18 @@ Without `--action`, the command uses the first `extract` action found in config,
 
 See [feature-extract.md](feature-extract.md#template-variables) for all available template variables.
 
+### Explicit Key (`--new-key`)
+
+`--new-key` names the extracted document directly. The key is taken from the workspace root, the same way `iwe rename` takes its new key, and the action's `key_template` is not used. `--action` still selects the link type.
+
+``` bash
+$ iwe extract my-document --section "Design" --new-key notes/design --dry-run
+Would extract section 'Design' to 'notes/design'
+Would update 'my-document'
+```
+
+Templates that use `{{id}}` produce a random key on every run, so a dry run can only preview that key when `--new-key` is given. The command fails if a document with that key already exists.
+
 ## Output Modes
 
 ### Default Output
@@ -130,6 +145,9 @@ iwe extract notes/project --section "Notes" --dry-run
 
 # Use a specific action from config
 iwe extract notes/project --section "Design" --action "my-extract"
+
+# Choose the key of the extracted document
+iwe extract notes/project --section "Design" --new-key notes/design
 
 # Get keys for scripting
 iwe extract notes/project --section "API" -f keys
@@ -182,10 +200,11 @@ The command fails with an error if:
 - Multiple sections match the title (use `--block` instead)
 - The block number is out of range (with `--block`)
 - Must specify `--section`, `--block`, or `--list`
+- The `--new-key` document already exists, or the key leaves the workspace
 
 ## Key Collision Handling
 
-When the generated key already exists, IWE automatically appends numeric suffixes:
+When the generated key already exists, IWE automatically appends numeric suffixes (keys given with `--new-key` are never suffixed):
 
 1.  First attempt: `architecture.md`
 2.  If exists: `architecture-1.md`

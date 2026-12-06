@@ -6,6 +6,7 @@ Replace an [Inclusion Links](inclusion-links.md) with the referenced document co
 
 ``` bash
 iwe inline <KEY> [OPTIONS]
+iwe inline -k <KEY> [OPTIONS]
 ```
 
 ## Arguments
@@ -19,6 +20,7 @@ iwe inline <KEY> [OPTIONS]
 
 | Flag                | Description                                 |
 | ------------------- | ------------------------------------------- |
+| `-k, --key <KEY>`   | Same as the positional `<KEY>`              |
 | `--reference <KEY>` | Reference key or title to inline            |
 | `--block <N>`       | Block number to inline (1-indexed)          |
 | `--list`            | List all inclusion links with numbers       |

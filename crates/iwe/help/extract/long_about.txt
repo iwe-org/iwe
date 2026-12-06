@@ -3,4 +3,6 @@ Extract a section to a new document with an inclusion link.
 Creates a new document containing the extracted section content and
 replaces the section in the source with an inclusion link. Use --list
 to show all sections with their block numbers, then use --section or
---block to select which section to extract.
+--block to select which section to extract. Use --new-key to choose the
+key of the extracted document; otherwise it comes from the action's
+key_template.
