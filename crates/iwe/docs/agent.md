@@ -25,7 +25,7 @@ IWE is authoritative. Choose the narrowest route; stop on success.
 - If an apply fails after its identical guarded preview succeeded, treat the mismatch as a consistency failure: stop and report it; do not mutate through another tool or a reconstructed command.
 - If an exact mutation key, selectors, replacement content, and expected counts are supplied, call 1 must be the guarded dry-run. Do not inspect the target first.
 - When discovery is necessary, make it task-shaped: include known selectors/class/heading/terms and request only the needed projection/block and limit. Do not retrieve after discovery when its shaped output already supplies the required scope.
-- Omitting `--limit` returns every match; IWE applies no default bound. Always pass an explicit limit: the request-derived count, or 20 when the request implies none.
+- Omitting `--limit` returns every match; IWE applies no default bound. Always pass an explicit limit derived from the request.
 - A stated class is a hard filter: “project note” requires `--filter '{ type: project }'`; never use untyped lexical top-1. For creation, a stated semantic class sets `type=<class>`.
 - Never pass 0 as a bound; it means unlimited.
 - Prefer one discovery/retrieval. Call 2 is final and only for ambiguity, one page, or failed refinement; afterward use allowed fallback/report, never a third IWE lookup. Stop after sufficient evidence. Mutation calls are separate.
