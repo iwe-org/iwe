@@ -1720,3 +1720,277 @@ fn fragment_top_headings_at_different_levels_land_at_one_level() {
         "},
     );
 }
+
+fn footnote_doc() -> &'static str {
+    indoc! {"
+        # Doc
+
+        First text.[^n]
+
+        [^n]: note
+    "}
+}
+
+#[test]
+fn replace_text_keeps_footnote_reference() {
+    assert_update(
+        footnote_doc(),
+        indoc! {"
+            filter: {}
+            update:
+              $replaceText:
+                $text: First
+                from: First
+                to: Second
+        "},
+        indoc! {"
+            # Doc
+
+            Second text.[^n]
+
+            [^n]: note
+        "},
+    );
+}
+
+#[test]
+fn replace_keeps_footnote_reference() {
+    assert_update(
+        footnote_doc(),
+        indoc! {"
+            filter: {}
+            update:
+              $replace:
+                $text: First
+                content: \"Other text.[^n]\"
+        "},
+        indoc! {"
+            # Doc
+
+            Other text.[^n]
+
+            [^n]: note
+        "},
+    );
+}
+
+#[test]
+fn append_keeps_footnote_reference() {
+    assert_update(
+        footnote_doc(),
+        indoc! {"
+            filter: {}
+            update:
+              $append:
+                $header: Doc
+                content: \"More text.[^n]\"
+        "},
+        indoc! {"
+            # Doc
+
+            First text.[^n]
+
+            [^n]: note
+
+            More text.[^n]
+        "},
+    );
+}
+
+#[test]
+fn insert_before_keeps_footnote_reference() {
+    assert_update(
+        footnote_doc(),
+        indoc! {"
+            filter: {}
+            update:
+              $insertBefore:
+                $text: First
+                content: \"Earlier text.[^n]\"
+        "},
+        indoc! {"
+            # Doc
+
+            Earlier text.[^n]
+
+            First text.[^n]
+
+            [^n]: note
+        "},
+    );
+}
+
+#[test]
+fn footnote_reference_matches_label_in_other_case() {
+    assert_update(
+        footnote_doc(),
+        indoc! {"
+            filter: {}
+            update:
+              $insertAfter:
+                $text: First
+                content: \"Later text.[^N]\"
+        "},
+        indoc! {"
+            # Doc
+
+            First text.[^n]
+
+            Later text.[^N]
+
+            [^n]: note
+        "},
+    );
+}
+
+#[test]
+fn escaped_footnote_reference_in_payload_stays_literal() {
+    assert_update(
+        footnote_doc(),
+        indoc! {"
+            filter: {}
+            update:
+              $insertAfter:
+                $text: First
+                content: 'Later text.\\[^n]'
+        "},
+        indoc! {"
+            # Doc
+
+            First text.[^n]
+
+            Later text.\\[^n]
+
+            [^n]: note
+        "},
+    );
+}
+
+#[test]
+fn undefined_footnote_label_in_payload_stays_text() {
+    assert_update(
+        footnote_doc(),
+        indoc! {"
+            filter: {}
+            update:
+              $insertAfter:
+                $text: First
+                content: \"Later text.[^x]\"
+        "},
+        indoc! {"
+            # Doc
+
+            First text.[^n]
+
+            Later text.[^x]
+
+            [^n]: note
+        "},
+    );
+}
+
+#[test]
+fn payload_with_own_footnote_definition_keeps_it() {
+    assert_update(
+        footnote_doc(),
+        indoc! {"
+            filter: {}
+            update:
+              $append:
+                $header: Doc
+                content: \"More text.[^m][^n]\\n\\n[^m]: other note\"
+        "},
+        indoc! {"
+            # Doc
+
+            First text.[^n]
+
+            [^n]: note
+
+            More text.[^m][^n]
+
+            [^m]: other note
+        "},
+    );
+}
+
+#[test]
+fn payload_with_unclosed_code_fence_stays_code() {
+    assert_update(
+        footnote_doc(),
+        indoc! {"
+            filter: {}
+            update:
+              $append:
+                $header: Doc
+                content: \"```\\ncode [^n]\"
+        "},
+        indoc! {"
+            # Doc
+
+            First text.[^n]
+
+            [^n]: note
+
+            ```
+            code [^n]
+            ```
+        "},
+    );
+}
+
+#[test]
+fn replace_text_keeps_literal_footnote_marker_literal() {
+    assert_update(
+        indoc! {"
+            # Doc
+
+            First \\[^n] text.[^n]
+
+            [^n]: note
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replaceText:
+                $text: First
+                from: First
+                to: Second
+        "},
+        indoc! {"
+            # Doc
+
+            Second \\[^n] text.[^n]
+
+            [^n]: note
+        "},
+    );
+}
+
+#[test]
+fn replace_text_keeps_literal_footnote_marker_in_header_literal() {
+    assert_update(
+        indoc! {"
+            # First \\[^n] title
+
+            Text.[^n]
+
+            [^n]: note
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replaceText:
+                $header: { $text: First }
+                from: First
+                to: Second
+        "},
+        indoc! {"
+            # Second \\[^n] title
+
+            Text.[^n]
+
+            [^n]: note
+        "},
+    );
+}

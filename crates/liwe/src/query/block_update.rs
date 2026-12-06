@@ -1,9 +1,9 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::graph::{Graph, GraphContext};
 use crate::model::config::FormatOptions;
 use crate::model::ids::alloc_node_id;
-use crate::model::inline::{text_to_inlines, Inline};
+use crate::model::inline::{footnote_label_key, text_to_inlines, Inline};
 use crate::model::node::Node;
 use crate::model::tree::{neighbour_section_step, with_sections_step, Tree};
 use crate::model::{Key, NodeId};
@@ -219,6 +219,7 @@ struct DocCtx {
     tree: Tree,
     index: BlockIndex,
     format_options: FormatOptions,
+    footnote_labels: Vec<String>,
 }
 
 impl DocCtx {
@@ -230,12 +231,74 @@ impl DocCtx {
             graph.format_options().markdown_options(),
             key.parent(),
         );
+        let footnote_labels = defined_footnote_labels(&tree);
         DocCtx {
             key: key.clone(),
             tree,
             index,
             format_options: graph.format_options().clone(),
+            footnote_labels,
         }
+    }
+
+    fn parse_fragment(&self, content: &str) -> Vec<Tree> {
+        let parsed = self.parse_tree(content);
+        let defined: HashSet<String> = defined_footnote_labels(&parsed)
+            .iter()
+            .map(|label| footnote_label_key(label))
+            .collect();
+        let missing: Vec<&String> = self
+            .footnote_labels
+            .iter()
+            .filter(|label| !defined.contains(&footnote_label_key(label)))
+            .collect();
+        if missing.is_empty() {
+            return fragment_blocks(parsed);
+        }
+        let mut with_definitions = content.trim_end().to_string();
+        for label in &missing {
+            with_definitions.push_str(&format!("\n\n[^{}]: _", label));
+        }
+        with_definitions.push('\n');
+        let placeholders: HashSet<String> = missing
+            .iter()
+            .map(|label| footnote_label_key(label))
+            .collect();
+        let resolved = self.parse_tree(&with_definitions);
+        let found: HashSet<String> = defined_footnote_labels(&resolved)
+            .iter()
+            .map(|label| footnote_label_key(label))
+            .filter(|key| placeholders.contains(key))
+            .collect();
+        if found != placeholders {
+            return fragment_blocks(parsed);
+        }
+        fragment_blocks(resolved.without_footnote_definitions(&placeholders))
+    }
+
+    fn parse_tree(&self, content: &str) -> Tree {
+        let parent_dir = self.index.parent_dir();
+        let mut graph = Graph::new_with_options(self.format_options.clone());
+        let temp = if parent_dir.is_empty() {
+            Key::name("__iwe_fragment__")
+        } else {
+            Key::combine(parent_dir, "__iwe_fragment__")
+        };
+        graph.update_key(temp.clone(), content);
+        let graph_ref: &Graph = &graph;
+        graph_ref.collect(&temp)
+    }
+
+    fn parse_inlines(&self, text: &str) -> Vec<Inline> {
+        for block in self.parse_fragment(text) {
+            match block.node {
+                Node::Leaf(inlines) | Node::Section(_, inlines) | Node::Item(_, inlines) => {
+                    return inlines
+                }
+                _ => {}
+            }
+        }
+        vec![Inline::Str(text.to_string())]
     }
 
     fn block_ref(&self, i: usize) -> BlockRef {
@@ -318,21 +381,13 @@ pub fn plan_and_apply(
                         let action = match doc.index.kind_name(i) {
                             "ref" => Action::SetRefText(replaced),
                             "code" | "html" => Action::SetRawContent(replaced),
-                            _ => Action::SetInlines(parse_inlines(
-                                &doc.format_options,
-                                doc.index.parent_dir(),
-                                &replaced,
-                            )),
+                            _ => Action::SetInlines(doc.parse_inlines(&replaced)),
                         };
                         edits[d].insert(id, action);
                     }
                     BlockUpdateOp::Replace { content } => {
                         if node_header && has_children {
-                            let frag = parse_fragment(
-                                &doc.format_options,
-                                doc.index.parent_dir(),
-                                content,
-                            );
+                            let frag = doc.parse_fragment(content);
                             let action = match section_retitle(&frag) {
                                 Some((inlines, prepend)) => {
                                     Action::RetitleHeader { inlines, prepend }
@@ -361,11 +416,7 @@ pub fn plan_and_apply(
                     }
                     BlockUpdateOp::InsertAfter { content } => {
                         if node_header {
-                            let frag = parse_fragment(
-                                &doc.format_options,
-                                doc.index.parent_dir(),
-                                content,
-                            );
+                            let frag = doc.parse_fragment(content);
                             edits[d].insert(id, Action::InsertFirstChild(frag));
                         } else {
                             let list_mode = doc.index.is_item(i);
@@ -514,7 +565,7 @@ pub fn check_document_expect(
 }
 
 fn fragment_for(doc: &DocCtx, content: &str, list_mode: bool) -> Option<Vec<Tree>> {
-    let blocks = parse_fragment(&doc.format_options, doc.index.parent_dir(), content);
+    let blocks = doc.parse_fragment(content);
     if list_mode {
         as_single_list(&blocks)
     } else {
@@ -541,29 +592,15 @@ fn section_retitle(blocks: &[Tree]) -> Option<(Vec<Inline>, Vec<Tree>)> {
     }
 }
 
-fn parse_fragment(options: &FormatOptions, parent_dir: &str, content: &str) -> Vec<Tree> {
-    let mut graph = Graph::new_with_options(options.clone());
-    let temp = if parent_dir.is_empty() {
-        Key::name("__iwe_fragment__")
-    } else {
-        Key::combine(parent_dir, "__iwe_fragment__")
-    };
-    graph.update_key(temp.clone(), content);
-    let graph_ref: &Graph = &graph;
-    let tree = graph_ref.collect(&temp);
-    tree.children.into_iter().map(strip_ids).collect()
+fn defined_footnote_labels(tree: &Tree) -> Vec<String> {
+    tree.footnote_definitions()
+        .iter()
+        .filter_map(|definition| definition.footnote_label().map(str::to_string))
+        .collect()
 }
 
-fn parse_inlines(options: &FormatOptions, parent_dir: &str, text: &str) -> Vec<Inline> {
-    for block in parse_fragment(options, parent_dir, text) {
-        match block.node {
-            Node::Leaf(inlines) | Node::Section(_, inlines) | Node::Item(_, inlines) => {
-                return inlines
-            }
-            _ => {}
-        }
-    }
-    vec![Inline::Str(text.to_string())]
+fn fragment_blocks(tree: Tree) -> Vec<Tree> {
+    tree.children.into_iter().map(strip_ids).collect()
 }
 
 fn strip_ids(tree: Tree) -> Tree {
