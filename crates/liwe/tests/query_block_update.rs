@@ -2167,7 +2167,7 @@ fn replace_text_into_several_blocks_is_rejected() {
         indoc! {"
             $replaceText result must stay a single block of the same kind
               1 › \"alpha text\"
-            hint: use $replace or $insertAfter to add blocks"}
+            hint: use $replace to change the block, $insertAfter to add blocks, or $delete to remove it"}
     );
 }
 
@@ -2193,7 +2193,7 @@ fn replace_text_turning_paragraph_into_heading_is_rejected() {
         indoc! {"
             $replaceText result must stay a single block of the same kind
               1 › \"alpha text\"
-            hint: use $replace or $insertAfter to add blocks"}
+            hint: use $replace to change the block, $insertAfter to add blocks, or $delete to remove it"}
     );
 }
 
@@ -2237,7 +2237,7 @@ fn append_with_taken_footnote_label_is_rejected() {
     assert_str_eq!(
         err,
         indoc! {"
-            $append content defines [^n] already defined in the document
+            $append content defines [^n] already defined in the document or by this update
               1 › \"Doc\"
             hint: use another label, or $replace the existing definition"}
     );
@@ -2258,7 +2258,7 @@ fn insert_after_with_taken_footnote_label_in_other_case_is_rejected() {
     assert_str_eq!(
         err,
         indoc! {"
-            $insertAfter content defines [^N] already defined in the document
+            $insertAfter content defines [^N] already defined in the document or by this update
               1 › \"First text.[^n]\"
             hint: use another label, or $replace the existing definition"}
     );
@@ -2332,5 +2332,259 @@ fn replace_with_frontmatter_is_rejected() {
             $replace content cannot carry frontmatter
               1 › \"Text.\"
             hint: change frontmatter fields with $set"}
+    );
+}
+
+#[test]
+fn replace_text_without_from_keeps_inline_comment() {
+    assert_update(
+        indoc! {"
+            # Doc
+
+            Some <!-- note --> alpha
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replaceText:
+                $text: alpha
+                to: beta
+        "},
+        indoc! {"
+            # Doc
+
+            beta <!-- note -->
+        "},
+    );
+}
+
+#[test]
+fn replace_text_from_ignores_comment_text() {
+    assert_update(
+        indoc! {"
+            # Doc
+
+            Some <!-- alpha --> alpha
+        "},
+        replace_alpha_with_beta(),
+        indoc! {"
+            # Doc
+
+            Some <!-- alpha --> beta
+        "},
+    );
+}
+
+#[test]
+fn replace_text_from_found_only_in_comment_is_rejected() {
+    let err = update_err(
+        indoc! {"
+            # Doc
+
+            Some <!-- alpha --> text
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replaceText:
+                $text: Some
+                from: alpha
+                to: beta
+        "},
+    );
+    assert_str_eq!(
+        err,
+        indoc! {"
+            $replaceText 'from' must occur exactly once in the selected block
+              1 › \"Some text\""}
+    );
+}
+
+#[test]
+fn replace_text_from_spanning_comment_keeps_it() {
+    assert_update(
+        indoc! {"
+            # Doc
+
+            Some <!-- note --> alpha text
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replaceText:
+                $text: alpha
+                from: Some alpha
+                to: Other
+        "},
+        indoc! {"
+            # Doc
+
+            Other <!-- note --> text
+        "},
+    );
+}
+
+#[test]
+fn replace_text_emptying_block_is_rejected() {
+    let err = update_err(
+        indoc! {"
+            # Doc
+
+            alpha
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replaceText:
+                $text: alpha
+                from: alpha
+                to: \"\"
+        "},
+    );
+    assert_str_eq!(
+        err,
+        indoc! {"
+            $replaceText result must stay a single block of the same kind
+              1 › \"alpha\"
+            hint: use $replace to change the block, $insertAfter to add blocks, or $delete to remove it"}
+    );
+}
+
+#[test]
+fn replace_text_adding_checkbox_to_item_is_rejected() {
+    let err = update_err(
+        indoc! {"
+            # Doc
+
+            - alpha
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replaceText:
+                $text: alpha
+                to: \"[x] done\"
+        "},
+    );
+    assert_str_eq!(
+        err,
+        indoc! {"
+            $replaceText result must stay a single block of the same kind
+              1 › \"alpha\"
+            hint: use $replace to change the block, $insertAfter to add blocks, or $delete to remove it"}
+    );
+}
+
+#[test]
+fn insert_after_defining_same_footnote_at_two_targets_is_rejected() {
+    let err = update_err(
+        indoc! {"
+            # Doc
+
+            First text.
+
+            Second text.
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $insertAfter:
+                $text: text
+                content: \"More text.[^m]\\n\\n[^m]: other note\"
+        "},
+    );
+    assert_str_eq!(
+        err,
+        indoc! {"
+            $insertAfter content defines [^m] already defined in the document or by this update
+              1 › \"Second text.\"
+            hint: use another label, or $replace the existing definition"}
+    );
+}
+
+#[test]
+fn two_operators_defining_same_footnote_are_rejected() {
+    let err = update_err(
+        indoc! {"
+            # Doc
+
+            First text.
+
+            Second text.
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $replace:
+                $text: First
+                content: \"Other text.[^m]\\n\\n[^m]: one note\"
+              $insertAfter:
+                $text: Second
+                content: \"More text.[^m]\\n\\n[^m]: another note\"
+        "},
+    );
+    assert_str_eq!(
+        err,
+        indoc! {"
+            $insertAfter content defines [^m] already defined in the document or by this update
+              1 › \"Second text.\"
+            hint: use another label, or $replace the existing definition"}
+    );
+}
+
+#[test]
+fn payload_error_names_only_the_first_operator_blocks() {
+    let err = update_err(
+        indoc! {"
+            # Doc
+
+            First text.
+
+            Second text.
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $append:
+                $header: Doc
+                content: \"---\\nstatus: draft\\n---\\n\\nMore text.\"
+              $replace:
+                $text: Second
+                content: \"---\\nstatus: draft\\n---\\n\\nOther text.\"
+        "},
+    );
+    assert_str_eq!(
+        err,
+        indoc! {"
+            $append content cannot carry frontmatter
+              1 › \"Doc\"
+            hint: change frontmatter fields with $set"}
+    );
+}
+
+#[test]
+fn text_selector_matches_djot_table_syntax() {
+    assert_update_with(
+        DjotOptions::default().into(),
+        indoc! {"
+            # Doc
+
+            | a | b |
+            |---|---|
+            | _emph_ | x |
+
+            Text.
+        "},
+        indoc! {"
+            filter: {}
+            update:
+              $delete:
+                $table: { $text: \"_emph_\" }
+        "},
+        indoc! {"
+            # Doc
+
+            Text.
+        "},
     );
 }

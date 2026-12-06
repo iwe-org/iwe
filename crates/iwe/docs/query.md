@@ -657,11 +657,13 @@ occur **exactly once** in each selected block's own text, matched
 the workflow is to echo text read from `$blocks` output. When omitted, `to`
 replaces the block's **entire own text** — renaming a header is
 `{ $header: Goals, to: Aims }`; pair the `from`-less form with a
-text-bearing predicate or an `expect` guard. The edit applies to the block's
-own text together with its inline HTML comments, which are kept, and the
-result must still parse as a single block of the same kind — a `to` that
-splits a paragraph in two or turns it into a heading or a list is a
-validation error. A selected block with no own text (a quote or list root, a
+text-bearing predicate or an `expect` guard. Inline HTML comments are not
+part of own text, so `from` never matches inside them, but they are kept: a
+comment inside the replaced text, or anywhere in the block when `from` is
+omitted, stays right after `to`. The result must still parse as a single
+block of the same kind — a `to` that empties the block, splits a paragraph
+in two, turns it into a heading or a list, or adds a task checkbox to an
+item is a validation error. A selected block with no own text (a quote or list root, a
 horizontal rule, a ref without authored text) or a table is a validation
 error.
 
@@ -820,8 +822,8 @@ order:
 3. **Results and payloads** — a `$replaceText` result that no longer parses
    as a single block of the same kind; a `content` payload that carries
    frontmatter; a `content` payload that defines a footnote label the
-   document already defines (replacing the existing definition itself is
-   allowed).
+   document already defines, or that another payload of the same update
+   already defines (replacing the existing definition itself is allowed).
 4. **Disjointness** — block-operator applications with overlapping extents.
    The error lists the pairs.
 5. **`expect`** — any violated guard, block-level or document-level.

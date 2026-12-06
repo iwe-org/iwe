@@ -203,14 +203,16 @@ impl ActionProvider for TransformBlockAction {
         let generated = execute_command(command, &input)?;
 
         let step = tree.neighbour_section_step_of(target_id).unwrap_or(1);
-        let generated_tree = parse_fragment_in_page(
+        let parsed = parse_fragment_in_page(
             &context.format_options(),
             &key.parent(),
             &generated,
             &defined_footnote_labels(tree),
-        )
-        .tree
-        .with_child_sections_step(step);
+        );
+        if parsed.has_frontmatter {
+            return None;
+        }
+        let generated_tree = parsed.tree.with_child_sections_step(step);
 
         let markdown = context
             .collect(&key)

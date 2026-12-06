@@ -3,7 +3,7 @@ use crate::markdown::{MarkdownReader, MarkdownWriter};
 use crate::model::config::{FormatOptions, MarkdownOptions};
 use crate::model::document::Document;
 use crate::model::inline::{block_inlines_to_markdown, FootnoteLabels, Inlines};
-use crate::model::writer::{header_text_to_markdown, Blocks};
+use crate::model::writer::{header_text_to_markdown, Block, Blocks};
 
 #[cfg(feature = "djot")]
 use crate::model::config::DjotOptions;
@@ -122,6 +122,18 @@ pub(crate) fn block_source_text(
         FormatOptions::Djot(_) => {
             markdown_block_text(inlines, header, &MarkdownOptions::default(), labels)
         }
+    }
+}
+
+pub(crate) fn table_source_text(table: &Block, format: &FormatOptions) -> String {
+    match format {
+        FormatOptions::Markdown(options) => table.to_markdown(options),
+        #[cfg(feature = "djot")]
+        FormatOptions::Djot(options) => {
+            crate::djot::DjotWriter::new().write(&vec![table.clone()], options)
+        }
+        #[cfg(not(feature = "djot"))]
+        FormatOptions::Djot(_) => table.to_markdown(&MarkdownOptions::default()),
     }
 }
 
