@@ -115,6 +115,36 @@ mod tests {
     }
 
     #[test]
+    fn delete_converts_wiki_links_to_their_written_text() {
+        let graph = graph_of(&[
+            (
+                "parent",
+                indoc! {"
+                    # Parent
+
+                    Text with [[first]], [[first|Alias]] and [First](first).
+                "},
+            ),
+            ("first", "# First\n"),
+        ]);
+
+        let changes = delete(&graph, &"first".into()).unwrap();
+
+        assert_eq!(
+            changes.updates,
+            vec![(
+                Key::name("parent"),
+                indoc! {"
+                    # Parent
+
+                    Text with first, Alias and First.
+                "}
+                .to_string()
+            )]
+        );
+    }
+
+    #[test]
     fn delete_all_does_not_rewrite_documents_that_are_deleted_too() {
         let graph = graph_of(&[
             ("first", "# First\n\n[Second](second)\n"),

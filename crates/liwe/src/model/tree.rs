@@ -6,7 +6,7 @@ use itertools::Itertools;
 use super::{
     ids::alloc_node_id,
     inline::{footnote_label_key, prepend_checkbox, Inline, Inlines},
-    node::{Node, NodePointer, Reference, Table, Target},
+    node::{Node, NodePointer, Reference, ReferenceType, Table, Target},
     Key, LineRange, NodeId,
 };
 
@@ -987,7 +987,15 @@ impl Tree {
             .iter()
             .flat_map(|inline| match inline {
                 Inline::Reference(reference) if links_to(&reference.target) => {
-                    reference.inlines.clone()
+                    match reference.reference_type {
+                        ReferenceType::WikiLink => vec![Inline::Str(
+                            reference
+                                .display_url
+                                .clone()
+                                .unwrap_or_else(|| reference.target.unresolved_url()),
+                        )],
+                        _ => reference.inlines.clone(),
+                    }
                 }
                 other => vec![Self::remove_inline_link_to(other, links_to)],
             })
