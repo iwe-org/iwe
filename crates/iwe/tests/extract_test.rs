@@ -350,6 +350,234 @@ fn test_extract_preserves_subsections() {
     );
 }
 
+const TWO_SECTIONS: &str = indoc! {"
+    # Main Title
+
+    ## Section A
+
+    Content A
+
+    ## Section B
+
+    Content B
+"};
+
+#[test]
+fn test_extract_to_new_key() {
+    let temp_dir = setup_workspace_with_docs(vec![("main", TWO_SECTIONS)]);
+    let temp_path = temp_dir.path();
+
+    let output = run_extract_command(
+        temp_path,
+        &[
+            "main",
+            "--section",
+            "Section A",
+            "--new-key",
+            "notes/part-a",
+        ],
+    );
+    assert!(output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        indoc! {"
+            Extracting section 'Section A' to 'notes/part-a'
+            Done
+        "}
+    );
+
+    assert_eq!(
+        read_to_string(temp_path.join("main.md")).unwrap(),
+        indoc! {"
+            # Main Title
+
+            [Section A](notes/part-a)
+
+            ## Section B
+
+            Content B
+        "}
+    );
+    assert_eq!(
+        read_to_string(temp_path.join("notes").join("part-a.md")).unwrap(),
+        indoc! {"
+            # Section A
+
+            Content A
+        "}
+    );
+}
+
+#[test]
+fn test_extract_new_key_dry_run_previews_the_same_key() {
+    let temp_dir = setup_workspace_with_docs(vec![("main", TWO_SECTIONS)]);
+    let temp_path = temp_dir.path();
+
+    let args = [
+        "main",
+        "--section",
+        "Section A",
+        "--new-key",
+        "part-a",
+        "--dry-run",
+        "-f",
+        "keys",
+    ];
+    let first = run_extract_command(temp_path, &args);
+    let second = run_extract_command(temp_path, &args);
+
+    assert!(first.status.success());
+    assert_eq!(String::from_utf8(first.stdout).unwrap(), "part-a\nmain\n");
+    assert_eq!(String::from_utf8(second.stdout).unwrap(), "part-a\nmain\n");
+    assert_eq!(
+        read_to_string(temp_path.join("main.md")).unwrap(),
+        TWO_SECTIONS
+    );
+    assert!(!temp_path.join("part-a.md").exists());
+}
+
+#[test]
+fn test_extract_new_key_fails_when_document_exists() {
+    let temp_dir = setup_workspace_with_docs(vec![("main", TWO_SECTIONS), ("other", "# Other\n")]);
+    let temp_path = temp_dir.path();
+
+    let output = run_extract_command(
+        temp_path,
+        &["main", "--section", "Section A", "--new-key", "other"],
+    );
+
+    assert!(!output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "Error: Document 'other' already exists\n"
+    );
+    assert_eq!(
+        read_to_string(temp_path.join("main.md")).unwrap(),
+        TWO_SECTIONS
+    );
+    assert_eq!(
+        read_to_string(temp_path.join("other.md")).unwrap(),
+        "# Other\n"
+    );
+}
+
+#[test]
+fn test_extract_new_key_outside_workspace_fails() {
+    let temp_dir = setup_workspace_with_docs(vec![("main", TWO_SECTIONS)]);
+    let temp_path = temp_dir.path();
+
+    let output = run_extract_command(
+        temp_path,
+        &["main", "--section", "Section A", "--new-key", "../outside"],
+    );
+
+    assert!(!output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "Error: Key '../outside' must stay inside the workspace: no leading '/' and no '..' segments\n"
+    );
+    assert_eq!(
+        read_to_string(temp_path.join("main.md")).unwrap(),
+        TWO_SECTIONS
+    );
+}
+
+#[test]
+fn test_extract_new_key_with_hidden_segment_fails() {
+    let temp_dir = setup_workspace_with_docs(vec![("main", TWO_SECTIONS)]);
+    let temp_path = temp_dir.path();
+
+    let output = run_extract_command(
+        temp_path,
+        &[
+            "main",
+            "--section",
+            "Section A",
+            "--new-key",
+            ".hidden/part-a",
+        ],
+    );
+
+    assert!(!output.status.success());
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "Error: Invalid target: Key '.hidden/part-a' has a segment that is empty or starts with '.'\n"
+    );
+}
+
+#[test]
+fn test_extract_new_key_conflicts_with_list() {
+    let temp_dir = setup_workspace_with_docs(vec![("main", TWO_SECTIONS)]);
+    let temp_path = temp_dir.path();
+
+    let output = run_extract_command(temp_path, &["main", "--list", "--new-key", "part-a"]);
+
+    assert!(!output.status.success());
+    assert_eq!(output.status.code(), Some(2));
+}
+
+#[test]
+fn test_extract_source_by_key_flag() {
+    let temp_dir = setup_workspace_with_docs(vec![("main", TWO_SECTIONS)]);
+    let temp_path = temp_dir.path();
+
+    let output = run_extract_command(
+        temp_path,
+        &[
+            "-k",
+            "main",
+            "--section",
+            "Section B",
+            "--new-key",
+            "part-b",
+        ],
+    );
+    assert!(output.status.success());
+
+    assert_eq!(
+        read_to_string(temp_path.join("main.md")).unwrap(),
+        indoc! {"
+            # Main Title
+
+            [Section B](part-b)
+
+            ## Section A
+
+            Content A
+        "}
+    );
+    assert_eq!(
+        read_to_string(temp_path.join("part-b.md")).unwrap(),
+        indoc! {"
+            # Section B
+
+            Content B
+        "}
+    );
+}
+
+#[test]
+fn test_extract_key_flag_conflicts_with_positional_key() {
+    let temp_dir = setup_workspace_with_docs(vec![("main", TWO_SECTIONS)]);
+    let temp_path = temp_dir.path();
+
+    let output = run_extract_command(temp_path, &["main", "-k", "main", "--list"]);
+
+    assert!(!output.status.success());
+    assert_eq!(output.status.code(), Some(2));
+}
+
+#[test]
+fn test_extract_requires_source_key() {
+    let temp_dir = setup_workspace_with_docs(vec![("main", TWO_SECTIONS)]);
+    let temp_path = temp_dir.path();
+
+    let output = run_extract_command(temp_path, &["--list"]);
+
+    assert!(!output.status.success());
+    assert_eq!(output.status.code(), Some(2));
+}
+
 fn setup_workspace_with_docs(docs: Vec<(&str, &str)>) -> TempDir {
     let temp_dir = TempDir::new().expect("Failed to create temp directory");
     let temp_path = temp_dir.path();

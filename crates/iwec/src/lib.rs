@@ -30,12 +30,14 @@ use diwe::stats::{
 use diwe::tokens::Truncation;
 use liwe::collation::TitleCollator;
 use liwe::graph::{Graph, GraphContext};
+use liwe::locale::get_locale;
 use liwe::model::tree::{Tree, TreeIter};
 use liwe::model::{strip_doc_extension, Key};
 use liwe::operations::{
-    attach_reference, delete as op_delete, delete_all, extract as op_extract, inline as op_inline,
-    references, rename as op_rename, sections, select_reference, select_section, AttachTarget,
-    Changes, ExtractConfig, InlineConfig, OperationError, SelectError,
+    attach_reference, delete as op_delete, delete_all, extract as op_extract, extract_to_key,
+    inline as op_inline, references, rename as op_rename, sections, select_reference,
+    select_section, AttachTarget, Changes, ExtractConfig, InlineConfig, OperationError,
+    SelectError,
 };
 use liwe::query::cli::parse_projection;
 use liwe::query::{
@@ -596,6 +598,14 @@ pub struct ExtractParams {
         description = "List all sections with block numbers instead of extracting. Default: false"
     )]
     pub list: Option<bool>,
+    #[schemars(
+        description = "Key for the extracted document, bypassing the action's key_template. Fails if the document already exists"
+    )]
+    pub new_key: Option<String>,
+    #[schemars(
+        description = "Configured extract action whose key_template and link_type to use. Default: built-in slug template with markdown links"
+    )]
+    pub action: Option<String>,
     #[schemars(description = "Preview changes without applying. Default: false")]
     pub dry_run: Option<bool>,
 }
@@ -1332,14 +1342,29 @@ impl IweServer {
 
         let section_id = section.id;
 
-        let config = ExtractConfig::default();
-        let changes = op_extract(
-            &graph,
-            &source_key,
-            section_id,
-            &config,
-            std::time::SystemTime::now(),
-        )
+        let config = self.extract_config(params.action.as_deref())?;
+        let changes = match params.new_key.as_deref() {
+            Some(requested) => {
+                let new_key = Key::name(requested);
+                if key_escapes_workspace(new_key.as_str()) {
+                    return Err(escaping_key_error(requested));
+                }
+                extract_to_key(
+                    &graph,
+                    &source_key,
+                    section_id,
+                    &new_key,
+                    config.link_type.as_ref(),
+                )
+            }
+            None => op_extract(
+                &graph,
+                &source_key,
+                section_id,
+                &config,
+                std::time::SystemTime::now(),
+            ),
+        }
         .map_err(op_error_to_mcp)?;
 
         self.ensure_schema_clean(&pending_from_changes(&changes))?;
@@ -2078,6 +2103,38 @@ impl IweServer {
         if let Some(base_path) = &self.base_path {
             watcher::start(self.graph.clone(), base_path.clone(), self.config.format);
         }
+    }
+
+    fn extract_config(&self, action_name: Option<&str>) -> Result<ExtractConfig, McpError> {
+        let Some(name) = action_name else {
+            return Ok(ExtractConfig::default());
+        };
+        let extract = match self.config.actions.get(name) {
+            Some(ActionDefinition::Extract(extract)) => extract,
+            Some(_) => {
+                return Err(McpError::invalid_params(
+                    format!("Action '{}' is not an extract action", name),
+                    None,
+                ))
+            }
+            None => {
+                return Err(McpError::invalid_params(
+                    format!("Action '{}' not found", name),
+                    None,
+                ))
+            }
+        };
+        Ok(ExtractConfig {
+            key_template: extract.key_template.clone(),
+            link_type: extract.link_type.clone(),
+            key_date_format: self
+                .config
+                .workspace
+                .date_format
+                .clone()
+                .unwrap_or_else(|| DEFAULT_KEY_DATE_FORMAT.to_string()),
+            locale: get_locale(self.config.workspace.locale.as_deref()),
+        })
     }
 
     fn render_key_template(&self, template: &str) -> Result<String, String> {

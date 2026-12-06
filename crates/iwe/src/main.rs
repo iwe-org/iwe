@@ -57,9 +57,9 @@ use liwe::locale::get_locale;
 use liwe::model::tree::TreeIter;
 use liwe::model::{split_raw_frontmatter, Frontmatter, Key};
 use liwe::operations::{
-    attach_reference, delete_all, extract as op_extract, inline as op_inline, references,
-    rename as op_rename, sections, select_reference, select_section, AttachTarget, Changes,
-    ExtractConfig, InlineConfig, SelectError,
+    attach_reference, delete_all, extract as op_extract, extract_to_key, inline as op_inline,
+    references, rename as op_rename, sections, select_reference, select_section, AttachTarget,
+    Changes, ExtractConfig, InlineConfig, SelectError,
 };
 use liwe::query::block::{
     parse_block_predicate, BlockOp, BlockPredicate, BlockRegex, MatchesSource,
@@ -1246,8 +1246,28 @@ struct Delete {
     after_help = help::extract::AFTER_HELP
 )]
 struct Extract {
-    #[clap(help = "Document key containing the section to extract")]
-    key: String,
+    #[clap(
+        help = "Document key containing the section to extract",
+        required_unless_present = "key_flag"
+    )]
+    key: Option<String>,
+
+    #[clap(
+        short = 'k',
+        long = "key",
+        value_name = "KEY",
+        conflicts_with = "key",
+        help = "Document key containing the section to extract; same as the positional KEY"
+    )]
+    key_flag: Option<String>,
+
+    #[clap(
+        long,
+        value_name = "KEY",
+        conflicts_with = "list",
+        help = "Key for the extracted document, bypassing the action's key_template. Fails if the document already exists."
+    )]
+    new_key: Option<String>,
 
     #[clap(
         long,
@@ -1420,8 +1440,20 @@ struct Attach {
     after_help = help::inline::AFTER_HELP
 )]
 struct Inline {
-    #[clap(help = "Document key containing the reference to inline")]
-    key: String,
+    #[clap(
+        help = "Document key containing the reference to inline",
+        required_unless_present = "key_flag"
+    )]
+    key: Option<String>,
+
+    #[clap(
+        short = 'k',
+        long = "key",
+        value_name = "KEY",
+        conflicts_with = "key",
+        help = "Document key containing the reference to inline; same as the positional KEY"
+    )]
+    key_flag: Option<String>,
 
     #[clap(long, help = "Reference key or title to inline")]
     reference: Option<String>,
@@ -3459,15 +3491,22 @@ fn get_inline_config(
     (inline_type, should_keep_target)
 }
 
+fn source_key_argument<'a>(positional: Option<&'a str>, flag: Option<&'a str>) -> &'a str {
+    positional
+        .or(flag)
+        .expect("clap requires the positional KEY or -k")
+}
+
 #[tracing::instrument(level = "debug")]
 fn extract_command(args: Extract) {
     let config = get_configuration();
     let graph = load_graph(&config);
 
-    let source_key = graph.resolve_existing_key(&args.key);
+    let requested_key = source_key_argument(args.key.as_deref(), args.key_flag.as_deref());
+    let source_key = graph.resolve_existing_key(requested_key);
 
     if (&graph).get_node_id(&source_key).is_none() {
-        eprintln!("Error: Document '{}' not found", args.key);
+        eprintln!("Error: Document '{}' not found", requested_key);
         std::process::exit(1);
     }
 
@@ -3520,13 +3559,34 @@ fn extract_command(args: Extract) {
         locale,
     };
 
-    let result = match op_extract(
-        &graph,
-        &source_key,
-        section_id,
-        &extract_config,
-        std::time::SystemTime::now(),
-    ) {
+    let outcome = match args.new_key.as_deref() {
+        Some(requested) => {
+            let new_key = Key::name(requested);
+            if key_escapes_workspace(new_key.as_str()) {
+                eprintln!(
+                    "Error: Key '{}' must stay inside the workspace: no leading '/' and no '..' segments",
+                    requested
+                );
+                std::process::exit(1);
+            }
+            extract_to_key(
+                &graph,
+                &source_key,
+                section_id,
+                &new_key,
+                extract_config.link_type.as_ref(),
+            )
+        }
+        None => op_extract(
+            &graph,
+            &source_key,
+            section_id,
+            &extract_config,
+            std::time::SystemTime::now(),
+        ),
+    };
+
+    let result = match outcome {
         Ok(changes) => changes,
         Err(e) => {
             eprintln!("Error: {}", e);
@@ -3573,10 +3633,11 @@ fn inline_command(args: Inline) {
     let config = get_configuration();
     let graph = load_graph(&config);
 
-    let source_key = graph.resolve_existing_key(&args.key);
+    let requested_key = source_key_argument(args.key.as_deref(), args.key_flag.as_deref());
+    let source_key = graph.resolve_existing_key(requested_key);
 
     if (&graph).get_node_id(&source_key).is_none() {
-        eprintln!("Error: Document '{}' not found", args.key);
+        eprintln!("Error: Document '{}' not found", requested_key);
         std::process::exit(1);
     }
 

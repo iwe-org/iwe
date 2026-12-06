@@ -1,4 +1,5 @@
 use crate::fixture::Fixture;
+use diwe::config::{ActionDefinition, Configuration, Extract, LinkType, Sort};
 use serde_json::json;
 
 #[tokio::test]
@@ -117,6 +118,178 @@ async fn extract_carries_referenced_footnote_definition() {
             created_key
         ),
         retrieved_content(&f, "1").await
+    );
+}
+
+fn config_with_extract_action() -> Configuration {
+    let mut config = Configuration::default();
+    config.actions.insert(
+        "extract_wiki".to_string(),
+        ActionDefinition::Extract(Extract {
+            title: "Extract".to_string(),
+            link_type: Some(LinkType::WikiLink),
+            key_template: "parts/{{slug}}".to_string(),
+        }),
+    );
+    config.actions.insert(
+        "sort".to_string(),
+        ActionDefinition::Sort(Sort {
+            title: "Sort".to_string(),
+            reverse: Some(false),
+        }),
+    );
+    config
+}
+
+#[tokio::test]
+async fn extract_to_new_key() {
+    let f = Fixture::with_documents(vec![(
+        "1",
+        "# Root\n\n## Section A\n\nContent A\n\n## Section B\n\nContent B\n",
+    )])
+    .await;
+
+    let result = f
+        .call_tool(
+            "iwe_extract",
+            json!({"key": "1", "section": "Section A", "new_key": "notes/part-a"}),
+        )
+        .await;
+    let output = Fixture::result_json(&result);
+
+    assert_eq!(output["creates"][0]["key"], "notes/part-a");
+    assert_eq!(
+        "# Section A\n\nContent A\n",
+        retrieved_content(&f, "notes/part-a").await
+    );
+    assert_eq!(
+        "# Root\n\n[Section A](notes/part-a)\n\n## Section B\n\nContent B\n",
+        retrieved_content(&f, "1").await
+    );
+}
+
+#[tokio::test]
+async fn extract_to_existing_new_key_fails() {
+    let f = Fixture::with_documents(vec![
+        ("1", "# Root\n\n## Section A\n\nContent A\n"),
+        ("2", "# Other\n"),
+    ])
+    .await;
+
+    let error = f
+        .try_call_tool(
+            "iwe_extract",
+            json!({"key": "1", "section": "Section A", "new_key": "2"}),
+        )
+        .await
+        .unwrap_err();
+
+    assert_eq!(Fixture::error_message(error), "Document '2' already exists");
+    assert_eq!(
+        "# Root\n\n## Section A\n\nContent A\n",
+        retrieved_content(&f, "1").await
+    );
+}
+
+#[tokio::test]
+async fn extract_to_new_key_outside_workspace_fails() {
+    let f = Fixture::with_documents(vec![("1", "# Root\n\n## Section A\n\nContent A\n")]).await;
+
+    let error = f
+        .try_call_tool(
+            "iwe_extract",
+            json!({"key": "1", "section": "Section A", "new_key": "../outside"}),
+        )
+        .await
+        .unwrap_err();
+
+    assert_eq!(
+        Fixture::error_message(error),
+        "Key '../outside' must stay inside the workspace: no leading '/' and no '..' segments"
+    );
+}
+
+#[tokio::test]
+async fn extract_with_configured_action() {
+    let f = Fixture::with_documents_and_config(
+        vec![("1", "# Root\n\n## Section A\n\nContent A\n")],
+        config_with_extract_action(),
+    )
+    .await;
+
+    let result = f
+        .call_tool(
+            "iwe_extract",
+            json!({"key": "1", "section": "Section A", "action": "extract_wiki"}),
+        )
+        .await;
+    let output = Fixture::result_json(&result);
+
+    assert_eq!(output["creates"][0]["key"], "parts/section-a");
+    assert_eq!(
+        "# Root\n\n[[parts/section-a]]\n",
+        retrieved_content(&f, "1").await
+    );
+}
+
+#[tokio::test]
+async fn extract_with_action_and_new_key_uses_action_link_type() {
+    let f = Fixture::with_documents_and_config(
+        vec![("1", "# Root\n\n## Section A\n\nContent A\n")],
+        config_with_extract_action(),
+    )
+    .await;
+
+    let result = f
+        .call_tool(
+            "iwe_extract",
+            json!({"key": "1", "section": "Section A", "action": "extract_wiki", "new_key": "part-a"}),
+        )
+        .await;
+    let output = Fixture::result_json(&result);
+
+    assert_eq!(output["creates"][0]["key"], "part-a");
+    assert_eq!("# Root\n\n[[part-a]]\n", retrieved_content(&f, "1").await);
+}
+
+#[tokio::test]
+async fn extract_with_unknown_action_fails() {
+    let f = Fixture::with_documents_and_config(
+        vec![("1", "# Root\n\n## Section A\n\nContent A\n")],
+        config_with_extract_action(),
+    )
+    .await;
+
+    let error = f
+        .try_call_tool(
+            "iwe_extract",
+            json!({"key": "1", "section": "Section A", "action": "missing"}),
+        )
+        .await
+        .unwrap_err();
+
+    assert_eq!(Fixture::error_message(error), "Action 'missing' not found");
+}
+
+#[tokio::test]
+async fn extract_with_non_extract_action_fails() {
+    let f = Fixture::with_documents_and_config(
+        vec![("1", "# Root\n\n## Section A\n\nContent A\n")],
+        config_with_extract_action(),
+    )
+    .await;
+
+    let error = f
+        .try_call_tool(
+            "iwe_extract",
+            json!({"key": "1", "section": "Section A", "action": "sort"}),
+        )
+        .await
+        .unwrap_err();
+
+    assert_eq!(
+        Fixture::error_message(error),
+        "Action 'sort' is not an extract action"
     );
 }
 

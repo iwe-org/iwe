@@ -21,21 +21,7 @@ pub fn extract(
     config: &ExtractConfig,
     now: SystemTime,
 ) -> Result<Changes, OperationError> {
-    if graph.get_node_id(source_key).is_none() {
-        return Err(OperationError::NotFound(source_key.clone()));
-    }
-
-    let tree = graph.collect(source_key);
-
-    let parent_id = tree
-        .get_surrounding_section_id(target_id)
-        .ok_or(OperationError::NoParentSection)?;
-
-    if !tree.is_header(target_id) {
-        return Err(OperationError::InvalidTarget(
-            "Target must be a section header".to_string(),
-        ));
-    }
+    let (tree, parent_id) = extraction_source(graph, source_key, target_id)?;
 
     let id = graph
         .unique_ids(&source_key.parent(), 1)
@@ -48,10 +34,7 @@ pub fn extract(
         .map(|t| t.node.plain_text())
         .unwrap_or_default();
 
-    let parent_title = tree
-        .get_surrounding_section_id(target_id)
-        .and_then(|pid| tree.find_id(pid))
-        .map(|t| t.node.plain_text());
+    let parent_title = tree.find_id(parent_id).map(|t| t.node.plain_text());
 
     let fmt_ctx = KeyFormatContext {
         id: &id,
@@ -78,18 +61,92 @@ pub fn extract(
         )));
     }
 
+    Ok(extract_into(
+        graph,
+        source_key,
+        &tree,
+        target_id,
+        parent_id,
+        &new_key,
+        config.link_type.as_ref(),
+    ))
+}
+
+pub fn extract_to_key(
+    graph: &Graph,
+    source_key: &Key,
+    target_id: NodeId,
+    new_key: &Key,
+    link_type: Option<&LinkType>,
+) -> Result<Changes, OperationError> {
+    let (tree, parent_id) = extraction_source(graph, source_key, target_id)?;
+
+    if new_key.has_hidden_or_empty_segment() {
+        return Err(OperationError::InvalidTarget(format!(
+            "Key '{}' has a segment that is empty or starts with '.'",
+            new_key
+        )));
+    }
+
+    if graph.get_node_id(new_key).is_some() {
+        return Err(OperationError::AlreadyExists(new_key.clone()));
+    }
+
+    Ok(extract_into(
+        graph, source_key, &tree, target_id, parent_id, new_key, link_type,
+    ))
+}
+
+fn extraction_source(
+    graph: &Graph,
+    source_key: &Key,
+    target_id: NodeId,
+) -> Result<(Tree, NodeId), OperationError> {
+    if graph.get_node_id(source_key).is_none() {
+        return Err(OperationError::NotFound(source_key.clone()));
+    }
+
+    let tree = graph.collect(source_key);
+
+    let parent_id = tree
+        .get_surrounding_section_id(target_id)
+        .ok_or(OperationError::NoParentSection)?;
+
+    if !tree.is_header(target_id) {
+        return Err(OperationError::InvalidTarget(
+            "Target must be a section header".to_string(),
+        ));
+    }
+
+    Ok((tree, parent_id))
+}
+
+fn extract_into(
+    graph: &Graph,
+    source_key: &Key,
+    tree: &Tree,
+    target_id: NodeId,
+    parent_id: NodeId,
+    new_key: &Key,
+    link_type: Option<&LinkType>,
+) -> Changes {
+    let section_title = tree
+        .find_id(target_id)
+        .map(|t| t.node.plain_text())
+        .unwrap_or_default();
+
     let format = graph.format_options().clone();
 
-    let reference_type = match &config.link_type {
+    let reference_type = match link_type {
         Some(LinkType::WikiLink) => ReferenceType::WikiLink,
         Some(LinkType::Markdown) | None => ReferenceType::Regular,
     };
 
     let updated_tree = extract_section(
-        &tree,
+        tree,
         target_id,
         parent_id,
-        &new_key,
+        new_key,
         &section_title,
         reference_type,
     );
@@ -104,7 +161,7 @@ pub fn extract(
     result.add_create(new_key.clone(), new_markdown);
     result.add_update(source_key.clone(), source_markdown);
 
-    Ok(result)
+    result
 }
 
 fn extract_section(

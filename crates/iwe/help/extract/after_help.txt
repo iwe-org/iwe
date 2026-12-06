@@ -14,6 +14,9 @@ EXAMPLES:
     # Use a specific action from config
     iwe extract notes/project --section "Design" --action "my-extract"
 
+    # Choose the key of the extracted document
+    iwe extract notes/project --section "Design" --new-key notes/design
+
     # Output affected document keys for scripting
     iwe extract notes/project --section "Notes" -f keys
 

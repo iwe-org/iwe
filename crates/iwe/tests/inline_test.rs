@@ -535,6 +535,66 @@ fn test_inline_no_references() {
     );
 }
 
+#[test]
+fn test_inline_source_by_key_flag() {
+    let temp_dir = setup_workspace_with_docs(vec![
+        (
+            "index",
+            indoc! {"
+            # Index
+
+            [Topic](topic)
+        "},
+        ),
+        (
+            "topic",
+            indoc! {"
+            # Topic
+
+            Topic content.
+        "},
+        ),
+    ]);
+    let temp_path = temp_dir.path();
+
+    let output = run_inline_command(temp_path, &["-k", "index", "--reference", "topic"]);
+    assert!(output.status.success());
+
+    assert!(!temp_path.join("topic.md").exists());
+    assert_eq!(
+        read_to_string(temp_path.join("index.md")).unwrap(),
+        indoc! {"
+            # Index
+
+            ## Topic
+
+            Topic content.
+        "}
+    );
+}
+
+#[test]
+fn test_inline_key_flag_conflicts_with_positional_key() {
+    let temp_dir = setup_workspace_with_docs(vec![("index", "# Index\n")]);
+    let temp_path = temp_dir.path();
+
+    let output = run_inline_command(temp_path, &["index", "-k", "index", "--list"]);
+
+    assert!(!output.status.success());
+    assert_eq!(output.status.code(), Some(2));
+}
+
+#[test]
+fn test_inline_requires_source_key() {
+    let temp_dir = setup_workspace_with_docs(vec![("index", "# Index\n")]);
+    let temp_path = temp_dir.path();
+
+    let output = run_inline_command(temp_path, &["--list"]);
+
+    assert!(!output.status.success());
+    assert_eq!(output.status.code(), Some(2));
+}
+
 fn setup_workspace_with_docs(docs: Vec<(&str, &str)>) -> TempDir {
     let temp_dir = TempDir::new().expect("Failed to create temp directory");
     let temp_path = temp_dir.path();

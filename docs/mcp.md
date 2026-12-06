@@ -149,6 +149,8 @@ Output is seeds first (relevance order), then expansion. Keys in `exclude` are l
 | `iwe_normalize`  | Re-format all documents for consistent formatting          |
 | `iwe_attach`     | Attach a document to a target using configured actions     |
 
+`iwe_extract` takes `new_key` to name the extracted document (it fails if that document exists) and `action` to use a configured extract action's `key_template` and `link_type`. Without either, the key is the slug of the section title.
+
 All write and refactoring tools support a `dry_run` parameter to preview changes before applying them. Schema validation still runs under `dry_run`, so a preview is rejected exactly when the real call would be.
 
 ### Selector parameters

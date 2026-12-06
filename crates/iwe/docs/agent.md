@@ -145,7 +145,7 @@ iwe extract "<source-key>" --section "<known heading>" --dry-run --format keys
 ```
 
 - **G1 Rename key:** `rename old new`; preview then apply; references are rewritten.
-- **G2 Extract section:** extract by known heading, or by block only when its number is already known.
+- **G2 Extract section:** extract by known heading, or by block only when its number is already known. Pass `--new-key <key>` when the target key matters; without it the key may be random and differ between preview and apply.
 - **G3 Section inventory:** extract list is a one-call answer only when inventory is requested.
 - **G4 Safe inline:** `iwe inline <container> --reference <target> --keep-target --dry-run --format keys`, then identical apply; add `--as-quote` only when requested.
 - **G5 Inline and remove target:** omit keep-target only with explicit deletion intent and focused confirmation.
