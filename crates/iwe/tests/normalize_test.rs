@@ -750,6 +750,37 @@ fn test_normalize_wraps_paragraph_and_preserves_breaks() {
 }
 
 #[test]
+fn test_normalize_preserves_hard_breaks_by_default() {
+    let temp_dir = TempDir::new().expect("Failed to create temp directory");
+    let temp_path = temp_dir.path();
+
+    setup_iwe_config(temp_path);
+
+    write(
+        temp_path.join("breaks.md"),
+        "# Title\n\nfirst line  \nsecond line\n\nthird line\\\nfourth line\n",
+    )
+    .expect("Should write file");
+
+    let output = run_normalize_command(temp_path);
+    assert!(output.status.success(), "Normalize should succeed");
+
+    let content = read_to_string(temp_path.join("breaks.md")).unwrap();
+    assert_eq!(
+        content,
+        indoc! {"
+            # Title
+
+            first line\\
+            second line
+
+            third line\\
+            fourth line
+        "},
+    );
+}
+
+#[test]
 fn test_normalize_preserves_newlines() {
     let temp_dir = TempDir::new().expect("Failed to create temp directory");
     let temp_path = temp_dir.path();

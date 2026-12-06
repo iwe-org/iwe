@@ -34,7 +34,7 @@ bullet_list_content_indent = 4
 rule_token = "-"
 rule_token_count = 72
 wrap_column = 80
-preserve_line_breaks = false
+preserve_line_breaks = true
 line_break_style = "backslash"
 preserve_newlines = false
 normalize_header_levels = false
@@ -127,7 +127,7 @@ values fall back to defaults.
   wrapping; minimum effective value `20`). Inline code, wiki links, math,
   and link URLs stay atomic.
 - `preserve_line_breaks`: keep hard line breaks (`  \n` or `\`-newline)
-  instead of dropping them (default `false`).
+  (default `true`). Set `false` to replace each hard break with a space.
 - `line_break_style`: how preserved hard breaks are emitted —
   `"backslash"` (default) or `"spaces"`. Takes effect only with
   `preserve_line_breaks = true`.

@@ -441,7 +441,7 @@ pub fn defaults() -> Settings {
     );
     settings.set(
         SettingId::PreserveLineBreaks,
-        Value::Bool(false),
+        Value::Bool(true),
         Confidence::Assumed,
         note,
     );
