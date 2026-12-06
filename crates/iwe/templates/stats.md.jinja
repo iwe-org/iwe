@@ -85,6 +85,15 @@
 {% endfor %}
 {%- endif %}
 
+{%- if brokenAnchors %}
+
+## Broken Anchors
+
+{% for link in brokenAnchors -%}
+- {{ link.sourceKey }} -> {{ link.targetKey }}#{{ link.anchor }}
+{% endfor %}
+{%- endif %}
+
 {%- if orphans %}
 
 ## Orphans

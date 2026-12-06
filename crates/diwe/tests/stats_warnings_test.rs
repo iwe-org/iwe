@@ -4,8 +4,8 @@
 use diwe::search::Language;
 use diwe::search_query::build_index;
 use diwe::stats::{
-    broken_links, graph_findings, mutation_findings, orphan_keys, Finding, GraphStatistics, Rule,
-    SimilarityIndex,
+    broken_anchors, broken_links, graph_findings, mutation_findings, orphan_keys, Finding,
+    GraphStatistics, Rule, SimilarityIndex,
 };
 use indoc::indoc;
 use liwe::graph::Graph;
@@ -171,6 +171,80 @@ fn broken_links_skip_wiki_links_to_files() {
         vec![
             ("doc".to_string(), "gone".to_string()),
             ("doc".to_string(), "missing.draft".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn broken_anchors_report_fragments_without_a_matching_heading() {
+    let graph = graph_with(&[
+        (
+            "source",
+            indoc! {"
+                # Source
+
+                ## Local Part
+
+                Text [[target#First Part]] and [[target#Absent Part]].
+
+                Text [link](target.md#second-part) and [link](target.md#absent-part).
+
+                Text [link](target.md#First%20Part) and [link](target.md#second-part-extra).
+
+                Text [[target#^block-id]] and [[gone#Any Part]] and [link](https://example.com/page#absent).
+
+                Text [[#Local Part]] and [[#Absent Local]].
+            "},
+        ),
+        (
+            "target",
+            indoc! {"
+                # Target
+
+                ## First Part
+
+                Body.
+
+                ## Second Part
+
+                Body.
+            "},
+        ),
+    ]);
+
+    let anchors: Vec<(String, String, String)> = broken_anchors(&graph)
+        .iter()
+        .map(|link| {
+            (
+                link.source_key.to_string(),
+                link.target_key.to_string(),
+                link.anchor.clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        anchors,
+        vec![
+            (
+                "source".to_string(),
+                "source".to_string(),
+                "Absent Local".to_string()
+            ),
+            (
+                "source".to_string(),
+                "target".to_string(),
+                "Absent Part".to_string()
+            ),
+            (
+                "source".to_string(),
+                "target".to_string(),
+                "absent-part".to_string()
+            ),
+            (
+                "source".to_string(),
+                "target".to_string(),
+                "second-part-extra".to_string()
+            ),
         ]
     );
 }
