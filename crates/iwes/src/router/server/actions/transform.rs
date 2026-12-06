@@ -3,9 +3,8 @@ use std::process::{Command as ProcessCommand, Stdio};
 use std::time::Duration;
 
 use diwe::config::Command;
-use liwe::markdown::MarkdownReader;
-use liwe::model::node::{NodeIter, NodePointer};
-use liwe::operations::Changes;
+use liwe::model::node::NodeIter;
+use liwe::operations::{defined_footnote_labels, parse_fragment_in_page, Changes};
 
 use super::templates;
 use super::{Action, ActionContext, ActionProvider};
@@ -203,15 +202,17 @@ impl ActionProvider for TransformBlockAction {
 
         let generated = execute_command(command, &input)?;
 
-        let mut patch = context.patch();
-
-        patch.from_markdown("new".into(), &generated, MarkdownReader::new());
         let step = tree.neighbour_section_step_of(target_id).unwrap_or(1);
-        let generated_tree = patch
-            .maybe_key(&"new".into())
-            .unwrap()
-            .collect_tree()
-            .with_child_sections_step(step);
+        let parsed = parse_fragment_in_page(
+            &context.format_options(),
+            &key.parent(),
+            &generated,
+            &defined_footnote_labels(tree),
+        );
+        if parsed.has_frontmatter {
+            return None;
+        }
+        let generated_tree = parsed.tree.with_child_sections_step(step);
 
         let markdown = context
             .collect(&key)

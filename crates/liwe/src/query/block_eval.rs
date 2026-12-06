@@ -1,11 +1,12 @@
 use serde_yaml::{Mapping, Value};
 
+use crate::format::{block_source_text, table_source_text};
 use crate::graph::{Graph, GraphContext};
-use crate::model::config::{Format, MarkdownOptions};
+use crate::model::config::{Format, FormatOptions, MarkdownOptions};
 use crate::model::ids::alloc_node_id;
 use crate::model::inline::{
-    collect_comments, footnote_label_key, inlines_to_markdown_with_labels, to_plain_text,
-    without_comments, FootnoteLabels,
+    collect_comments, comments_to_placeholders, footnote_label_key, to_plain_text,
+    without_comments, FootnoteLabels, Inlines,
 };
 use crate::model::key_index::KeyIndex;
 use crate::model::node::Node;
@@ -76,6 +77,8 @@ struct BlockInfo {
     children: Vec<usize>,
     kind: Kind,
     own_text: Option<String>,
+    edit_text: Option<String>,
+    edit_comments: Vec<String>,
     comments: Vec<String>,
     header_level: u8,
     path: Vec<String>,
@@ -86,6 +89,7 @@ pub struct BlockIndex {
     blocks: Vec<BlockInfo>,
     roots: Vec<usize>,
     options: MarkdownOptions,
+    format_options: FormatOptions,
     parent_dir: String,
     footnote_labels: FootnoteLabels,
 }
@@ -107,7 +111,7 @@ impl BlockIndex {
         BlockIndex::from_tree(
             &tree,
             graph.key_index(),
-            graph.format_options().markdown_options(),
+            graph.format_options(),
             key.parent(),
         )
     }
@@ -115,13 +119,14 @@ impl BlockIndex {
     pub fn from_tree(
         tree: &Tree,
         key_index: &KeyIndex,
-        options: MarkdownOptions,
+        format_options: &FormatOptions,
         parent_dir: String,
     ) -> BlockIndex {
         let mut index = BlockIndex {
             blocks: Vec::new(),
             roots: Vec::new(),
-            options,
+            options: format_options.markdown_options(),
+            format_options: format_options.clone(),
             parent_dir,
             footnote_labels: tree
                 .footnote_definitions()
@@ -232,6 +237,28 @@ impl BlockIndex {
         self.blocks[i].own_text.as_deref()
     }
 
+    pub fn edit_text(&self, i: usize) -> Option<&str> {
+        self.blocks[i]
+            .edit_text
+            .as_deref()
+            .or(self.blocks[i].own_text.as_deref())
+    }
+
+    pub fn edit_comments(&self, i: usize) -> &[String] {
+        &self.blocks[i].edit_comments
+    }
+
+    pub fn footnote_labels_within(&self, i: usize) -> Vec<String> {
+        let mut labels = Vec::new();
+        if let Node::Footnote(label) = &self.blocks[i].node {
+            labels.push(label.clone());
+        }
+        for &child in &self.blocks[i].children {
+            labels.extend(self.footnote_labels_within(child));
+        }
+        labels
+    }
+
     pub fn kind_name(&self, i: usize) -> &'static str {
         self.blocks[i].kind.name()
     }
@@ -275,6 +302,7 @@ impl BlockIndex {
             Node::Section(step, _) => level.saturating_add(*step),
             _ => level,
         };
+        let (edit_text, edit_comments) = self.compute_edit_text(&tree.node);
         self.blocks.push(BlockInfo {
             id: Some(tree.id),
             node: tree.node.clone(),
@@ -282,6 +310,8 @@ impl BlockIndex {
             children: Vec::new(),
             kind: kind_of(&tree.node),
             own_text: self.compute_own_text(&tree.node),
+            edit_text,
+            edit_comments,
             comments: own_comments(&tree.node)
                 .iter()
                 .map(|text| text.trim().to_string())
@@ -323,58 +353,57 @@ impl BlockIndex {
         self.blocks[owner].comments.push(raw.trim().to_string());
     }
 
+    fn compute_edit_text(&self, node: &Node) -> (Option<String>, Vec<String>) {
+        let mut comments = Vec::new();
+        let text = own_inlines_of(node).map(|inlines| {
+            let inlines = comments_to_placeholders(inlines, &mut comments);
+            self.render_inline_text(node, inlines)
+        });
+        (text, comments)
+    }
+
+    fn render_inline_text(&self, node: &Node, inlines: Inlines) -> String {
+        block_source_text(
+            &Projector::resolve(
+                &self.parent_dir,
+                self.format_options.refs_path(),
+                self.format_options.refs_extension(),
+                self.format_options.format(),
+                inlines,
+            ),
+            matches!(node, Node::Section(_, _)),
+            &self.format_options,
+            &self.footnote_labels,
+        )
+    }
+
     fn compute_own_text(&self, node: &Node) -> Option<String> {
         match node {
             Node::Section(_, inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => {
-                Some(inlines_to_markdown_with_labels(
-                    &Projector::resolve(
-                        &self.parent_dir,
-                        self.options.refs_path,
-                        &self.options.refs_extension,
-                        Format::Markdown,
-                        without_comments(inlines),
-                    ),
-                    &self.options,
-                    &self.footnote_labels,
-                ))
+                Some(self.render_inline_text(node, without_comments(inlines)))
             }
             Node::Raw(_, content) => Some(content.trim_matches('\n').to_string()),
             Node::Html(source) => Some(source.clone()),
             Node::Table(table) => {
+                let resolve_cell = |cell: &Inlines| {
+                    Projector::resolve(
+                        &self.parent_dir,
+                        self.format_options.refs_path(),
+                        self.format_options.refs_extension(),
+                        self.format_options.format(),
+                        without_comments(cell),
+                    )
+                };
                 let block = Block::Table(
-                    table
-                        .header
-                        .iter()
-                        .map(|cell| {
-                            Projector::resolve(
-                                &self.parent_dir,
-                                self.options.refs_path,
-                                &self.options.refs_extension,
-                                Format::Markdown,
-                                without_comments(cell),
-                            )
-                        })
-                        .collect(),
+                    table.header.iter().map(resolve_cell).collect(),
                     table.alignment.clone(),
                     table
                         .rows
                         .iter()
-                        .map(|row| {
-                            row.iter()
-                                .map(|cell| {
-                                    Projector::resolve(
-                                        &self.parent_dir,
-                                        self.options.refs_path,
-                                        &self.options.refs_extension,
-                                        Format::Markdown,
-                                        without_comments(cell),
-                                    )
-                                })
-                                .collect()
-                        })
+                        .map(|row| row.iter().map(resolve_cell).collect())
                         .collect(),
                 );
-                let rendered = block.to_markdown(&self.options);
+                let rendered = table_source_text(&block, &self.format_options);
                 let lines: Vec<&str> = rendered
                     .lines()
                     .enumerate()
@@ -700,6 +729,13 @@ impl BlockIndex {
             }
         }
         out
+    }
+}
+
+fn own_inlines_of(node: &Node) -> Option<&Inlines> {
+    match node {
+        Node::Section(_, inlines) | Node::Leaf(inlines) | Node::Item(_, inlines) => Some(inlines),
+        _ => None,
     }
 }
 

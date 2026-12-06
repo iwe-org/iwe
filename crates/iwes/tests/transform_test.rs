@@ -537,3 +537,95 @@ fn transform_action_with_cwd() {
             .to_code_action("Cwd Test", "custom.cwdtest"),
     );
 }
+
+#[test]
+#[cfg_attr(
+    windows,
+    ignore = "executes a Unix shell command; unreliable on Windows CI runners"
+)]
+fn transform_action_with_frontmatter_output_changes_nothing() {
+    let config = Configuration {
+        actions: vec![(
+            "rewrite".to_string(),
+            ActionDefinition::Transform(Transform {
+                title: "Rewrite".to_string(),
+                command: "rewrite".to_string(),
+                input_template: "{{context}}".to_string(),
+            }),
+        )]
+        .into_iter()
+        .collect(),
+        commands: vec![(
+            "rewrite".to_string(),
+            Command {
+                run: "printf -- '---\\nstatus: draft\\n---\\n\\nOther text.\\n'".to_string(),
+                timeout_seconds: Some(5),
+                ..Default::default()
+            },
+        )]
+        .into_iter()
+        .collect(),
+        ..Default::default()
+    };
+
+    Fixture::with_config(
+        indoc! {"
+            First text.
+        "},
+        config,
+    )
+    .code_action(
+        uri(1).to_code_action_params(0, "custom.rewrite"),
+        lsp_types::CodeAction {
+            title: "Rewrite".to_string(),
+            kind: action_kind("custom.rewrite"),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
+#[cfg_attr(
+    windows,
+    ignore = "executes a Unix shell command; unreliable on Windows CI runners"
+)]
+fn transform_action_keeps_footnote_reference_in_generated_text() {
+    let config = Configuration {
+        actions: vec![(
+            "rewrite".to_string(),
+            ActionDefinition::Transform(Transform {
+                title: "Rewrite".to_string(),
+                command: "rewrite".to_string(),
+                input_template: "{{context}}".to_string(),
+            }),
+        )]
+        .into_iter()
+        .collect(),
+        commands: vec![(
+            "rewrite".to_string(),
+            Command {
+                run: "printf 'Second text.[^n]\\n'".to_string(),
+                timeout_seconds: Some(5),
+                ..Default::default()
+            },
+        )]
+        .into_iter()
+        .collect(),
+        ..Default::default()
+    };
+
+    Fixture::with_config(
+        indoc! {"
+            First text.[^n]
+
+            [^n]: note
+        "},
+        config,
+    )
+    .code_action(
+        uri(1).to_code_action_params(0, "custom.rewrite"),
+        vec![uri(1).to_edit("Second text.[^n]\n\n[^n]: note\n")]
+            .to_workspace_edit()
+            .to_code_action("Rewrite", "custom.rewrite"),
+    );
+}

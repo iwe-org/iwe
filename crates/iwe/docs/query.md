@@ -391,8 +391,10 @@ the update semantics rely on.
 
 **Normalized form.** Matching operates on the normalized rendering of the
 document — the same form `iwe retrieve` and every other read emits — at the
-byte level: inline markup keeps its markdown syntax (`**bold**` stays
-`**bold**`, never `bold`), and inline link URLs are part of own text,
+byte level: inline markup keeps the syntax of the workspace format
+(`**bold**` stays `**bold**`, never `bold`; in a djot workspace `*strong*`
+stays `*strong*`), escapes the document carries are kept (`\#` at the start
+of a paragraph stays `\#`), and inline link URLs are part of own text,
 rendered relative to the containing document. Text copied from a read
 matches byte-for-byte in a later predicate or `$replaceText` anchor. In
 normalized form every block's own text is a single line, except code blocks,
@@ -655,9 +657,15 @@ occur **exactly once** in each selected block's own text, matched
 the workflow is to echo text read from `$blocks` output. When omitted, `to`
 replaces the block's **entire own text** — renaming a header is
 `{ $header: Goals, to: Aims }`; pair the `from`-less form with a
-text-bearing predicate or an `expect` guard. A selected block with no own
-text (a quote or list root, a horizontal rule, a ref without authored text)
-or a table is a validation error.
+text-bearing predicate or an `expect` guard. Inline HTML comments are not
+part of own text, so `from` never matches inside them, but they are kept: a
+comment inside the replaced text, or anywhere in the block when `from` is
+omitted, stays right after `to`. The result must still parse as a single
+block of the same kind — a `to` that empties the block, splits a paragraph
+in two, turns it into a heading or a list, or adds a task checkbox to an
+item is a validation error. A selected block with no own text (a quote or list root, a
+horizontal rule, a ref without authored text) or a table is a validation
+error.
 
 **Payload markdown** (`content`) is parsed and normalized on write. Heading
 levels inside a supplied fragment define nesting within the fragment only;
@@ -811,9 +819,14 @@ order:
    block.
 2. **`$replaceText` anchors** — a given `from` absent or occurring more than
    once in any selected block's own text.
-3. **Disjointness** — block-operator applications with overlapping extents.
+3. **Results and payloads** — a `$replaceText` result that no longer parses
+   as a single block of the same kind; a `content` payload that carries
+   frontmatter; a `content` payload that defines a footnote label the
+   document already defines, or that another payload of the same update
+   already defines (replacing the existing definition itself is allowed).
+4. **Disjointness** — block-operator applications with overlapping extents.
    The error lists the pairs.
-4. **`expect`** — any violated guard, block-level or document-level.
+5. **`expect`** — any violated guard, block-level or document-level.
 
 Any failure aborts the whole operation: frontmatter operators write nothing
 if a block operator fails validation, and no document is written if any

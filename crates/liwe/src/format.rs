@@ -2,7 +2,8 @@ use crate::graph::Reader;
 use crate::markdown::{MarkdownReader, MarkdownWriter};
 use crate::model::config::{FormatOptions, MarkdownOptions};
 use crate::model::document::Document;
-use crate::model::writer::Blocks;
+use crate::model::inline::{block_inlines_to_markdown, FootnoteLabels, Inlines};
+use crate::model::writer::{header_text_to_markdown, Block, Blocks};
 
 #[cfg(feature = "djot")]
 use crate::model::config::DjotOptions;
@@ -98,6 +99,54 @@ pub fn write_document(blocks: &Blocks, format: &FormatOptions) -> String {
         FormatOptions::Djot(options) => crate::djot::DjotWriter::new().write(blocks, options),
         #[cfg(not(feature = "djot"))]
         FormatOptions::Djot(_) => MarkdownWriter::new().write(blocks, &MarkdownOptions::default()),
+    }
+}
+
+pub(crate) fn block_source_text(
+    inlines: &Inlines,
+    header: bool,
+    format: &FormatOptions,
+    labels: &FootnoteLabels,
+) -> String {
+    match format {
+        FormatOptions::Markdown(options) => markdown_block_text(inlines, header, options, labels),
+        #[cfg(feature = "djot")]
+        FormatOptions::Djot(options) => {
+            if header {
+                crate::djot::writer::inlines_to_djot(inlines, options)
+            } else {
+                crate::djot::writer::block_inlines_to_djot(inlines, options)
+            }
+        }
+        #[cfg(not(feature = "djot"))]
+        FormatOptions::Djot(_) => {
+            markdown_block_text(inlines, header, &MarkdownOptions::default(), labels)
+        }
+    }
+}
+
+pub(crate) fn table_source_text(table: &Block, format: &FormatOptions) -> String {
+    match format {
+        FormatOptions::Markdown(options) => table.to_markdown(options),
+        #[cfg(feature = "djot")]
+        FormatOptions::Djot(options) => {
+            crate::djot::DjotWriter::new().write(&vec![table.clone()], options)
+        }
+        #[cfg(not(feature = "djot"))]
+        FormatOptions::Djot(_) => table.to_markdown(&MarkdownOptions::default()),
+    }
+}
+
+fn markdown_block_text(
+    inlines: &Inlines,
+    header: bool,
+    options: &MarkdownOptions,
+    labels: &FootnoteLabels,
+) -> String {
+    if header {
+        header_text_to_markdown(inlines, options, labels)
+    } else {
+        block_inlines_to_markdown(inlines, options, labels)
     }
 }
 

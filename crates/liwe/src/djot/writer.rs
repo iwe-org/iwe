@@ -286,9 +286,15 @@ fn table_to_djot(
     out
 }
 
-fn inlines_to_djot(inlines: &Inlines, options: &DjotOptions) -> String {
+pub(crate) fn inlines_to_djot(inlines: &Inlines, options: &DjotOptions) -> String {
     let mut out = String::new();
     render_inlines_djot(inlines, options, &mut out, false);
+    out
+}
+
+pub(crate) fn block_inlines_to_djot(inlines: &Inlines, options: &DjotOptions) -> String {
+    let mut out = String::new();
+    render_inlines_djot(inlines, options, &mut out, true);
     out
 }
 

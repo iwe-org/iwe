@@ -817,6 +817,91 @@ pub fn is_comment(inline: &Inline) -> bool {
     matches!(inline, Inline::Comment(_))
 }
 
+const COMMENT_PLACEHOLDER_BASE: u32 = 0xF0000;
+const COMMENT_PLACEHOLDER_LAST: u32 = 0xFFFFD;
+
+pub(crate) fn is_comment_placeholder(ch: char) -> bool {
+    (COMMENT_PLACEHOLDER_BASE..=COMMENT_PLACEHOLDER_LAST).contains(&(ch as u32))
+}
+
+pub(crate) fn comments_to_placeholders(inlines: &Inlines, comments: &mut Vec<String>) -> Inlines {
+    inlines
+        .iter()
+        .map(|inline| match inline {
+            Inline::Comment(text) => {
+                let index = comments.len() as u32;
+                comments.push(text.clone());
+                char::from_u32(COMMENT_PLACEHOLDER_BASE + index)
+                    .filter(|ch| is_comment_placeholder(*ch))
+                    .map(|ch| Inline::Str(ch.to_string()))
+                    .unwrap_or_else(|| inline.clone())
+            }
+            _ => map_nested_inlines(inline, &mut |inner| {
+                comments_to_placeholders(inner, comments)
+            }),
+        })
+        .collect()
+}
+
+pub(crate) fn placeholders_to_comments(inlines: &Inlines, comments: &[String]) -> Inlines {
+    let mut out = Vec::new();
+    for inline in inlines {
+        match inline {
+            Inline::Str(text) if text.chars().any(is_comment_placeholder) => {
+                let mut current = String::new();
+                for ch in text.chars() {
+                    let comment = is_comment_placeholder(ch)
+                        .then(|| comments.get((ch as u32 - COMMENT_PLACEHOLDER_BASE) as usize))
+                        .flatten();
+                    match comment {
+                        Some(comment) => {
+                            if !current.is_empty() {
+                                out.push(Inline::Str(std::mem::take(&mut current)));
+                            }
+                            out.push(Inline::Comment(comment.clone()));
+                        }
+                        None => current.push(ch),
+                    }
+                }
+                if !current.is_empty() {
+                    out.push(Inline::Str(current));
+                }
+            }
+            _ => out.push(map_nested_inlines(inline, &mut |inner| {
+                placeholders_to_comments(inner, comments)
+            })),
+        }
+    }
+    out
+}
+
+fn map_nested_inlines(inline: &Inline, map: &mut dyn FnMut(&Inlines) -> Inlines) -> Inline {
+    match inline {
+        Inline::Emph(inner) => Inline::Emph(map(inner)),
+        Inline::Strong(inner) => Inline::Strong(map(inner)),
+        Inline::Underline(inner) => Inline::Underline(map(inner)),
+        Inline::Strikeout(inner) => Inline::Strikeout(map(inner)),
+        Inline::Superscript(inner) => Inline::Superscript(map(inner)),
+        Inline::Subscript(inner) => Inline::Subscript(map(inner)),
+        Inline::SmallCaps(inner) => Inline::SmallCaps(map(inner)),
+        Inline::Mark(inner) => Inline::Mark(map(inner)),
+        Inline::Insert(inner) => Inline::Insert(map(inner)),
+        Inline::Delete(inner) => Inline::Delete(map(inner)),
+        Inline::Span(attr, inner) => Inline::Span(attr.clone(), map(inner)),
+        Inline::Link(url, title, link_type, inner) => {
+            Inline::Link(url.clone(), title.clone(), *link_type, map(inner))
+        }
+        Inline::Image(url, title, link_type, inner) => {
+            Inline::Image(url.clone(), title.clone(), *link_type, map(inner))
+        }
+        Inline::Reference(reference) => Inline::Reference(Reference {
+            inlines: map(&reference.inlines),
+            ..reference.clone()
+        }),
+        _ => inline.clone(),
+    }
+}
+
 pub fn without_comments(inlines: &Inlines) -> Inlines {
     let mut out: Inlines = Vec::new();
     let mut after_comment = false;
@@ -1486,6 +1571,16 @@ pub fn to_plain_text(content: &Inlines) -> String {
 
 pub fn inlines_to_markdown(content: &Inlines, options: &MarkdownOptions) -> String {
     inlines_to_markdown_with_labels(content, options, &FootnoteLabels::default())
+}
+
+pub(crate) fn block_inlines_to_markdown(
+    content: &Inlines,
+    options: &MarkdownOptions,
+    labels: &FootnoteLabels,
+) -> String {
+    let mut out = String::new();
+    render_block_inlines(content, options, labels, &mut out);
+    out
 }
 
 pub(crate) fn inlines_to_markdown_with_labels(
