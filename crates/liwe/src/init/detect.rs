@@ -509,27 +509,16 @@ fn detect_wrapping(settings: &mut Settings, evidence: &Evidence) {
     detect_wrap_column(settings, evidence);
 
     let breaks = evidence.hard_break_backslash + evidence.hard_break_spaces;
-    if breaks >= 3 {
+    if breaks >= 3 && evidence.hard_break_spaces > evidence.hard_break_backslash {
         settings.set(
-            SettingId::PreserveLineBreaks,
-            Value::Bool(true),
+            SettingId::LineBreakStyleId,
+            Value::text("spaces"),
             Confidence::Detected,
             &format!(
-                "{} hard line breaks ({} backslash, {} trailing spaces)",
-                breaks, evidence.hard_break_backslash, evidence.hard_break_spaces
+                "{} breaks use trailing spaces vs {} backslash",
+                evidence.hard_break_spaces, evidence.hard_break_backslash
             ),
         );
-        if evidence.hard_break_spaces > evidence.hard_break_backslash {
-            settings.set(
-                SettingId::LineBreakStyleId,
-                Value::text("spaces"),
-                Confidence::Detected,
-                &format!(
-                    "{} breaks use trailing spaces vs {} backslash",
-                    evidence.hard_break_spaces, evidence.hard_break_backslash
-                ),
-            );
-        }
     }
 
     if evidence.scanned_files > 0 && evidence.blank_run_files * 5 >= evidence.scanned_files {

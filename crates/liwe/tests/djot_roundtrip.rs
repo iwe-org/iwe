@@ -96,9 +96,23 @@ fn nested_task_list() {
 }
 
 #[test]
-fn hard_break_reflows_to_space() {
+fn hard_break_preserved_by_default() {
     let input = "one\\\ntwo\n";
-    assert_eq!("one two\n", roundtrip(input));
+    assert_eq!(input, roundtrip(input));
+}
+
+#[test]
+fn hard_break_reflows_to_space_when_preserve_disabled() {
+    let options = FormatOptions::Djot(DjotOptions {
+        formatting: FormattingOptions {
+            preserve_line_breaks: Some(false),
+            ..Default::default()
+        },
+        ..Default::default()
+    });
+    let mut graph = Graph::new_with_options(options);
+    graph.insert_document("key".into(), "one\\\ntwo\n".to_string());
+    assert_eq!("one two\n", graph.to_markdown(&"key".into()));
 }
 
 #[test]

@@ -623,6 +623,24 @@ fn hard_breaks_reflow_to_space_when_preserve_disabled() {
     compare(
         "first line second line\n",
         "first line\\\nsecond line",
+        FormattingOptions {
+            preserve_line_breaks: Some(false),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
+fn hard_breaks_preserved_by_default() {
+    compare(
+        indoc! {"
+        first line\\
+        second line
+
+        third line\\
+        fourth line
+        "},
+        "first line  \nsecond line\n\nthird line\\\nfourth line",
         FormattingOptions::default(),
     );
 }

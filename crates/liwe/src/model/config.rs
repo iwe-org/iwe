@@ -348,7 +348,7 @@ impl FormattingOptions {
     }
 
     pub fn preserve_line_breaks(&self) -> bool {
-        self.preserve_line_breaks.unwrap_or(false)
+        self.preserve_line_breaks.unwrap_or(true)
     }
 
     pub fn preserve_newlines(&self) -> bool {
