@@ -344,7 +344,10 @@ async fn update_not_found() {
             json!({"key": "nonexistent", "content": "# X\n"}),
         )
         .await;
-    assert!(result.is_err());
+    assert_eq!(
+        result.unwrap_err().to_string(),
+        "Mcp error: -32602: Document 'nonexistent' not found; iwe_update only changes existing documents, use iwe_create to create it"
+    );
 }
 
 #[tokio::test]
@@ -772,7 +775,7 @@ async fn a_symlinked_document_cannot_be_retrieved_or_updated() {
         ],
         vec![
             "Document 'linked' not found".to_string(),
-            "Document 'linked' not found".to_string()
+            "Document 'linked' not found; iwe_update only changes existing documents, use iwe_create to create it".to_string()
         ]
     );
     assert_eq!(

@@ -786,7 +786,7 @@ pub struct IweServer {
 #[tool_router]
 impl IweServer {
     #[tool(
-        description = "Search and discover documents in the knowledge graph. Supports fuzzy match on title and key (`fuzzy`), full-text match on title and body (`lexical`, fused with `fuzzy` when both are given), direct-reference filters (`refs_to`, `refs_from`), the structural set selector (`in` / `in_any` / `not_in` / `max_depth`) for transitive sub-document AND/OR/NOT queries with configurable depth, result and token caps (`limit`, `max_tokens`, `max_document_tokens`), and projections (`project`, `add_fields`)."
+        description = "Search and discover documents in the knowledge graph. There is no query argument: pass the search text as `fuzzy` to match titles and keys, or as `lexical` to match words in titles and bodies. Supports fuzzy match on title and key (`fuzzy`), full-text match on title and body (`lexical`, fused with `fuzzy` when both are given), direct-reference filters (`refs_to`, `refs_from`), the structural set selector (`in` / `in_any` / `not_in` / `max_depth`) for transitive sub-document AND/OR/NOT queries with configurable depth, result and token caps (`limit`, `max_tokens`, `max_document_tokens`), and projections (`project`, `add_fields`)."
     )]
     async fn iwe_find(
         &self,
@@ -1068,7 +1068,7 @@ impl IweServer {
     }
 
     #[tool(
-        description = "Update the full markdown content of an existing document. Stats warnings (dangling links, orphans, similar pages) may ride the result; resolve them before ending the session."
+        description = "Update the full markdown content of an existing document. It does not create documents; use iwe_create for a new one. Stats warnings (dangling links, orphans, similar pages) may ride the result; resolve them before ending the session."
     )]
     async fn iwe_update(
         &self,
@@ -1079,7 +1079,10 @@ impl IweServer {
 
         if (&*graph).get_node_id(&key).is_none() {
             return Err(McpError::invalid_params(
-                format!("Document '{}' not found", params.key),
+                format!(
+                    "Document '{}' not found; iwe_update only changes existing documents, use iwe_create to create it",
+                    params.key
+                ),
                 None,
             ));
         }
