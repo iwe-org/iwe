@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0](https://github.com/iwe-org/iwe/compare/iwes-v0.38.0...iwes-v0.39.0) - 2026-12-13
+
+### Added
+- `table_padding` formatting option: set it to `false` in `[markdown.formatting]` to format tables without padding cells to the column width
+
+### Changed
+- Building from source now requires Rust 1.100 (previously 1.82)
+
+### Fixed
+- Formatting adds a backslash only where a character would otherwise change the meaning (previously underscores in names, blanks like `____`, spaced asterisks and a number such as `7.` at the start of a wrapped line were escaped)
+
 ## [0.38.0](https://github.com/iwe-org/iwe/compare/iwes-v0.37.0...iwes-v0.38.0) - 2026-12-06
 
 ### Changed

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0](https://github.com/iwe-org/iwe/compare/liwe-v0.38.0...liwe-v0.39.0) - 2026-12-13
+
+### Added
+- `FormattingOptions::table_padding` field and `table_padding()` getter (defaults to `true`)
+
+### Changed
+- Minimum supported Rust version is now 1.100 (previously 1.82)
+
 ## [0.38.0](https://github.com/iwe-org/iwe/compare/liwe-v0.37.0...liwe-v0.38.0) - 2026-12-06
 
 ### Added

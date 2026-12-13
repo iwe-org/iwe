@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0](https://github.com/iwe-org/iwe/compare/iwec-v0.38.0...iwec-v0.39.0) - 2026-12-13
+
+### Added
+- `table_padding` formatting option: set it to `false` in `[markdown.formatting]` to write tables without padding cells to the column width
+
+### Changed
+- `iwe_update` on a missing document names `iwe_create` in its error (previously only `Document '<key>' not found`), and its description says it does not create documents
+- `iwe_find` description tells agents to pass search text as `fuzzy` or `lexical`, since there is no `query` argument
+- Building from source now requires Rust 1.100 (previously 1.82)
+
+### Fixed
+- Written documents get a backslash only where a character would otherwise change the meaning (previously underscores in names, blanks like `____`, spaced asterisks and a number such as `7.` at the start of a wrapped line were escaped)
+
 ## [0.38.0](https://github.com/iwe-org/iwe/compare/iwec-v0.37.0...iwec-v0.38.0) - 2026-12-06
 
 ### Added
