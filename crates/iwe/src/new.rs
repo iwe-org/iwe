@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use chrono::Local;
 use minijinja::Environment;
-use minijinja::value::Value as TemplateValue;
+use minijinja::value::{Serde, Value as TemplateValue};
 use rand::distr::{Alphanumeric, SampleString};
 use rand::rng;
 
@@ -386,7 +386,7 @@ fn template_context(
 ) -> BTreeMap<String, TemplateValue> {
     let mut context: BTreeMap<String, TemplateValue> = variables
         .iter()
-        .map(|(name, value)| (name.clone(), TemplateValue::from_serialize(value)))
+        .map(|(name, value)| (name.clone(), TemplateValue::from(Serde(value))))
         .collect();
 
     if let Some(body) = context.get(BODY_VARIABLE).cloned() {

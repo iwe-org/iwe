@@ -4,6 +4,8 @@ use diwe::find::{DocumentFinder, FindOptions};
 use diwe::tokens::count_tokens;
 use liwe::model::Key;
 use liwe::query::{FieldPath, Filter, KeyOp, Sort as QuerySort};
+use minijinja::syntax::SyntaxConfig;
+use minijinja::value::Serde;
 use minijinja::{Environment, context};
 use serde::Serialize;
 
@@ -218,9 +220,14 @@ fn render_index_block(
     policy: Option<String>,
 ) -> String {
     let mut env = Environment::new();
-    env.set_keep_trailing_newline(true);
-    env.set_trim_blocks(true);
-    env.set_lstrip_blocks(true);
+    env.set_syntax(
+        SyntaxConfig::builder()
+            .keep_trailing_newline(true)
+            .trim_blocks(true)
+            .lstrip_blocks(true)
+            .build()
+            .expect("Failed to build template syntax"),
+    );
     env.add_template("memory-index", MEMORY_INDEX_TEMPLATE)
         .expect("Failed to add template");
 
@@ -228,7 +235,7 @@ fn render_index_block(
         .get_template("memory-index")
         .expect("Failed to get template");
     template
-        .render(context! { groups, trimmed, queries, backlog, reminder, policy })
+        .render(context! { groups => Serde(groups), trimmed, queries, backlog, reminder, policy })
         .expect("Failed to render template")
 }
 

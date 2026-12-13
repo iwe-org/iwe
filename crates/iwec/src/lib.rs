@@ -2152,8 +2152,8 @@ impl IweServer {
             .template_from_str(template)
             .map_err(|e| format!("invalid key template: {}", e))?
             .render(context! {
-                today => formatted,
-                now => formatted,
+                today => &formatted,
+                now => &formatted,
             })
             .map_err(|e| format!("key template rendering failed: {}", e))
     }
@@ -2171,8 +2171,8 @@ impl IweServer {
             .template_from_str(template)
             .map_err(|e| format!("invalid document template: {}", e))?
             .render(context! {
-                today => formatted,
-                now => formatted,
+                today => &formatted,
+                now => &formatted,
                 content => content,
             })
             .map_err(|e| format!("document template rendering failed: {}", e))
