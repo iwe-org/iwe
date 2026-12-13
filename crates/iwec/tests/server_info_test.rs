@@ -1,7 +1,7 @@
 use iwec::IweServer;
+use rmcp::ServiceExt;
 use rmcp::model::{CallToolRequestParams, ContentBlock, ServerPeerInfo};
 use rmcp::transport::TokioChildProcess;
-use rmcp::ServiceExt;
 use std::path::Path;
 use std::process::Stdio;
 use tempfile::TempDir;

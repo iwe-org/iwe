@@ -6,8 +6,8 @@ use crate::queries::{
 };
 use indoc::indoc;
 use liwe::query::{
-    parse_operation, CountCmp, CountPred, FieldOp, FieldPath, Filter, FindOp, InclusionAnchor,
-    Limit, Operation, OperationKind, ReferenceAnchor, Update, UpdateOperator, YamlType,
+    CountCmp, CountPred, FieldOp, FieldPath, Filter, FindOp, InclusionAnchor, Limit, Operation,
+    OperationKind, ReferenceAnchor, Update, UpdateOperator, YamlType, parse_operation,
 };
 use serde_yaml::Value;
 

@@ -2,8 +2,8 @@ use crate::graph::Reader;
 use crate::markdown::{MarkdownReader, MarkdownWriter};
 use crate::model::config::{FormatOptions, MarkdownOptions};
 use crate::model::document::Document;
-use crate::model::inline::{block_inlines_to_markdown, FootnoteLabels, Inlines};
-use crate::model::writer::{header_text_to_markdown, Block, Blocks};
+use crate::model::inline::{FootnoteLabels, Inlines, block_inlines_to_markdown};
+use crate::model::writer::{Block, Blocks, header_text_to_markdown};
 
 #[cfg(feature = "djot")]
 use crate::model::config::DjotOptions;

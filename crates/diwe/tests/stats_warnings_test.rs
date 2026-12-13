@@ -4,14 +4,14 @@
 use diwe::search::Language;
 use diwe::search_query::build_index;
 use diwe::stats::{
-    broken_anchors, broken_links, graph_findings, mutation_findings, orphan_keys, Finding,
-    GraphStatistics, Rule, SimilarityIndex,
+    Finding, GraphStatistics, Rule, SimilarityIndex, broken_anchors, broken_links, graph_findings,
+    mutation_findings, orphan_keys,
 };
 use indoc::indoc;
 use liwe::graph::Graph;
 use liwe::markdown::MarkdownReader;
-use liwe::model::config::{MarkdownOptions, RefsText};
 use liwe::model::Key;
+use liwe::model::config::{MarkdownOptions, RefsText};
 
 fn graph_with(docs: &[(&str, &str)]) -> Graph {
     let mut graph = Graph::new_with_options(MarkdownOptions {

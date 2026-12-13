@@ -2,11 +2,11 @@ use std::net::TcpListener;
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
+use rmcp::ServiceExt;
 use rmcp::model::{
     CallToolRequestParams, ClientCapabilities, ClientInfo, ContentBlock, Implementation,
 };
 use rmcp::transport::StreamableHttpClientTransport;
-use rmcp::ServiceExt;
 
 struct ServerProcess {
     child: Child,

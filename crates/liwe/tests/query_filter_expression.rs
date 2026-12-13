@@ -1,4 +1,4 @@
-use liwe::query::{parse_filter_expression, Filter, KeyOp, ParseError};
+use liwe::query::{Filter, KeyOp, ParseError, parse_filter_expression};
 
 #[test]
 fn parses_block_style_field_eq() {

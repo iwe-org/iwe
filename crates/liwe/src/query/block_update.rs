@@ -4,12 +4,12 @@ use crate::graph::{Graph, GraphContext};
 use crate::model::config::FormatOptions;
 use crate::model::ids::alloc_node_id;
 use crate::model::inline::{
-    footnote_label_key, is_comment_placeholder, placeholders_to_comments, text_to_inlines, Inline,
+    Inline, footnote_label_key, is_comment_placeholder, placeholders_to_comments, text_to_inlines,
 };
 use crate::model::node::Node;
-use crate::model::tree::{neighbour_section_step, with_sections_step, Tree};
+use crate::model::tree::{Tree, neighbour_section_step, with_sections_step};
 use crate::model::{Key, NodeId};
-use crate::operations::{defined_footnote_labels, parse_fragment_in_page, ParsedFragment};
+use crate::operations::{ParsedFragment, defined_footnote_labels, parse_fragment_in_page};
 use crate::query::block::BlockPredicate;
 use crate::query::block_eval::{BlockIndex, Target};
 use crate::query::document::{BlockUpdate, BlockUpdateOp, Expect};

@@ -1,10 +1,10 @@
 use std::collections::HashSet;
 
 use crate::graph::{Graph, GraphContext};
+use crate::model::Key;
 use crate::model::config::FormatOptions;
 use crate::model::inline::footnote_label_key;
 use crate::model::tree::Tree;
-use crate::model::Key;
 
 pub struct ParsedFragment {
     pub tree: Tree,
@@ -55,7 +55,7 @@ pub fn defined_footnote_labels(tree: &Tree) -> Vec<String> {
         .collect()
 }
 
-fn defined_footnote_keys(tree: &Tree) -> impl Iterator<Item = String> {
+fn defined_footnote_keys(tree: &Tree) -> impl Iterator<Item = String> + use<> {
     defined_footnote_labels(tree)
         .into_iter()
         .map(|label| footnote_label_key(&label))

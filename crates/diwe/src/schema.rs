@@ -8,9 +8,9 @@ use serde::ser::{Serialize, SerializeStruct, Serializer};
 use liwe::graph::Graph;
 use liwe::model::Key;
 use liwe::operations::Changes;
-use liwe::schema::{build_document, compile_schema, CompiledSchema, Violation};
+use liwe::schema::{CompiledSchema, Violation, build_document, compile_schema};
 
-use crate::config::{schemas_dir, Configuration, SchemaBinding};
+use crate::config::{Configuration, SchemaBinding, schemas_dir};
 use crate::tokens::count_tokens;
 
 #[derive(Debug)]

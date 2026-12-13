@@ -6,10 +6,10 @@ use icu_collator::options::CollatorOptions;
 use icu_collator::preferences::CollationNumericOrdering;
 use icu_collator::{Collator, CollatorBorrowed, CollatorPreferences};
 use icu_locale_core::Locale;
+use icu_properties::CodePointSetData;
 use icu_properties::props::{
     EmojiComponent, EmojiPresentation, ExtendedPictographic, RegionalIndicator,
 };
-use icu_properties::CodePointSetData;
 
 use crate::locale::strip_locale_encoding;
 

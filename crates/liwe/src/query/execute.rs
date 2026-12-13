@@ -3,13 +3,13 @@ use serde_yaml::Mapping;
 
 use crate::collation::TitleCollator;
 use crate::graph::{Graph, GraphContext};
+use crate::model::Key;
 use crate::model::node::{Node, NodeIter};
 use crate::model::tree::Tree;
-use crate::model::Key;
 use crate::query::block_update::{self, DocRef, EvalError};
 use crate::query::document::{CountOp, DeleteOp, Filter, FindOp, Limit, Operation, Sort, UpdateOp};
 use crate::query::eval;
-use crate::query::project::{apply_projection, ProjectionContext};
+use crate::query::project::{ProjectionContext, apply_projection};
 use crate::query::scores::QueryScores;
 use crate::query::sort::sort_in_place;
 use crate::query::update;
@@ -124,10 +124,10 @@ fn apply_sort_and_limit(
     if let Some(s) = sort {
         sort_in_place(&mut rows, s, collator);
     }
-    if let Some(l) = limit {
-        if !l.is_unbounded() {
-            rows.truncate(l.0 as usize);
-        }
+    if let Some(l) = limit
+        && !l.is_unbounded()
+    {
+        rows.truncate(l.0 as usize);
     }
     rows
 }

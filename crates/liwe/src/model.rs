@@ -29,14 +29,14 @@ pub use document::{
     Underline,
 };
 pub use frontmatter::{prepend_frontmatter, split_raw_frontmatter};
-pub use inline::{inlines_to_markdown, to_graph_inlines, to_plain_text, Inline, Inlines};
+pub use inline::{Inline, Inlines, inlines_to_markdown, to_graph_inlines, to_plain_text};
 pub use node::{ColumnAlignment, Node, Reference, ReferenceType};
 pub use node_iter::NodeIter;
 pub use node_pointer::NodePointer;
 pub use projector::Projector;
 pub use tree::Tree;
 pub use tree_iter::TreeIter;
-pub use writer::{blocks_to_markdown, Block};
+pub use writer::{Block, blocks_to_markdown};
 
 use writer::frontmatter_to_yaml;
 
@@ -406,7 +406,7 @@ pub fn document_url(url: &str, extension: &str, format: config::Format) -> Strin
 #[cfg(test)]
 mod test {
     use super::{
-        config, document_link_path, document_url, is_document_url, is_ref_url, Key, RefsPath,
+        Key, RefsPath, config, document_link_path, document_url, is_document_url, is_ref_url,
     };
 
     #[test]

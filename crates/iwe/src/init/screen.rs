@@ -5,7 +5,7 @@ use crate::init::evidence::Evidence;
 use crate::init::fit::measure;
 use crate::init::probe::Probes;
 use crate::init::report::summary_line;
-use crate::init::settings::{Confidence, SettingId, Settings, Value, ALL_SETTINGS};
+use crate::init::settings::{ALL_SETTINGS, Confidence, SettingId, Settings, Value};
 use crate::init::writer::to_configuration;
 
 pub enum Outcome {
@@ -189,10 +189,10 @@ mod tests {
     use std::io::Cursor;
     use std::path::Path;
 
-    use super::{run, Outcome};
+    use super::{Outcome, run};
     use crate::init::evidence::Evidence;
     use crate::init::probe::Probes;
-    use crate::init::settings::{defaults, Confidence, SettingId, Settings, Value};
+    use crate::init::settings::{Confidence, SettingId, Settings, Value, defaults};
 
     fn bundles() -> (Settings, Settings) {
         let base = defaults();

@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::model::inline::footnote_label_key;
-use crate::model::tree::{colliding_footnote_renames, Tree};
+use crate::model::tree::{Tree, colliding_footnote_renames};
 
 pub(crate) fn footnote_label_scope(tree: &Tree) -> HashSet<String> {
     tree.footnote_labels()

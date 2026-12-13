@@ -322,10 +322,10 @@ fn parse_text(value: &Value) -> Result<BlockOp, ParseError> {
     match value {
         Value::String(s) => Ok(BlockOp::Text(TextMatch::Substring(s.clone()))),
         Value::Mapping(m) => {
-            if m.len() == 1 {
-                if let Some(Value::String(s)) = m.get(Value::String("$eq".to_string())) {
-                    return Ok(BlockOp::Text(TextMatch::Exact(s.clone())));
-                }
+            if m.len() == 1
+                && let Some(Value::String(s)) = m.get(Value::String("$eq".to_string()))
+            {
+                return Ok(BlockOp::Text(TextMatch::Exact(s.clone())));
             }
             Err(ParseError::OperatorExpectedString { op: "$text" })
         }

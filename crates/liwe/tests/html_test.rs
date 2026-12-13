@@ -7,7 +7,7 @@ use liwe::model::node::Node;
 use liwe::model::{Inline, Key};
 use liwe::query::block::BlockPredicate;
 use liwe::query::block_eval::BlockIndex;
-use liwe::query::{execute, parse_operation, OperationKind, Outcome};
+use liwe::query::{OperationKind, Outcome, execute, parse_operation};
 use liwe::state::{from_indoc, to_indoc};
 use pretty_assertions::assert_str_eq;
 

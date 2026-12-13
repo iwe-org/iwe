@@ -11,17 +11,16 @@ use diwe::config::{CompletionOptions, Format, LinkType, RefsPath};
 use liwe::model::key_index::KeyIndex;
 use liwe::model::{self, Content, InlineRange, Key};
 
-use super::actions::Change;
 use super::BasePath;
+use super::actions::Change;
 
 #[ext]
 pub impl CodeActionParams {
     fn only_includes(&self, kind: &CodeActionKind) -> bool {
-        if let Some(only) = self.clone().context.only {
-            only.contains(kind)
-        } else {
-            true
-        }
+        self.context
+            .only
+            .as_ref()
+            .is_none_or(|only| only.contains(kind))
     }
 
     fn only_includes_explicit(&self, kind: &CodeActionKind) -> bool {

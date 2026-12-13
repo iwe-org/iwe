@@ -5,8 +5,8 @@ resolver = "2"
 [workspace.package]
 authors = ["Dmytro Halichenko <dmytrohalichenko@gmail.com>"]
 license = "Apache-2.0"
-edition = "2021"
-rust-version = "1.82"
+edition = "2024"
+rust-version = "1.100"
 repository = "https://github.com/iwe-org/iwe"
 version = "0.38.0"
 

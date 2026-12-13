@@ -3,17 +3,17 @@ use std::io::{self, Read, Write};
 use std::path::PathBuf;
 
 use chrono::Local;
-use minijinja::value::Value as TemplateValue;
 use minijinja::Environment;
-use rand::distr::Alphanumeric;
+use minijinja::value::Value as TemplateValue;
 use rand::Rng;
+use rand::distr::Alphanumeric;
 
-use diwe::config::{Configuration, NoteTemplate, DEFAULT_KEY_DATE_FORMAT};
+use diwe::config::{Configuration, DEFAULT_KEY_DATE_FORMAT, NoteTemplate};
 use diwe::fs::{key_escapes_workspace, path_crosses_symlink};
 use liwe::graph::Graph;
 use liwe::locale::get_locale;
 use liwe::model::{
-    prepend_frontmatter, split_raw_frontmatter, strip_doc_extension, Frontmatter, Key,
+    Frontmatter, Key, prepend_frontmatter, split_raw_frontmatter, strip_doc_extension,
 };
 
 pub const BODY_VARIABLE: &str = "body";
@@ -141,7 +141,7 @@ impl<'a> DocumentCreator<'a> {
         let final_key = match if_exists {
             IfExists::Skip if file_exists => return Ok(None),
             IfExists::Fail if file_exists => {
-                return Err(format!("Document '{}' already exists", base_key))
+                return Err(format!("Document '{}' already exists", base_key));
             }
             IfExists::Suffix => self.find_available_key(&base_key),
             IfExists::Override | IfExists::Skip | IfExists::Fail => base_key.clone(),
@@ -310,7 +310,7 @@ impl<'a> DocumentCreator<'a> {
                             counter += 1;
                         }
                         IfExists::Fail | IfExists::Override => {
-                            return Err(format!("Document '{}' already exists", prepared.key))
+                            return Err(format!("Document '{}' already exists", prepared.key));
                         }
                     }
                 }

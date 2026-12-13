@@ -5,7 +5,7 @@ use pretty_assertions::assert_str_eq;
 
 use liwe::graph::{Graph, GraphContext};
 use liwe::model::Key;
-use liwe::operations::{extract, sections, ExtractConfig};
+use liwe::operations::{ExtractConfig, extract, sections};
 
 fn extract_section(source: &str, title: &str) -> (String, String) {
     let mut graph = Graph::new();

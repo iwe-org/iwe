@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use crate::tokens::{
-    apply_budget, count_tokens, truncate_to_tokens, truncation_marker, Budget, Truncation,
+    Budget, Truncation, apply_budget, count_tokens, truncate_to_tokens, truncation_marker,
 };
 use itertools::Itertools;
 use liwe::graph::walk::{
@@ -258,21 +258,21 @@ impl<'a> DocumentReader<'a> {
         for ref_id in refs {
             let node = self.graph.node(ref_id);
 
-            if let Some(doc_node) = node.to_document() {
-                if let Some(doc_key) = doc_node.document_key() {
-                    let title = self
-                        .graph
-                        .get_key_title(&doc_key)
-                        .unwrap_or_else(|| doc_key.to_string());
+            if let Some(doc_node) = node.to_document()
+                && let Some(doc_key) = doc_node.document_key()
+            {
+                let title = self
+                    .graph
+                    .get_key_title(&doc_key)
+                    .unwrap_or_else(|| doc_key.to_string());
 
-                    let section_path = self.get_section_path(ref_id);
+                let section_path = self.get_section_path(ref_id);
 
-                    parents.push(EdgeRef {
-                        key: doc_key.to_string(),
-                        title,
-                        section_path,
-                    });
-                }
+                parents.push(EdgeRef {
+                    key: doc_key.to_string(),
+                    title,
+                    section_path,
+                });
             }
         }
 
@@ -317,26 +317,26 @@ impl<'a> DocumentReader<'a> {
         for ref_id in inline_refs {
             let node = self.graph.node(ref_id);
 
-            if let Some(doc_node) = node.to_document() {
-                if let Some(doc_key) = doc_node.document_key() {
-                    if seen_keys.contains(&doc_key) {
-                        continue;
-                    }
-                    seen_keys.insert(doc_key.clone());
-
-                    let title = self
-                        .graph
-                        .get_key_title(&doc_key)
-                        .unwrap_or_else(|| doc_key.to_string());
-
-                    let section_path = self.get_section_path(ref_id);
-
-                    backlinks.push(EdgeRef {
-                        key: doc_key.to_string(),
-                        title,
-                        section_path,
-                    });
+            if let Some(doc_node) = node.to_document()
+                && let Some(doc_key) = doc_node.document_key()
+            {
+                if seen_keys.contains(&doc_key) {
+                    continue;
                 }
+                seen_keys.insert(doc_key.clone());
+
+                let title = self
+                    .graph
+                    .get_key_title(&doc_key)
+                    .unwrap_or_else(|| doc_key.to_string());
+
+                let section_path = self.get_section_path(ref_id);
+
+                backlinks.push(EdgeRef {
+                    key: doc_key.to_string(),
+                    title,
+                    section_path,
+                });
             }
         }
 
@@ -349,13 +349,13 @@ impl<'a> DocumentReader<'a> {
         let mut current = self.graph.node(node_id);
 
         while let Some(parent) = current.to_parent() {
-            if parent.is_section() && parent.is_header() {
-                if let Some(grandparent) = parent.to_parent() {
-                    if !grandparent.is_document() {
-                        let text = parent.plain_text().trim().to_string();
-                        path.push(text);
-                    }
-                }
+            if parent.is_section()
+                && parent.is_header()
+                && let Some(grandparent) = parent.to_parent()
+                && !grandparent.is_document()
+            {
+                let text = parent.plain_text().trim().to_string();
+                path.push(text);
             }
             if parent.is_document() {
                 break;

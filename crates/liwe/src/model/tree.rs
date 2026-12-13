@@ -4,10 +4,10 @@ use std::collections::{HashMap, HashSet};
 use itertools::Itertools;
 
 use super::{
-    ids::alloc_node_id,
-    inline::{footnote_label_key, prepend_checkbox, Inline, Inlines},
-    node::{Node, NodePointer, Reference, ReferenceType, Table, Target},
     Key, LineRange, NodeId,
+    ids::alloc_node_id,
+    inline::{Inline, Inlines, footnote_label_key, prepend_checkbox},
+    node::{Node, NodePointer, Reference, ReferenceType, Table, Target},
 };
 
 #[derive(Clone, Debug)]

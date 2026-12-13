@@ -11,10 +11,12 @@ async fn retrieve_single_document() {
     assert_eq!(output.as_array().unwrap().len(), 1);
     assert_eq!(output[0]["key"], "1");
     assert_eq!(output[0]["title"], "Hello world");
-    assert!(output[0]["content"]
-        .as_str()
-        .unwrap()
-        .contains("Some content"));
+    assert!(
+        output[0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("Some content")
+    );
 }
 
 #[tokio::test]

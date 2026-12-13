@@ -1,8 +1,8 @@
 use liwe::graph::{Graph, GraphContext};
 use liwe::markdown::MarkdownReader;
+use liwe::model::State;
 use liwe::model::config::MarkdownOptions;
 use liwe::model::node::NodePointer;
-use liwe::model::State;
 
 const SIBLINGS: usize = 4000;
 const STACK_SIZE: usize = 256 * 1024;

@@ -4,8 +4,8 @@ use std::slice::from_ref;
 use itertools::Itertools;
 
 use crate::graph::{Graph, GraphContext};
-use crate::model::node::{NodeIter, Target};
 use crate::model::Key;
+use crate::model::node::{NodeIter, Target};
 
 use super::changes::{Changes, OperationError};
 

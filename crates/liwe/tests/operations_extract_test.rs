@@ -5,7 +5,7 @@ use pretty_assertions::assert_str_eq;
 
 use liwe::graph::{Graph, GraphContext};
 use liwe::model::Key;
-use liwe::operations::{extract, sections, ExtractConfig};
+use liwe::operations::{ExtractConfig, extract, sections};
 
 fn assert_extract(source: &str, title: &str, created: &str, updated: &str) {
     assert_extract_with_template(source, title, "part", "part", created, updated);

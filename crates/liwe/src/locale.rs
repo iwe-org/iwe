@@ -1,5 +1,5 @@
-use chrono::format::{Item, StrftimeItems};
 use chrono::Locale;
+use chrono::format::{Item, StrftimeItems};
 use std::str::FromStr;
 
 pub fn get_locale(config_locale: Option<&str>) -> Locale {

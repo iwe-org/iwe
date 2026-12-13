@@ -10,7 +10,7 @@ use lsp_server::Connection;
 
 use crossbeam_channel::unbounded;
 use diwe::fs::{new_for_path, new_from_hashmap};
-use diwe::watcher::{start_poll_watcher, start_watcher, FsChange};
+use diwe::watcher::{FsChange, start_poll_watcher, start_watcher};
 use router::{LspClient, Router, ServerConfig};
 
 pub mod router;

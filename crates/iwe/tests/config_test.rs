@@ -19,7 +19,7 @@ fn write_config(root: &Path, contents: &str) {
 
 #[cfg(unix)]
 fn set_mode(path: &Path, mode: u32) {
-    use std::fs::{set_permissions, Permissions};
+    use std::fs::{Permissions, set_permissions};
     use std::os::unix::fs::PermissionsExt;
     set_permissions(path, Permissions::from_mode(mode)).expect("Should change the file mode");
 }

@@ -3,9 +3,9 @@ use std::cmp::Ordering;
 
 use serde_yaml::{Mapping, Value};
 
-use crate::collation::{apply_order, SortKey, TitleCollator};
+use crate::collation::{SortKey, TitleCollator, apply_order};
 use crate::model::Key;
-use crate::query::document::{is_operator_segment, FieldPath, Sort, SortDir};
+use crate::query::document::{FieldPath, Sort, SortDir, is_operator_segment};
 use crate::query::filter::cmp_ordered;
 
 pub fn sort_in_place(rows: &mut [(Key, Mapping)], sort: &Sort, collator: &TitleCollator) {

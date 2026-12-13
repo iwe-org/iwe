@@ -1,5 +1,5 @@
-use liwe::model::{node::NodeIter, tree::Tree, NodeId};
-use minijinja::{context, Environment};
+use liwe::model::{NodeId, node::NodeIter, tree::Tree};
+use minijinja::{Environment, context};
 
 static UPDATE_START: &str = "<update_here>";
 static UPDATE_END: &str = "</update_here>";

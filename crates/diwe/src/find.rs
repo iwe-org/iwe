@@ -1,11 +1,11 @@
 use crate::search::Bm25Index;
 use crate::search_query;
 use crate::tokens::{
-    apply_budget, count_tokens, truncate_to_tokens, truncation_marker, Budget, Truncation,
+    Budget, Truncation, apply_budget, count_tokens, truncate_to_tokens, truncation_marker,
 };
 use liwe::graph::Graph;
 use liwe::model::Key;
-use liwe::query::project::{apply_projection, ProjectionContext};
+use liwe::query::project::{ProjectionContext, apply_projection};
 use liwe::query::sort::sort_in_place;
 use liwe::query::{self, Filter, InclusionAnchor, Projection, ReferenceAnchor, SearchSpec, Sort};
 use serde::Serialize;

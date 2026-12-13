@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use serde_json::{json, Map, Value as JsonValue};
+use serde_json::{Map, Value as JsonValue, json};
 
 pub const SECTION_START: &str = "<!-- iwe -->";
 pub const SECTION_END: &str = "<!-- /iwe -->";

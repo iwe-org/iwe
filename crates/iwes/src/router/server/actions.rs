@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
 use diwe::config::{
-    ActionDefinition, Command, Configuration, FormatOptions, MarkdownOptions,
-    DEFAULT_KEY_DATE_FORMAT,
+    ActionDefinition, Command, Configuration, DEFAULT_KEY_DATE_FORMAT, FormatOptions,
+    MarkdownOptions,
 };
 use liwe::graph::Graph;
 use liwe::locale::get_locale;
@@ -152,7 +152,7 @@ impl Action {
 pub trait ActionProvider {
     fn identifier(&self) -> String;
     fn action(&self, key: Key, selection: TextRange, context: impl ActionContext)
-        -> Option<Action>;
+    -> Option<Action>;
     fn changes(
         &self,
         key: Key,

@@ -1,11 +1,11 @@
-use diwe::search::{rrf_weight, Bm25Index, Language};
-use fuzzy_matcher::{skim::SkimMatcherV2, FuzzyMatcher};
+use diwe::search::{Bm25Index, Language, rrf_weight};
+use fuzzy_matcher::{FuzzyMatcher, skim::SkimMatcherV2};
 use itertools::Itertools;
 use liwe::{
     graph::{Graph, GraphContext},
     model::{
-        node::{NodeIter, NodePointer},
         Key, NodeId,
+        node::{NodeIter, NodePointer},
     },
 };
 use rayon::prelude::*;

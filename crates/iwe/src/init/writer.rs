@@ -3,7 +3,7 @@ use liwe::model::config::{DjotOptions, Format, MarkdownOptions, RefsPath, RefsTe
 use toml_edit::{DocumentMut, Item, Table};
 
 use liwe::init::settings::{
-    formatting_options, optional_text, Confidence, SettingId, Settings, ALL_SETTINGS,
+    ALL_SETTINGS, Confidence, SettingId, Settings, formatting_options, optional_text,
 };
 
 pub fn render(settings: &Settings) -> String {
@@ -174,10 +174,10 @@ pub fn to_configuration(settings: &Settings) -> Configuration {
     config.search.language =
         optional_text(settings, SettingId::SearchLanguage).unwrap_or_else(|| "english".to_string());
 
-    if let Some(template) = config.templates.get_mut("default") {
-        if let Some(key_template) = optional_text(settings, SettingId::KeyTemplate) {
-            template.key_template = key_template;
-        }
+    if let Some(template) = config.templates.get_mut("default")
+        && let Some(key_template) = optional_text(settings, SettingId::KeyTemplate)
+    {
+        template.key_template = key_template;
     }
 
     config

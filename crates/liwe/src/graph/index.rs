@@ -79,7 +79,10 @@ impl Edges {
             .unwrap_or_default()
     }
 
-    fn names_in(&self, bucket: &str) -> impl Iterator<Item = (&String, &HashSet<NodeId>)> {
+    fn names_in(
+        &self,
+        bucket: &str,
+    ) -> impl Iterator<Item = (&String, &HashSet<NodeId>)> + use<'_> {
         self.by_name.get(bucket).into_iter().flatten()
     }
 
@@ -155,14 +158,14 @@ impl RefIndex {
     pub fn inclusion_names_in(
         &self,
         bucket: &str,
-    ) -> impl Iterator<Item = (&String, &HashSet<NodeId>)> {
+    ) -> impl Iterator<Item = (&String, &HashSet<NodeId>)> + use<'_> {
         self.inclusion.names_in(bucket)
     }
 
     pub fn reference_names_in(
         &self,
         bucket: &str,
-    ) -> impl Iterator<Item = (&String, &HashSet<NodeId>)> {
+    ) -> impl Iterator<Item = (&String, &HashSet<NodeId>)> + use<'_> {
         self.reference.names_in(bucket)
     }
 

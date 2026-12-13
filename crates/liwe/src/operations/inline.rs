@@ -6,7 +6,7 @@ use crate::graph::{Graph, GraphContext};
 use crate::model::config::InlineType;
 use crate::model::ids::alloc_node_id;
 use crate::model::node::{Node, NodeIter, Target};
-use crate::model::tree::{neighbour_section_step, with_sections_step, Tree};
+use crate::model::tree::{Tree, neighbour_section_step, with_sections_step};
 use crate::model::{Key, NodeId};
 
 use super::changes::{Changes, OperationError};

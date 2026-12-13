@@ -12,16 +12,17 @@ use sections_builder::SectionsBuilder;
 use serde_yaml::Mapping;
 
 use crate::model::{document::Document, tree::Tree};
-use arena::{finalize_build, Arena, BuildArena, BuildIds, LineMap, NodeMap, NodeStore};
+use arena::{Arena, BuildArena, BuildIds, LineMap, NodeMap, NodeStore, finalize_build};
 use builder::GraphBuilder;
 use itertools::Itertools;
-use path::{graph_to_paths, NodePath};
+use path::{NodePath, graph_to_paths};
 use rayon::prelude::*;
 
 use crate::collation::TitleCollator;
 use crate::parser::Parser;
 
 use crate::graph::graph_node::GraphNode;
+use crate::model::InlinesContext;
 use crate::model::config::{Format, FormatOptions, MarkdownOptions, WikiLinkPath};
 use crate::model::frontmatter::UNPARSED_FRONTMATTER;
 use crate::model::frontmatter_to_string;
@@ -29,8 +30,7 @@ use crate::model::inline::Inlines;
 use crate::model::key_index::KeyIndex;
 use crate::model::node::Node;
 use crate::model::node::{NodeIter, NodePointer};
-use crate::model::reference::{with_fragment, Target};
-use crate::model::InlinesContext;
+use crate::model::reference::{Target, with_fragment};
 use crate::model::{Content, Key, LineId, LineNumber, LineRange, NodeId, NodesMap, State};
 
 mod arena;
@@ -483,7 +483,7 @@ impl Graph {
         self.frontmatter.get(key)
     }
 
-    pub fn maybe_key(&self, key: &Key) -> Option<impl NodePointer<'_>> {
+    pub fn maybe_key(&self, key: &Key) -> Option<impl NodePointer<'_> + use<'_>> {
         self.keys
             .get(key)
             .map(|id| GraphNodePointer::new(self, *id))
@@ -538,24 +538,20 @@ impl Graph {
         if !self.keys.contains_key(key) {
             return String::new();
         }
-        let markdown = self
-            .collect(key)
-            .iter()
-            .to_text(&key.parent(), &self.format_options);
 
-        markdown
+        self.collect(key)
+            .iter()
+            .to_text(&key.parent(), &self.format_options)
     }
 
     pub fn to_markdown_skip_frontmatter(&self, key: &Key) -> String {
         if !self.keys.contains_key(key) {
             return String::new();
         }
-        let markdown = self
-            .collect(key)
-            .iter()
-            .to_text_skip_frontmatter(&key.parent(), &self.format_options);
 
-        markdown
+        self.collect(key)
+            .iter()
+            .to_text_skip_frontmatter(&key.parent(), &self.format_options)
     }
 
     pub fn to_plain_text(&self, key: &Key) -> String {

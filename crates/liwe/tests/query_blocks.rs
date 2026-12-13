@@ -7,7 +7,7 @@ use indoc::indoc;
 use liwe::graph::Graph;
 use liwe::model::config::MarkdownOptions;
 use liwe::query::{
-    execute, parse_operation, FindOp, OperationKind, Outcome, Projection, ProjectionSource,
+    FindOp, OperationKind, Outcome, Projection, ProjectionSource, execute, parse_operation,
 };
 use liwe::state::from_indoc;
 use pretty_assertions::assert_eq;
@@ -837,7 +837,9 @@ fn parse_error_within_contains_argument() {
 #[test]
 fn parse_error_within_nor_argument() {
     assert_eq!(
-        parse_err("project: { hits: { $blocks: { $within: { $nor: [{ $section: chapter1 }] } } } }"),
+        parse_err(
+            "project: { hits: { $blocks: { $within: { $nor: [{ $section: chapter1 }] } } } }"
+        ),
         "'$within' expects a content-carrying argument: {}, or a predicate containing $section, $quote, or $list"
     );
 }

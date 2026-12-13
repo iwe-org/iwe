@@ -492,7 +492,7 @@ mod tests {
 
     #[test]
     fn validates_a_real_document_against_a_schema() {
-        use crate::schema::{compile_schema, Crumb, Violation};
+        use crate::schema::{Crumb, Violation, compile_schema};
 
         let schema = "\
 sections:

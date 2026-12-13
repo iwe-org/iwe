@@ -1,7 +1,7 @@
 use std::time::SystemTime;
 
 use chrono::{DateTime, Local, Locale};
-use minijinja::{context, Environment};
+use minijinja::{Environment, context};
 use sanitize_filename::sanitize;
 
 use crate::graph::GraphContext;

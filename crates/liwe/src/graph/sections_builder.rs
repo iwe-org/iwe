@@ -1,7 +1,7 @@
 use crate::model::frontmatter::UNPARSED_FRONTMATTER;
 use crate::{
     graph::builder::GraphBuilder,
-    model::{document::DocumentInline, reference::Target, Key, LineRange, NodesMap},
+    model::{Key, LineRange, NodesMap, document::DocumentInline, reference::Target},
 };
 use itertools::Itertools;
 
@@ -10,7 +10,7 @@ use crate::model::document::DocumentBlock::{
     RawBlock,
 };
 use crate::model::document::DocumentBlocks;
-use crate::model::inline::{to_graph_inlines, Inline, FLATTENED_BLOCK};
+use crate::model::inline::{FLATTENED_BLOCK, Inline, to_graph_inlines};
 
 type Range = std::ops::Range<usize>;
 
@@ -341,11 +341,11 @@ fn sibling_header_positions(range: Range, content: &DocumentBlocks) -> Vec<usize
     let mut positions = vec![];
     let mut current_level = None;
     for i in range {
-        if let Header(header) = &content[i] {
-            if current_level.is_none_or(|level| header.level <= level) {
-                positions.push(i);
-                current_level = Some(header.level);
-            }
+        if let Header(header) = &content[i]
+            && current_level.is_none_or(|level| header.level <= level)
+        {
+            positions.push(i);
+            current_level = Some(header.level);
         }
     }
     positions
@@ -359,7 +359,7 @@ pub fn first_header(range: Range, content: &DocumentBlocks) -> Option<usize> {
 mod test {
     use indoc::indoc;
 
-    use crate::{graph::Graph, markdown::MarkdownReader, model::inline::Inline, model::LineRange};
+    use crate::{graph::Graph, markdown::MarkdownReader, model::LineRange, model::inline::Inline};
 
     use crate::model::Key;
 

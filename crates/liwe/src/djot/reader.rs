@@ -4,7 +4,7 @@ use std::ops::Range;
 use jotdown::{Alignment, Container, Event, ListKind, Parser};
 use serde_yaml::Mapping;
 
-use crate::model::frontmatter::{parse_frontmatter, UNPARSED_FRONTMATTER};
+use crate::model::frontmatter::{UNPARSED_FRONTMATTER, parse_frontmatter};
 
 use crate::model::config::DjotOptions;
 use crate::model::document::*;
@@ -366,10 +366,8 @@ impl DjotEventsReader {
                 }
             }
             Container::TableCell { alignment, head } => {
-                if head {
-                    if let DocumentBlock::Table(table) = self.top_block() {
-                        table.alignment.push(to_column_alignment(alignment));
-                    }
+                if head && let DocumentBlock::Table(table) = self.top_block() {
+                    table.alignment.push(to_column_alignment(alignment));
                 }
                 self.top_block().append_cell();
             }

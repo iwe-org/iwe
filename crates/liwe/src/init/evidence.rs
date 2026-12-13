@@ -7,7 +7,7 @@ use crate::model::config::Format;
 use regex::Regex;
 use serde::Serialize;
 
-use crate::init::notes::{notes_candidates, NotesProposal};
+use crate::init::notes::{NotesProposal, notes_candidates};
 
 pub const SCAN_CAP: usize = 5000;
 
@@ -347,20 +347,21 @@ fn scan_file(key: &str, raw: &str, evidence: &mut Evidence) -> FileFacts {
         if let Some(end) = end {
             let mut has_title = false;
             for line in &lines[1..end] {
-                if let Some((field, value)) = line.split_once(':') {
-                    if !field.starts_with([' ', '\t', '-']) && !field.trim().is_empty() {
-                        let field = field.trim();
-                        evidence.frontmatter_keys.bump(field.to_string());
-                        if field == "title" {
-                            has_title = true;
-                            let value = value.trim().trim_matches(['"', '\'']).to_string();
-                            if !value.is_empty() {
-                                title = Some(value);
-                            }
+                if let Some((field, value)) = line.split_once(':')
+                    && !field.starts_with([' ', '\t', '-'])
+                    && !field.trim().is_empty()
+                {
+                    let field = field.trim();
+                    evidence.frontmatter_keys.bump(field.to_string());
+                    if field == "title" {
+                        has_title = true;
+                        let value = value.trim().trim_matches(['"', '\'']).to_string();
+                        if !value.is_empty() {
+                            title = Some(value);
                         }
-                        if field == "tags" {
-                            evidence.frontmatter_tag_files += 1;
-                        }
+                    }
+                    if field == "tags" {
+                        evidence.frontmatter_tag_files += 1;
                     }
                 }
             }
@@ -379,13 +380,12 @@ fn scan_file(key: &str, raw: &str, evidence: &mut Evidence) -> FileFacts {
         .find(|pattern| parses_as_date(last_segment(key), pattern))
     {
         evidence.key_date_matches.bump((*pattern).to_string());
-        if let Some(header) = &facts.title {
-            if let Some(display) = DISPLAY_DATE_PATTERNS
+        if let Some(header) = &facts.title
+            && let Some(display) = DISPLAY_DATE_PATTERNS
                 .iter()
                 .find(|pattern| parses_as_date(header, pattern))
-            {
-                evidence.title_date_matches.bump((*display).to_string());
-            }
+        {
+            evidence.title_date_matches.bump((*display).to_string());
         }
     }
 
@@ -878,13 +878,13 @@ fn resolve_links(facts: &[FileFacts], keys: &BTreeSet<String>, evidence: &mut Ev
                 None
             };
 
-            if let (Some(resolved), false) = (resolved_key, link.text.is_empty()) {
-                if let Some(title) = titles.get(resolved.as_str()) {
-                    if *title == link.text {
-                        evidence.refs_text_matching += 1;
-                    } else {
-                        evidence.refs_text_diverging += 1;
-                    }
+            if let (Some(resolved), false) = (resolved_key, link.text.is_empty())
+                && let Some(title) = titles.get(resolved.as_str())
+            {
+                if *title == link.text {
+                    evidence.refs_text_matching += 1;
+                } else {
+                    evidence.refs_text_diverging += 1;
                 }
             }
         }

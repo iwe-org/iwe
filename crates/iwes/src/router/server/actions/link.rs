@@ -3,13 +3,13 @@ use diwe::config::Format;
 use diwe::config::LinkType as ConfigLinkType;
 use diwe::config::RefsPath;
 use diwe::config::WikiLinkPath;
-use liwe::model::key_index::KeyIndex;
 use liwe::model::Key;
+use liwe::model::key_index::KeyIndex;
 use liwe::operations::Changes;
-use minijinja::{context, Environment};
+use minijinja::{Environment, context};
 use sanitize_filename::sanitize;
 
-use super::{string_to_slug, Action, ActionContext, ActionProvider};
+use super::{Action, ActionContext, ActionProvider, string_to_slug};
 use crate::router::server::extensions::utf16_to_byte_offset;
 
 pub struct LinkAction {

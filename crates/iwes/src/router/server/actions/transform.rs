@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use diwe::config::Command;
 use liwe::model::node::NodeIter;
-use liwe::operations::{defined_footnote_labels, parse_fragment_in_page, Changes};
+use liwe::operations::{Changes, defined_footnote_labels, parse_fragment_in_page};
 
 use super::templates;
 use super::{Action, ActionContext, ActionProvider};
@@ -230,7 +230,7 @@ mod tests {
 
     #[test]
     fn multibyte_value_with_env_var_does_not_panic() {
-        std::env::set_var("IWE_TEST_EXPAND_VALUE", "replaced");
+        unsafe { std::env::set_var("IWE_TEST_EXPAND_VALUE", "replaced") };
         assert_eq!(
             expand_env_var("héllo $IWE_TEST_EXPAND_VALUE"),
             "héllo replaced"

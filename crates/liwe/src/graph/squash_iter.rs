@@ -1,7 +1,7 @@
 use super::{Graph, GraphContext};
+use crate::model::NodeId;
 use crate::model::node::Node;
 use crate::model::node::{NodeIter, NodePointer};
-use crate::model::NodeId;
 
 pub struct SquashIter<'a> {
     id: NodeId,

@@ -1,7 +1,7 @@
 use crate::model::{
+    Position,
     config::FormatOptions,
     document::{Document, DocumentInline, FootnoteDefinition, FootnoteReference},
-    Position,
 };
 
 pub struct Parser {

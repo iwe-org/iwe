@@ -1,12 +1,12 @@
 use diwe::config::MarkdownOptions;
 use diwe::retrieve::{DocumentOutput, EdgeRef, RetrieveOutput};
 use liwe::graph::{Graph, GraphContext};
+use liwe::model::Key;
 use liwe::model::node::NodePointer;
 use liwe::model::node::Target;
 use liwe::model::projector::Projector;
 use liwe::model::tree::TreeIter;
-use liwe::model::writer::{blocks_to_markdown_sparce_skip_frontmatter, Block};
-use liwe::model::Key;
+use liwe::model::writer::{Block, blocks_to_markdown_sparce_skip_frontmatter};
 use serde::Serialize;
 use serde_yaml::{Mapping, Value};
 
@@ -459,17 +459,17 @@ fn render_content(graph: &Graph, key: &Key) -> Vec<Block> {
 
         for ref_id in refs {
             let node = graph.node(ref_id);
-            if let Some(doc_node) = node.to_document() {
-                if let Some(doc_key) = doc_node.document_key() {
-                    if doc_key == *key {
-                        continue;
-                    }
-                    let title = graph
-                        .get_key_title(&doc_key)
-                        .unwrap_or_else(|| doc_key.to_string());
-                    if !parents.iter().any(|(k, _)| k == &doc_key) {
-                        parents.push((doc_key, title));
-                    }
+            if let Some(doc_node) = node.to_document()
+                && let Some(doc_key) = doc_node.document_key()
+            {
+                if doc_key == *key {
+                    continue;
+                }
+                let title = graph
+                    .get_key_title(&doc_key)
+                    .unwrap_or_else(|| doc_key.to_string());
+                if !parents.iter().any(|(k, _)| k == &doc_key) {
+                    parents.push((doc_key, title));
                 }
             }
         }

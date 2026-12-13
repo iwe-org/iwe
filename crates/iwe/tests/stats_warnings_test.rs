@@ -204,7 +204,9 @@ fn stats_similarity_rejects_non_positive_threshold() {
     let stderr = String::from_utf8(output.stderr).expect("Valid UTF-8 output");
     assert_eq!(
         stderr.lines().next(),
-        Some("error: invalid value '0' for '--threshold <THRESHOLD>': threshold must be a positive number (typically between 0.5 and 1.0)")
+        Some(
+            "error: invalid value '0' for '--threshold <THRESHOLD>': threshold must be a positive number (typically between 0.5 and 1.0)"
+        )
     );
 }
 

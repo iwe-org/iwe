@@ -1,9 +1,9 @@
 use std::panic;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use anyhow::{bail, Result};
-use crossbeam_channel::{after, never, select, Receiver, Sender};
+use anyhow::{Result, bail};
+use crossbeam_channel::{Receiver, Sender, after, never, select};
 use diwe::config::Configuration;
 use liwe::model::State;
 use log::{debug, error};

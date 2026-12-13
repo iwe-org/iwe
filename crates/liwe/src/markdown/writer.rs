@@ -4,10 +4,10 @@ use pulldown_cmark_to_cmark::cmark_with_options;
 use crate::model::config::MarkdownOptions;
 use crate::model::document::MathType;
 use crate::model::inline::{
-    inlines_to_markdown, inlines_to_markdown_with_labels, FootnoteLabels, Inline, Inlines,
+    FootnoteLabels, Inline, Inlines, inlines_to_markdown, inlines_to_markdown_with_labels,
 };
 use crate::model::node::ColumnAlignment;
-use crate::model::writer::{frontmatter_to_yaml, Block};
+use crate::model::writer::{Block, frontmatter_to_yaml};
 use crate::model::{autolink_body, document};
 
 pub struct CmarkTableWriter {

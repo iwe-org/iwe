@@ -3,7 +3,7 @@ use pulldown_cmark::{Event, Parser, Tag};
 use crate::markdown::reader::PARSER_OPTIONS;
 use serde_yaml::{Mapping, Value};
 
-use crate::model::{frontmatter_to_string, Frontmatter};
+use crate::model::{Frontmatter, frontmatter_to_string};
 
 pub(crate) const UNPARSED_FRONTMATTER: &str = "\nfrontmatter";
 

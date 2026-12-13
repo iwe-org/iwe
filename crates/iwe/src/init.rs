@@ -16,15 +16,15 @@ use crate::init::agents::{
 };
 use crate::init::detect::detect;
 use crate::init::evidence::scan;
-use crate::init::fit::{measure, Churn};
+use crate::init::fit::{Churn, measure};
 use crate::init::probe::probe;
 use crate::init::report::{
-    epilogue, notes, render_settings, summarize, summary_line, warnings, Report,
+    Report, epilogue, notes, render_settings, summarize, summary_line, warnings,
 };
-use crate::init::screen::{run, Outcome};
-use crate::init::settings::{defaults, Confidence, SettingId, Settings, Value};
+use crate::init::screen::{Outcome, run};
+use crate::init::settings::{Confidence, SettingId, Settings, Value, defaults};
 use crate::init::writer::{render, to_configuration};
-use crate::internal::claude::{enable_memory, EnableOptions};
+use crate::internal::claude::{EnableOptions, enable_memory};
 
 pub const IWE_MARKER: &str = ".iwe";
 pub const CONFIG_FILE_NAME: &str = "config.toml";
@@ -79,11 +79,11 @@ pub struct InitOptions {
 }
 
 pub fn init_workspace(root: &Path, options: &InitOptions) -> i32 {
-    if let Some(format) = &options.overrides.date_format {
-        if !is_valid_date_format(format) {
-            eprintln!("Error: '{}' is not a valid date format", format);
-            return EXIT_ERROR;
-        }
+    if let Some(format) = &options.overrides.date_format
+        && !is_valid_date_format(format)
+    {
+        eprintln!("Error: '{}' is not a valid date format", format);
+        return EXIT_ERROR;
     }
     let marker = root.join(IWE_MARKER);
     if marker.exists() {

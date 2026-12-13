@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 use diwe::config::load_config;
 use serde_yaml::{Mapping, Value as YamlValue};
 
-use crate::init::{current_root, init_workspace, InitOptions, Overrides};
-use crate::internal::claude::hook::store::{workspace_path_of, STARTER_KNOBS};
-use crate::internal::claude::record::{ensure_state_ignore, RECORDS_DIRECTORY};
+use crate::init::{InitOptions, Overrides, current_root, init_workspace};
+use crate::internal::claude::hook::store::{STARTER_KNOBS, workspace_path_of};
+use crate::internal::claude::record::{RECORDS_DIRECTORY, ensure_state_ignore};
 use crate::new::{ContentOptions, DocumentCreator, IfExists};
 
 pub const STARTER_BODY: &str = include_str!("../../../templates/claude/enable/starter.md");
@@ -103,11 +103,11 @@ pub fn enable_memory(options: &EnableOptions) -> i32 {
         }
     }
 
-    if let Some(root) = &options.root {
-        if !root.is_dir() || set_current_dir(root).is_err() {
-            eprintln!("error: {} is not a directory", root.display());
-            return 1;
-        }
+    if let Some(root) = &options.root
+        && (!root.is_dir() || set_current_dir(root).is_err())
+    {
+        eprintln!("error: {} is not a directory", root.display());
+        return 1;
     }
 
     if !Path::new("iwe.toml").is_file() && !Path::new(".iwe").is_dir() {
@@ -130,10 +130,10 @@ pub fn enable_memory(options: &EnableOptions) -> i32 {
             current_root().display()
         );
 
-        if let Ok(config) = std::fs::read_to_string(".iwe/config.toml") {
-            if std::fs::write(".iwe/config.toml", iso_date_formats(&config)).is_ok() {
-                println!("set ISO date and time formats so timestamps compare");
-            }
+        if let Ok(config) = std::fs::read_to_string(".iwe/config.toml")
+            && std::fs::write(".iwe/config.toml", iso_date_formats(&config)).is_ok()
+        {
+            println!("set ISO date and time formats so timestamps compare");
         }
     }
 
@@ -173,7 +173,9 @@ pub fn enable_memory(options: &EnableOptions) -> i32 {
             "composed ontology",
             &config_text,
             &schema_files,
-            &["drop the clashing tables from --config/--schema, or describe the existing types in the policy instead"],
+            &[
+                "drop the clashing tables from --config/--schema, or describe the existing types in the policy instead",
+            ],
         ) {
             return code;
         }
@@ -187,7 +189,9 @@ pub fn enable_memory(options: &EnableOptions) -> i32 {
             "starter schema",
             STARTER_CONFIG,
             &[("memory.yaml".to_string(), STARTER_SCHEMA.to_string())],
-            &["remove the clashing [schemas.memory] table or .iwe/schemas/memory.yaml and enable again"],
+            &[
+                "remove the clashing [schemas.memory] table or .iwe/schemas/memory.yaml and enable again",
+            ],
         ) {
             return code;
         }

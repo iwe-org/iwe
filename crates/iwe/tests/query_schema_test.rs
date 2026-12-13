@@ -1,8 +1,8 @@
 use jsonschema::ValidatorMap;
 use liwe::query::block::parse_block_predicate;
 use liwe::query::{
-    current_query_schema, parse_filter_expression, parse_operation, query_schema, query_schema_uri,
-    OperationKind, CURRENT_QUERY_SCHEMA_DRAFT, QUERY_SCHEMA_DRAFTS,
+    CURRENT_QUERY_SCHEMA_DRAFT, OperationKind, QUERY_SCHEMA_DRAFTS, current_query_schema,
+    parse_filter_expression, parse_operation, query_schema, query_schema_uri,
 };
 use serde_json::Value as JsonValue;
 use serde_yaml::Value as YamlValue;
@@ -74,9 +74,11 @@ fn yaml_of(document: &str) -> YamlValue {
 
 #[test]
 fn every_embedded_draft_is_valid_and_declares_its_own_address() {
-    assert!(QUERY_SCHEMA_DRAFTS
-        .iter()
-        .any(|(draft, _)| *draft == CURRENT_QUERY_SCHEMA_DRAFT));
+    assert!(
+        QUERY_SCHEMA_DRAFTS
+            .iter()
+            .any(|(draft, _)| *draft == CURRENT_QUERY_SCHEMA_DRAFT)
+    );
 
     for (draft, body) in QUERY_SCHEMA_DRAFTS {
         let schema: JsonValue = serde_json::from_str(body).expect("draft is valid JSON");
@@ -191,23 +193,44 @@ const POSITIVES: &[(Reading, &str)] = &[
     (Reading::Filter, "reviewed: null\n"),
     (Reading::Filter, "status: { $not: { $eq: draft } }\n"),
     (Reading::Filter, "status: { $type: [string, \"null\"] }\n"),
-    (Reading::Filter, "$key: { $in: [notes/alpha, notes/beta] }\n"),
+    (
+        Reading::Filter,
+        "$key: { $in: [notes/alpha, notes/beta] }\n",
+    ),
     (Reading::Filter, "$key: { $startsWith: notes/ }\n"),
     (Reading::Filter, "$content: {}\n"),
-    (Reading::Filter, "$includes: { $size: { $gte: 2, $lt: 9 } }\n"),
+    (
+        Reading::Filter,
+        "$includes: { $size: { $gte: 2, $lt: 9 } }\n",
+    ),
     (
         Reading::Filter,
         "review:\n  status: done\n  reviewer: { $exists: false }\n",
     ),
     (Reading::Find, "limit: 0\n"),
     (Reading::Find, "project: {}\n"),
-    (Reading::Find, "project: { title: null, author: true, key: $key }\n"),
+    (
+        Reading::Find,
+        "project: { title: null, author: true, key: $key }\n",
+    ),
     (Reading::Find, "addFields: { body: $content }\n"),
-    (Reading::Find, "search: { fuzzy: alpha }\nsort: { created: 1 }\n"),
+    (
+        Reading::Find,
+        "search: { fuzzy: alpha }\nsort: { created: 1 }\n",
+    ),
     (Reading::Find, "sort: { title: { order: 1 } }\n"),
-    (Reading::Find, "sort: { title: { order: -1, collation: binary } }\n"),
-    (Reading::Find, "sort: { title: { order: 1, collation: sv-SE } }\n"),
-    (Reading::Find, "sort: { title: { order: 1, collation: zh-Hant-TW } }\n"),
+    (
+        Reading::Find,
+        "sort: { title: { order: -1, collation: binary } }\n",
+    ),
+    (
+        Reading::Find,
+        "sort: { title: { order: 1, collation: sv-SE } }\n",
+    ),
+    (
+        Reading::Find,
+        "sort: { title: { order: 1, collation: zh-Hant-TW } }\n",
+    ),
     (
         Reading::Update,
         "filter: {}\nupdate: { $delete: {} }\nexpect: 0\n",
@@ -220,7 +243,10 @@ const POSITIVES: &[(Reading, &str)] = &[
         Reading::Update,
         "filter: {}\nupdate: { $append: { $section: Goals, content: \"- ship it\", expect: { min: 1 } } }\n",
     ),
-    (Reading::Delete, "filter: { $key: notes/alpha }\nexpect: 1\n"),
+    (
+        Reading::Delete,
+        "filter: { $key: notes/alpha }\nexpect: 1\n",
+    ),
     (Reading::Block, "{}\n"),
     (Reading::Block, "$quote: { $contains: { $text: Goals } }\n"),
     (Reading::Block, "$ref: { $references: notes/alpha }\n"),

@@ -3,10 +3,10 @@ use std::collections::HashSet;
 use itertools::Itertools;
 
 use crate::graph::{Graph, GraphContext};
+use crate::model::Key;
 use crate::model::key_index::KeyRename;
 use crate::model::node::NodeIter;
 use crate::model::node::Target;
-use crate::model::Key;
 
 use super::changes::{Changes, OperationError};
 

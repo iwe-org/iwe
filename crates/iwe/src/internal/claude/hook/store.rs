@@ -2,11 +2,11 @@ use std::env::set_current_dir;
 use std::io::{IsTerminal, Read};
 use std::path::{Path, PathBuf};
 
-use diwe::config::{load_config, Configuration};
+use diwe::config::{Configuration, load_config};
 use diwe::graph_from_path;
 use liwe::graph::{Graph, GraphContext};
-use liwe::model::{frontmatter_from_str, split_raw_frontmatter, Key};
-use liwe::query::{parse_filter_expression, parse_filter_mapping, Filter, KeyOp, SortDir};
+use liwe::model::{Key, frontmatter_from_str, split_raw_frontmatter};
+use liwe::query::{Filter, KeyOp, SortDir, parse_filter_expression, parse_filter_mapping};
 use log::debug;
 use serde_json::Value as JsonValue;
 use serde_yaml::{Mapping, Value as YamlValue};
@@ -301,7 +301,7 @@ fn slices_from_value(value: &YamlValue) -> Result<Vec<Slice>, String> {
             return Err(format!(
                 "injection: expected a list of slices, got {}",
                 flow_yaml(other)
-            ))
+            ));
         }
     };
     if items.is_empty() {
@@ -323,7 +323,7 @@ fn slice_from_value(at: usize, value: &YamlValue) -> Result<Slice, String> {
                 "{}: expected a mapping, got {}",
                 label,
                 flow_yaml(other)
-            ))
+            ));
         }
     };
     let field = |name: &str| map.get(YamlValue::String(name.to_string()));
@@ -372,7 +372,7 @@ fn slice_from_value(at: usize, value: &YamlValue) -> Result<Slice, String> {
                 "{}: sort must be `<field>:1` or `<field>:-1`, got {}",
                 label,
                 flow_yaml(other)
-            ))
+            ));
         }
     };
 
@@ -387,7 +387,7 @@ fn slice_from_value(at: usize, value: &YamlValue) -> Result<Slice, String> {
                 "{}: heading must be a non-empty string, got {}",
                 label,
                 flow_yaml(other)
-            ))
+            ));
         }
         None => match (&filter, &sort) {
             (Some((_, text)), _) => format!("Matching `{}`:", text),

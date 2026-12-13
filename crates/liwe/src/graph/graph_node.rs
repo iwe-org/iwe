@@ -1,7 +1,7 @@
 use crate::graph::Graph;
 use crate::model::node::{ColumnAlignment, ReferenceType};
 use crate::model::reference::Target;
-use crate::model::{to_plain_text, Inlines, Key, LineId, MaybeLineId, MaybeNodeId, NodeId};
+use crate::model::{Inlines, Key, LineId, MaybeLineId, MaybeNodeId, NodeId, to_plain_text};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum GraphNode {

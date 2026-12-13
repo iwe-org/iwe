@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::graph::GraphContext;
 
-use super::node::NodeIter;
 use super::NodeId;
+use super::node::NodeIter;
 
 pub const DEFAULT_KEY_DATE_FORMAT: &str = "%Y-%m-%d";
 

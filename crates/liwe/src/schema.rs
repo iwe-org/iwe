@@ -8,7 +8,7 @@ pub use schematter_validator::{
 
 use schematter_validator::compile_schema_with;
 
-use crate::query::{query_schema_uri, QUERY_SCHEMA_DRAFTS};
+use crate::query::{QUERY_SCHEMA_DRAFTS, query_schema_uri};
 
 pub fn compile_schema(source: &str) -> Result<CompiledSchema, Vec<SchemaError>> {
     compile_schema_with(source, &iwe_compile_options()?)
@@ -25,4 +25,4 @@ pub fn iwe_compile_options() -> Result<CompileOptions, Vec<SchemaError>> {
 }
 
 pub use document::build_document;
-pub use infer::{infer_schema, Coverage, FieldSchema, TypeCount, ValueCount};
+pub use infer::{Coverage, FieldSchema, TypeCount, ValueCount, infer_schema};

@@ -3,10 +3,10 @@ use std::path::{Component, Path, PathBuf};
 use diwe::config::Configuration;
 use diwe::schema::{render_reports_text, validate_pending_documents};
 use diwe::search_query::build_index;
-use diwe::stats::{mutation_findings, Rule};
+use diwe::stats::{Rule, mutation_findings};
 use liwe::model::Key;
 
-use crate::internal::claude::hook::store::{enter_memory_store, workspace_path_of, HookPayload};
+use crate::internal::claude::hook::store::{HookPayload, enter_memory_store, workspace_path_of};
 
 const EDITOR_TOOLS: [&str; 3] = ["Write", "Edit", "MultiEdit"];
 const WRITE_VERBS: [&str; 5] = ["create", "update", "rename", "delete", "attach"];
@@ -220,10 +220,10 @@ fn written_keys(workspace: &Path, stdout: &str) -> Vec<Key> {
             None => key_within(workspace, Path::new(line)),
         };
 
-        if let Some(key) = found {
-            if !keys.contains(&key) {
-                keys.push(key);
-            }
+        if let Some(key) = found
+            && !keys.contains(&key)
+        {
+            keys.push(key);
         }
     }
 

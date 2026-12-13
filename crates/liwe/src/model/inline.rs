@@ -9,7 +9,7 @@ use crate::model::autolink_body;
 use crate::model::config::{Format, MarkdownOptions};
 use crate::model::document::{DocumentInline, DocumentInlines, MathType};
 use crate::model::reference::{Reference, ReferenceType, Target};
-use crate::model::{document_url, InlinesContext, Lang, Title, WorkspaceUrl};
+use crate::model::{InlinesContext, Lang, Title, WorkspaceUrl, document_url};
 
 pub type Inlines = Vec<Inline>;
 
@@ -448,13 +448,12 @@ impl TextSink for TokenStream {
         self.current.push_str(s);
     }
     fn push_glued(&mut self, s: &str) {
-        if self.current.is_empty() {
-            if let Some(WrapToken::Word(_)) = self.tokens.last() {
-                if let Some(WrapToken::Word(word)) = self.tokens.pop() {
-                    self.current = format!("{} ", word.text);
-                    self.current_starts_with_raw_html = word.starts_with_raw_html;
-                }
-            }
+        if self.current.is_empty()
+            && let Some(WrapToken::Word(_)) = self.tokens.last()
+            && let Some(WrapToken::Word(word)) = self.tokens.pop()
+        {
+            self.current = format!("{} ", word.text);
+            self.current_starts_with_raw_html = word.starts_with_raw_html;
         }
         self.written += s.len();
         self.current.push_str(s);
@@ -1305,10 +1304,10 @@ fn footnote_marker_label(text: &str) -> Option<&str> {
 }
 
 fn starts_with_literal_checkbox(inlines: &Inlines) -> bool {
-    if let Some(Inline::Str(first)) = inlines.first() {
-        if first == "[x] " || first == "[X] " || first == "[ ] " {
-            return false;
-        }
+    if let Some(Inline::Str(first)) = inlines.first()
+        && (first == "[x] " || first == "[X] " || first == "[ ] ")
+    {
+        return false;
     }
     let mut prefix = String::new();
     for inline in inlines {
@@ -1538,18 +1537,17 @@ fn escaped_line_start(line: &[&str]) -> Option<String> {
         let escaped = fence.chars().flat_map(|c| ['\\', c]).collect::<String>();
         return Some(format!("{escaped}{rest}"));
     }
-    if let Some((marker, digits)) = bytes.split_last() {
-        if matches!(marker, b'.' | b')')
-            && !digits.is_empty()
-            && digits.iter().all(u8::is_ascii_digit)
-            && is_number_one(&token[..token.len() - 1])
-        {
-            return Some(format!(
-                "{}\\{}",
-                &token[..token.len() - 1],
-                &token[token.len() - 1..]
-            ));
-        }
+    if let Some((marker, digits)) = bytes.split_last()
+        && matches!(marker, b'.' | b')')
+        && !digits.is_empty()
+        && digits.iter().all(u8::is_ascii_digit)
+        && is_number_one(&token[..token.len() - 1])
+    {
+        return Some(format!(
+            "{}\\{}",
+            &token[..token.len() - 1],
+            &token[token.len() - 1..]
+        ));
     }
     None
 }
@@ -1843,11 +1841,11 @@ pub(crate) fn decode_inlines(bytes: &[u8]) -> Inlines {
 
 #[cfg(test)]
 mod test {
-    use super::{decode_inlines, encode_inlines, inlines_to_markdown, Attributes, Inline, Inlines};
+    use super::{Attributes, Inline, Inlines, decode_inlines, encode_inlines, inlines_to_markdown};
+    use crate::model::Key;
     use crate::model::config::MarkdownOptions;
     use crate::model::document::{LinkType, MathType};
     use crate::model::reference::{Reference, ReferenceType, Target};
-    use crate::model::Key;
 
     fn round_trip(inlines: &Inlines) -> Inlines {
         decode_inlines(&encode_inlines(inlines))

@@ -7,8 +7,8 @@ use crate::model::node::ColumnAlignment;
 use crate::model::{Lang, Level};
 
 use super::inline::{
-    footnote_label_key, inlines_to_markdown, inlines_to_markdown_with_labels, wrap_inlines,
-    FootnoteLabels, Inlines,
+    FootnoteLabels, Inlines, footnote_label_key, inlines_to_markdown,
+    inlines_to_markdown_with_labels, wrap_inlines,
 };
 
 pub type Blocks = Vec<Block>;
@@ -545,7 +545,7 @@ pub fn blocks_to_markdown_sparce_skip_frontmatter(
 pub mod tests {
     use crate::model::config::MarkdownOptions;
     use crate::model::inline::Inline;
-    use crate::model::writer::{blocks_to_markdown, Block};
+    use crate::model::writer::{Block, blocks_to_markdown};
     use indoc::indoc;
 
     fn plain(text: &str) -> Block {

@@ -2,10 +2,10 @@ use std::collections::HashSet;
 
 use super::*;
 use crate::graph::arena::NodeStore;
+use crate::model::NodesMap;
 use crate::model::ids::alloc_node_id;
 use crate::model::inline::Inline;
 use crate::model::node::{ColumnAlignment, Node, Reference, ReferenceType};
-use crate::model::NodesMap;
 
 #[derive(Default)]
 struct ImportIds {

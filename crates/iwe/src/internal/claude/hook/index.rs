@@ -4,14 +4,14 @@ use diwe::find::{DocumentFinder, FindOptions};
 use diwe::tokens::count_tokens;
 use liwe::model::Key;
 use liwe::query::{FieldPath, Filter, KeyOp, Sort as QuerySort};
-use minijinja::{context, Environment};
+use minijinja::{Environment, context};
 use serde::Serialize;
 
 use crate::internal::claude::hook::store::{
-    machinery_exclusion, MemoryStore, Slice, SESSION_START_MAX_TOKENS, SESSION_START_SECTION,
+    MemoryStore, SESSION_START_MAX_TOKENS, SESSION_START_SECTION, Slice, machinery_exclusion,
 };
 use crate::internal::claude::record::mark_reminded;
-use crate::internal::claude::session::{backlog_of, reminder_due, Backlog, SessionOptions};
+use crate::internal::claude::session::{Backlog, SessionOptions, backlog_of, reminder_due};
 use crate::projection_args::parse_projection_replace;
 use crate::render::FindBlockRenderer;
 

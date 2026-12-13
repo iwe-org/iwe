@@ -1,7 +1,7 @@
 use serde_yaml::Mapping;
 
-use crate::model::inline::Inlines;
 use crate::model::Key;
+use crate::model::inline::Inlines;
 
 pub use crate::model::node_iter::NodeIter;
 pub use crate::model::node_pointer::NodePointer;
