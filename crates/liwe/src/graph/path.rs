@@ -3,10 +3,10 @@ use std::collections::HashSet;
 use itertools::Itertools;
 use rayon::iter::IntoParallelIterator;
 
-use crate::graph::graph_node::GraphNode;
 use crate::graph::Graph;
-use crate::model::node::{NodeIter, NodePointer};
+use crate::graph::graph_node::GraphNode;
 use crate::model::NodeId;
+use crate::model::node::{NodeIter, NodePointer};
 use rayon::prelude::*;
 
 use super::GraphContext;
@@ -149,8 +149,8 @@ mod test {
 
     use std::collections::HashMap;
 
-    use crate::graph::path::{graph_to_paths, NodePath};
     use crate::graph::Graph;
+    use crate::graph::path::{NodePath, graph_to_paths};
     use crate::model::NodeId;
 
     fn normalize(paths: &[NodePath]) -> Vec<Vec<usize>> {

@@ -1,5 +1,5 @@
 use indoc::indoc;
-use lsp_types::{request::FoldingRangeRequest, FoldingRange, FoldingRangeKind, FoldingRangeParams};
+use lsp_types::{FoldingRange, FoldingRangeKind, FoldingRangeParams, request::FoldingRangeRequest};
 
 use crate::fixture::*;
 

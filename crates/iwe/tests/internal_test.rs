@@ -2049,7 +2049,12 @@ fn enable_installs_the_ontology_every_flag_combination_asks_for() {
         OntologyCase {
             label: "--typed installs the typed ontology",
             args: |_| vec!["--typed".to_string()],
-            schemas: &["decision.yaml", "gotcha.yaml", "learning.yaml", "topic.yaml"],
+            schemas: &[
+                "decision.yaml",
+                "gotcha.yaml",
+                "learning.yaml",
+                "topic.yaml",
+            ],
             bindings: &[
                 "[schemas.learning]",
                 "[schemas.decision]",
@@ -2671,9 +2676,11 @@ fn complete_with_lines_now_stamps_the_transcript_as_it_stands() {
     );
 
     assert!(report.contains("distilled through line 8"), "{}", report);
-    assert!(fixture
-        .read(".iwe/claude/sessions/session-two.yaml")
-        .contains("distilled_lines: 8"));
+    assert!(
+        fixture
+            .read(".iwe/claude/sessions/session-two.yaml")
+            .contains("distilled_lines: 8")
+    );
 }
 
 #[test]
@@ -2842,9 +2849,11 @@ fn complete_never_walks_the_distilled_line_backwards() {
 
     fixture.session_ok(&["complete", "session-one", "--lines", "4"]);
 
-    assert!(fixture
-        .read(".iwe/claude/sessions/session-one.yaml")
-        .contains("distilled_lines: 12"));
+    assert!(
+        fixture
+            .read(".iwe/claude/sessions/session-one.yaml")
+            .contains("distilled_lines: 12")
+    );
 }
 
 #[test]
@@ -3641,8 +3650,7 @@ const ASSISTANT_TAIL: [&str; 3] = [
     "{\"type\":\"assistant\",\"timestamp\":\"2026-08-19T07:32:00.000Z\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"done\"}]}}",
 ];
 
-const ONE_MORE_TURN: &str =
-    "{\"type\":\"user\",\"timestamp\":\"2026-08-19T07:40:00.000Z\",\"message\":{\"content\":\"one more thing\"}}";
+const ONE_MORE_TURN: &str = "{\"type\":\"user\",\"timestamp\":\"2026-08-19T07:40:00.000Z\",\"message\":{\"content\":\"one more thing\"}}";
 
 fn tail_fixture() -> HookFixture {
     let fixture = HookFixture::new(Some(MEMORY_POLICY));
@@ -3885,9 +3893,11 @@ fn complete_records_a_session_whose_transcript_is_gone() {
     ]);
 
     assert!(report.contains("recorded session-one"), "{}", report);
-    assert!(fixture
-        .read(".iwe/claude/sessions/session-one.yaml")
-        .contains("- Late"));
+    assert!(
+        fixture
+            .read(".iwe/claude/sessions/session-one.yaml")
+            .contains("- Late")
+    );
 }
 
 #[test]
@@ -4222,7 +4232,9 @@ fn session_start_takes_the_current_session_from_the_payload() {
     let index = String::from_utf8(output.stdout).expect("Valid UTF-8 output");
 
     assert_eq!(
-        index.lines().find(|line| line.ends_with("reads them with you.")),
+        index
+            .lines()
+            .find(|line| line.ends_with("reads them with you.")),
         Some(
             "2 sessions (12 user turns) since 2026-08-19 are not distilled — `/iwe:distill` reads them with you."
         ),

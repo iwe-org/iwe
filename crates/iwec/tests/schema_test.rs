@@ -1,7 +1,7 @@
 use crate::fixture::Fixture;
 use diwe::config::{Configuration, Patterns, SchemaBinding, WorkspaceOptions};
-use rmcp::model::ErrorData;
 use rmcp::ServiceError;
+use rmcp::model::ErrorData;
 use serde_json::json;
 use std::collections::HashMap;
 use std::fs::{create_dir_all, read_to_string, write};

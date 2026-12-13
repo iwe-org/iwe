@@ -317,10 +317,10 @@ pub fn load_session_record_or_new(session: &str) -> Result<SessionRecord, String
 
 pub fn save_session_record(record: &SessionRecord) -> bool {
     let path = record_path(&record.session);
-    if let Some(parent) = path.parent() {
-        if std::fs::create_dir_all(parent).is_err() {
-            return false;
-        }
+    if let Some(parent) = path.parent()
+        && std::fs::create_dir_all(parent).is_err()
+    {
+        return false;
     }
     match serde_yaml::to_string(record) {
         Ok(serialized) => std::fs::write(path, serialized).is_ok(),

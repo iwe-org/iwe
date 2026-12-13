@@ -2,13 +2,13 @@ use crate::queries::{filter, find, included_by, inclusion, reference, referenced
 use indoc::indoc;
 use liwe::graph::{Graph, GraphContext};
 use liwe::markdown::MarkdownReader;
+use liwe::model::Key;
 use liwe::model::config::{DjotOptions, FormatOptions, FormattingOptions, MarkdownOptions};
 use liwe::model::node::Node;
 use liwe::model::tree::Tree;
-use liwe::model::Key;
 use liwe::query::block::BlockPredicate;
 use liwe::query::block_eval::BlockIndex;
-use liwe::query::{execute, Filter, Outcome};
+use liwe::query::{Filter, Outcome, execute};
 use liwe::state::from_indoc;
 use pretty_assertions::assert_str_eq;
 

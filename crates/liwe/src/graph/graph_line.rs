@@ -1,8 +1,8 @@
 use std::fmt::{self, Debug, Formatter};
 
-use crate::model::inline::{decode_inlines, encode_inlines, to_plain_text, Inlines};
-use crate::model::reference::Target;
 use crate::model::InlinesContext;
+use crate::model::inline::{Inlines, decode_inlines, encode_inlines, to_plain_text};
+use crate::model::reference::Target;
 
 #[derive(Clone, PartialEq)]
 pub struct Line {
@@ -47,9 +47,9 @@ impl Debug for Line {
 #[cfg(test)]
 mod test {
     use super::Line;
-    use crate::model::inline::{prepend_checkbox, to_plain_text, Inline, Inlines};
-    use crate::model::reference::{Reference, ReferenceType, Target};
     use crate::model::Key;
+    use crate::model::inline::{Inline, Inlines, prepend_checkbox, to_plain_text};
+    use crate::model::reference::{Reference, ReferenceType, Target};
 
     fn str(text: &str) -> Inline {
         Inline::Str(text.to_string())

@@ -542,10 +542,10 @@ fn tool_input_summary(input: &Value) -> String {
     };
 
     for field in TOOL_INPUT_FIELDS {
-        if let Some(text) = object.get(field).and_then(Value::as_str) {
-            if text.chars().any(|character| !character.is_whitespace()) {
-                return excerpt(text, TOOL_INPUT_LIMIT);
-            }
+        if let Some(text) = object.get(field).and_then(Value::as_str)
+            && text.chars().any(|character| !character.is_whitespace())
+        {
+            return excerpt(text, TOOL_INPUT_LIMIT);
         }
     }
 

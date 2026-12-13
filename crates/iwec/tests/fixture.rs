@@ -3,7 +3,7 @@
 use diwe::config::Configuration;
 use iwec::IweServer;
 use rmcp::model::*;
-use rmcp::{service::RunningService, ClientHandler, RoleClient, ServiceExt};
+use rmcp::{ClientHandler, RoleClient, ServiceExt, service::RunningService};
 
 #[derive(Default, Clone)]
 struct TestClient;

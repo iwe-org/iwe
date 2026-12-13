@@ -12,7 +12,7 @@ use crate::model::{Key, NodeId};
 use super::changes::{Changes, OperationError};
 use super::config::ExtractConfig;
 use super::footnotes::place_footnote_definitions;
-use super::util::{format_target_key, KeyFormatContext};
+use super::util::{KeyFormatContext, format_target_key};
 
 pub fn extract(
     graph: &Graph,

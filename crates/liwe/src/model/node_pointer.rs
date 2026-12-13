@@ -54,10 +54,10 @@ pub trait NodePointer<'a>: NodeIter<'a> {
         let mut cursor = self.to_self();
 
         while let Some(node) = cursor {
-            if node.is_section() {
-                if let Some(id) = node.id() {
-                    sections.push(id);
-                }
+            if node.is_section()
+                && let Some(id) = node.id()
+            {
+                sections.push(id);
             }
             cursor = node.to_next();
         }
@@ -94,10 +94,10 @@ pub trait NodePointer<'a>: NodeIter<'a> {
 
         loop {
             let prev = cursor.to_prev()?;
-            if let Some(id) = cursor.id() {
-                if prev.is_parent_of(id) {
-                    return Some(prev);
-                }
+            if let Some(id) = cursor.id()
+                && prev.is_parent_of(id)
+            {
+                return Some(prev);
             }
             cursor = prev;
         }

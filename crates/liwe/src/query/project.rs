@@ -6,8 +6,8 @@ use crate::graph::Graph;
 use crate::model::Key;
 use crate::query::block_eval::BlockIndex;
 use crate::query::document::{
-    is_operator_segment, FieldPath, Projection, ProjectionBase, ProjectionField, ProjectionSource,
-    PseudoField,
+    FieldPath, Projection, ProjectionBase, ProjectionField, ProjectionSource, PseudoField,
+    is_operator_segment,
 };
 use crate::query::edges::EdgeRef;
 
@@ -71,10 +71,10 @@ fn merge_user_frontmatter(ctx: &ProjectionContext<'_>, out: &mut Mapping) {
     for (k, v) in fm {
         if !out.contains_key(&k) {
             out.insert(k, v);
-        } else if let Some(s) = k.as_str() {
-            if matches!(s, "key" | "title") {
-                out.insert(k, v);
-            }
+        } else if let Some(s) = k.as_str()
+            && matches!(s, "key" | "title")
+        {
+            out.insert(k, v);
         }
     }
 }

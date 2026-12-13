@@ -4,14 +4,16 @@ use diwe::find::{DocumentFinder, FindOptions};
 use diwe::tokens::count_tokens;
 use liwe::model::Key;
 use liwe::query::{FieldPath, Filter, KeyOp, Sort as QuerySort};
-use minijinja::{context, Environment};
+use minijinja::syntax::SyntaxConfig;
+use minijinja::value::Serde;
+use minijinja::{Environment, context};
 use serde::Serialize;
 
 use crate::internal::claude::hook::store::{
-    machinery_exclusion, MemoryStore, Slice, SESSION_START_MAX_TOKENS, SESSION_START_SECTION,
+    MemoryStore, SESSION_START_MAX_TOKENS, SESSION_START_SECTION, Slice, machinery_exclusion,
 };
 use crate::internal::claude::record::mark_reminded;
-use crate::internal::claude::session::{backlog_of, reminder_due, Backlog, SessionOptions};
+use crate::internal::claude::session::{Backlog, SessionOptions, backlog_of, reminder_due};
 use crate::projection_args::parse_projection_replace;
 use crate::render::FindBlockRenderer;
 
@@ -218,9 +220,14 @@ fn render_index_block(
     policy: Option<String>,
 ) -> String {
     let mut env = Environment::new();
-    env.set_keep_trailing_newline(true);
-    env.set_trim_blocks(true);
-    env.set_lstrip_blocks(true);
+    env.set_syntax(
+        SyntaxConfig::builder()
+            .keep_trailing_newline(true)
+            .trim_blocks(true)
+            .lstrip_blocks(true)
+            .build()
+            .expect("Failed to build template syntax"),
+    );
     env.add_template("memory-index", MEMORY_INDEX_TEMPLATE)
         .expect("Failed to add template");
 
@@ -228,7 +235,7 @@ fn render_index_block(
         .get_template("memory-index")
         .expect("Failed to get template");
     template
-        .render(context! { groups, trimmed, queries, backlog, reminder, policy })
+        .render(context! { groups => Serde(groups), trimmed, queries, backlog, reminder, policy })
         .expect("Failed to render template")
 }
 

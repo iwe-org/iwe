@@ -3,8 +3,8 @@ use serde_yaml::Value;
 use crate::query::block::BlockPredicate;
 use crate::query::wire::RawProjection;
 use crate::query::{
-    build_projection, check_path_segments, FieldPath, Projection, ProjectionBase, ProjectionField,
-    ProjectionSource, PseudoField,
+    FieldPath, Projection, ProjectionBase, ProjectionField, ProjectionSource, PseudoField,
+    build_projection, check_path_segments,
 };
 
 pub fn parse_projection(s: &str, base: ProjectionBase) -> Result<Projection, String> {

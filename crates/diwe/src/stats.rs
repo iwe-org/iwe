@@ -8,9 +8,9 @@ use serde::Serialize;
 
 use liwe::graph::basic_iter::GraphNodePointer;
 use liwe::graph::{Graph, GraphContext};
-use liwe::model::node::{Node, NodeIter, NodePointer, Target};
 use liwe::model::Key;
-use liwe::model::{is_document_url, is_ref_url, NodeId};
+use liwe::model::node::{Node, NodeIter, NodePointer, Target};
+use liwe::model::{NodeId, is_document_url, is_ref_url};
 use liwe::operations::string_to_slug;
 
 use crate::search::{Bm25Index, Language};
@@ -523,10 +523,10 @@ impl KeyStatistics {
         if let Some(node) = iter.node() {
             stats.count_node(&node);
 
-            if let Some(id) = iter.id() {
-                if let Some(line_id) = graph.graph_node(id).line_id() {
-                    stats.references_count += graph.get_line(line_id).targets().len();
-                }
+            if let Some(id) = iter.id()
+                && let Some(line_id) = graph.graph_node(id).line_id()
+            {
+                stats.references_count += graph.get_line(line_id).targets().len();
             }
         }
 

@@ -6,7 +6,7 @@ use indoc::indoc;
 use liwe::graph::Graph;
 use liwe::model::config::MarkdownOptions;
 use liwe::query::{
-    execute, CountCmp, CountPred, FindOp, InclusionAnchor, Outcome, ReferenceAnchor,
+    CountCmp, CountPred, FindOp, InclusionAnchor, Outcome, ReferenceAnchor, execute,
 };
 use liwe::state::from_indoc;
 

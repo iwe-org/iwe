@@ -2,17 +2,17 @@ use std::collections::{HashMap, HashSet};
 
 use rayon::prelude::*;
 
+use crate::graph::Graph;
 use crate::graph::walk::{
     ancestors_inclusion, descendants_inclusion, inbound_reference, outbound_reference,
 };
-use crate::graph::Graph;
 use crate::model::Key;
 use crate::query::block::BlockPredicate;
 use crate::query::block_eval::BlockIndex;
 use crate::query::document::{
     CountPred, FieldOp, FieldPath, Filter, InclusionAnchor, KeyOp, ReferenceAnchor,
 };
-use crate::query::filter::{match_field_op, resolve_path, Resolution};
+use crate::query::filter::{Resolution, match_field_op, resolve_path};
 use crate::query::graph_match::{match_key_op, resolve_filter_keys};
 
 const PARALLEL_THRESHOLD: usize = 64;

@@ -1,10 +1,10 @@
 use std::time::SystemTime;
 
 use chrono::{DateTime, Local, Locale};
-use minijinja::{context, Environment};
+use minijinja::{Environment, context};
 
 use liwe::model::Key;
-use liwe::operations::{attach_reference, AttachTarget, Changes};
+use liwe::operations::{AttachTarget, Changes, attach_reference};
 
 use super::{Action, ActionContext, ActionProvider};
 

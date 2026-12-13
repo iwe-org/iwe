@@ -6,7 +6,7 @@ use liwe::model::Key;
 use notify::{Config, Event, EventKind, PollWatcher, RecommendedWatcher, RecursiveMode, Watcher};
 
 use crate::config::Format;
-use crate::fs::{read_md_file, PathFilter};
+use crate::fs::{PathFilter, read_md_file};
 
 pub enum FsChange {
     Update(Key, String),

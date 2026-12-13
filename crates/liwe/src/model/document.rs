@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use serde_yaml::Mapping;
 
 use super::{InlineRange, Position};
-use crate::model::inline::{footnote_labels_match, Inline};
+use crate::model::inline::{Inline, footnote_labels_match};
 use crate::model::node::ColumnAlignment;
 use crate::model::reference::{Reference, ReferenceType, Target as RefTarget};
 use crate::model::{Key, Lang, LineRange};
@@ -479,10 +479,10 @@ impl DocumentBlock {
                     if let Some(last_cell) = table.header.last_mut() {
                         last_cell.push(inline.clone());
                     }
-                } else if let Some(last_row) = table.rows.last_mut() {
-                    if let Some(last_cell) = last_row.last_mut() {
-                        last_cell.push(inline.clone());
-                    }
+                } else if let Some(last_row) = table.rows.last_mut()
+                    && let Some(last_cell) = last_row.last_mut()
+                {
+                    last_cell.push(inline.clone());
                 }
             }
         }

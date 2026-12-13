@@ -2,7 +2,7 @@ use crate::graph::Reader;
 use crate::model::config::MarkdownOptions;
 use crate::model::document::Document;
 use crate::model::writer::{
-    blocks_to_markdown_sparce, blocks_to_markdown_sparce_skip_frontmatter, Blocks,
+    Blocks, blocks_to_markdown_sparce, blocks_to_markdown_sparce_skip_frontmatter,
 };
 
 pub mod reader;

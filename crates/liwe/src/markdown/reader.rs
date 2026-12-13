@@ -9,7 +9,7 @@ use pulldown_cmark::{Event::*, Parser};
 use serde_yaml::Mapping;
 
 use crate::model::frontmatter::{
-    frontmatter_yaml, parse_frontmatter, split_raw_frontmatter, UNPARSED_FRONTMATTER,
+    UNPARSED_FRONTMATTER, frontmatter_yaml, parse_frontmatter, split_raw_frontmatter,
 };
 
 use crate::model::document::SoftBreak as DocumentSoftBreak;
@@ -679,8 +679,8 @@ fn to_link_type(link_type: LinkType) -> document::LinkType {
 mod tests {
     use indoc::indoc;
 
-    use crate::markdown::reader::{line_starts, MarkdownEventsReader};
-    use crate::model::{document::*, InlineRange, Position};
+    use crate::markdown::reader::{MarkdownEventsReader, line_starts};
+    use crate::model::{InlineRange, Position, document::*};
 
     #[test]
     fn test_link_positions() {

@@ -1,8 +1,8 @@
 use crate::graph::{Graph, GraphContext};
+use crate::model::Key;
 use crate::model::ids::alloc_node_id;
 use crate::model::node::{Node, NodeIter, Reference};
 use crate::model::tree::Tree;
-use crate::model::Key;
 
 pub enum AttachTarget {
     AlreadyAttached,

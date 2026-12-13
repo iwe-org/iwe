@@ -2,12 +2,12 @@ use serde_yaml::{Mapping, Value};
 
 use crate::collation::Collation;
 use crate::model::Key;
-use crate::query::block::{parse_block_predicate, parse_matches_source, BlockPredicate};
+use crate::query::block::{BlockPredicate, parse_block_predicate, parse_matches_source};
 use crate::query::document::{
-    is_operator_segment, BlockUpdate, BlockUpdateOp, CountCmp, CountOp, CountPred, DeleteOp,
-    Expect, FieldOp, FieldPath, Filter, FindOp, InclusionAnchor, KeyOp, Limit, Operation,
-    OperationKind, Projection, ProjectionBase, ProjectionField, ProjectionSource, PseudoField,
-    ReferenceAnchor, Sort, SortDir, Update, UpdateOp, UpdateOperator, YamlType,
+    BlockUpdate, BlockUpdateOp, CountCmp, CountOp, CountPred, DeleteOp, Expect, FieldOp, FieldPath,
+    Filter, FindOp, InclusionAnchor, KeyOp, Limit, Operation, OperationKind, Projection,
+    ProjectionBase, ProjectionField, ProjectionSource, PseudoField, ReferenceAnchor, Sort, SortDir,
+    Update, UpdateOp, UpdateOperator, YamlType, is_operator_segment,
 };
 use crate::query::search::SearchSpec;
 use crate::query::wire::{
@@ -195,7 +195,12 @@ impl std::fmt::Display for ParseError {
         match self {
             Self::Wire(e) => write!(f, "{}", e),
             Self::OperationFieldNotAllowed { kind, field } => {
-                write!(f, "'{}' does not support the '{}' field", fmt_kind(kind), field)
+                write!(
+                    f,
+                    "'{}' does not support the '{}' field",
+                    fmt_kind(kind),
+                    field
+                )
             }
             Self::MissingRequiredField { kind, field } => {
                 write!(f, "'{}' requires the '{}' field", fmt_kind(kind), field)
@@ -236,7 +241,10 @@ impl std::fmt::Display for ParseError {
             Self::OperatorExpectedInteger { op } => write!(f, "'{}' expects an integer", op),
             Self::UnknownTypeName { name } => write!(f, "unknown type name '{}'", name),
             Self::TypeBareYamlNull => {
-                write!(f, "$type value must be a quoted string (bare null/~ is ambiguous)")
+                write!(
+                    f,
+                    "$type value must be a quoted string (bare null/~ is ambiguous)"
+                )
             }
             Self::InvalidProjectionValue { path } => {
                 write!(f, "invalid projection value at '{}'", fmt_path(path))
@@ -258,23 +266,42 @@ impl std::fmt::Display for ParseError {
                 write!(f, "projection output name '{}' must not contain '.'", name)
             }
             Self::ProjectAddFieldsConflict => {
-                write!(f, "cannot use both 'project' and 'addFields' in the same operation")
+                write!(
+                    f,
+                    "cannot use both 'project' and 'addFields' in the same operation"
+                )
             }
             Self::InvalidSortValue { key, value } => {
-                write!(f, "sort value for '{}' must be 1 (asc) or -1 (desc), got {}", key, value)
+                write!(
+                    f,
+                    "sort value for '{}' must be 1 (asc) or -1 (desc), got {}",
+                    key, value
+                )
             }
             Self::EmptySort => write!(f, "sort expression is empty"),
             Self::MultiKeySortNotSupportedV1 => {
                 write!(f, "multi-key sort is not yet supported")
             }
             Self::SortMissingOrder { key } => {
-                write!(f, "sort for '{}' must set 'order' to 1 (asc) or -1 (desc)", key)
+                write!(
+                    f,
+                    "sort for '{}' must set 'order' to 1 (asc) or -1 (desc)",
+                    key
+                )
             }
             Self::UnknownSortOption { key, option } => {
-                write!(f, "sort for '{}' has unknown option '{}' (expected 'order' or 'collation')", key, option)
+                write!(
+                    f,
+                    "sort for '{}' has unknown option '{}' (expected 'order' or 'collation')",
+                    key, option
+                )
             }
             Self::InvalidCollation { key, value } => {
-                write!(f, "sort collation for '{}' must be 'binary' or a locale tag such as 'sv-SE', got '{}'", key, value)
+                write!(
+                    f,
+                    "sort collation for '{}' must be 'binary' or a locale tag such as 'sv-SE', got '{}'",
+                    key, value
+                )
             }
             Self::NegativeLimit(n) => write!(f, "limit must be non-negative, got {}", n),
             Self::EmptyUpdate => write!(f, "update expression is empty"),
@@ -286,18 +313,31 @@ impl std::fmt::Display for ParseError {
                 write!(f, "update operator '{}' expects a mapping", op)
             }
             Self::SetUnsetConflict { path } => {
-                write!(f, "field '{}' appears in both $set and $unset", fmt_path(path))
+                write!(
+                    f,
+                    "field '{}' appears in both $set and $unset",
+                    fmt_path(path)
+                )
             }
             Self::EmptyFieldPath => write!(f, "field path is empty"),
             Self::InvalidPathSegment { path, reason } => {
-                write!(f, "invalid path segment in '{}': {}", fmt_path(path), reason)
+                write!(
+                    f,
+                    "invalid path segment in '{}': {}",
+                    fmt_path(path),
+                    reason
+                )
             }
             Self::NonStringKey => write!(f, "mapping keys must be strings"),
             Self::GraphOpExpectedScalarOrMapping { op } => {
                 write!(f, "'{}' expects a scalar or mapping value", op)
             }
             Self::ArrayFormRemoved { op } => {
-                write!(f, "array form for '{}' is no longer supported; use a mapping", op)
+                write!(
+                    f,
+                    "array form for '{}' is no longer supported; use a mapping",
+                    op
+                )
             }
             Self::EmptyAnchorMapping { op } => {
                 write!(f, "'{}' mapping must not be empty", op)
@@ -324,7 +364,11 @@ impl std::fmt::Display for ParseError {
                 )
             }
             Self::InvalidDepthValue { op, modifier } => {
-                write!(f, "'{}' has an invalid '{}' value; expected a non-negative integer", op, modifier)
+                write!(
+                    f,
+                    "'{}' has an invalid '{}' value; expected a non-negative integer",
+                    op, modifier
+                )
             }
             Self::UnknownBlockOperator { op } => {
                 write!(f, "unknown block operator '{}'", op)
@@ -336,7 +380,11 @@ impl std::fmt::Display for ParseError {
                 write!(f, "'{}' does not accept a scalar shorthand", op)
             }
             Self::BlockTextPredicateNotAllowed { op } => {
-                write!(f, "'{}' argument does not accept text predicates ($text, $matches)", op)
+                write!(
+                    f,
+                    "'{}' argument does not accept text predicates ($text, $matches)",
+                    op
+                )
             }
             Self::BlockStructuralPredicateNotAllowed { op } => {
                 write!(
@@ -370,10 +418,7 @@ impl std::fmt::Display for ParseError {
                 f,
                 "'expect' must be a non-negative integer or a mapping of 'min' / 'max'"
             ),
-            Self::EmptySearch => write!(
-                f,
-                "'search' requires at least one of 'lexical' / 'fuzzy'"
-            ),
+            Self::EmptySearch => write!(f, "'search' requires at least one of 'lexical' / 'fuzzy'"),
         }
     }
 }
@@ -958,14 +1003,14 @@ fn build_projection_source(output: &str, v: &Value) -> Result<ProjectionSource, 
     match v {
         Value::Number(n) if n.as_i64() == Some(1) => {
             Ok(ProjectionSource::Frontmatter(FieldPath(vec![
-                output.to_string()
+                output.to_string(),
             ])))
         }
         Value::Bool(true) => Ok(ProjectionSource::Frontmatter(FieldPath(vec![
-            output.to_string()
+            output.to_string(),
         ]))),
         Value::Null => Ok(ProjectionSource::Frontmatter(FieldPath(vec![
-            output.to_string()
+            output.to_string(),
         ]))),
         Value::String(s) => {
             if s == "$blocks" {
@@ -1066,7 +1111,7 @@ fn build_sort_options(
                 return Err(ParseError::UnknownSortOption {
                     key: key.to_string(),
                     option: other.to_string(),
-                })
+                });
             }
             None => return Err(ParseError::NonStringKey),
         }
@@ -1153,7 +1198,7 @@ pub fn build_update_doc(raw: RawUpdate) -> Result<Update, ParseError> {
             other => {
                 return Err(ParseError::UnknownUpdateOperator {
                     op: other.to_string(),
-                })
+                });
             }
         }
     }
@@ -1220,7 +1265,7 @@ fn build_block_update(key: &str, value: &Value) -> Result<BlockUpdate, ParseErro
                 return Err(ParseError::UnknownBlockPayloadKey {
                     op,
                     key: other.to_string(),
-                })
+                });
             }
         }
     }
@@ -1293,10 +1338,10 @@ pub fn parse_expect(value: &Value) -> Result<Expect, ParseError> {
             if min.is_none() && max.is_none() {
                 return Err(ParseError::InvalidExpect);
             }
-            if let (Some(a), Some(b)) = (min, max) {
-                if a > b {
-                    return Err(ParseError::InvalidExpect);
-                }
+            if let (Some(a), Some(b)) = (min, max)
+                && a > b
+            {
+                return Err(ParseError::InvalidExpect);
             }
             Ok(Expect::Range { min, max })
         }
@@ -1397,13 +1442,14 @@ fn parse_key_op(value: &Value, op: &'static str) -> Result<KeyOp, ParseError> {
     if let Some(mapping) = value.as_mapping() {
         let known = ["$eq", "$ne", "$in", "$nin", "$startsWith"];
         for (k, _) in mapping {
-            if let Some(key_str) = k.as_str() {
-                if key_str.starts_with('$') && !known.contains(&key_str) {
-                    return Err(ParseError::UnknownOperator {
-                        op: key_str.to_string(),
-                        path: vec![op.to_string()],
-                    });
-                }
+            if let Some(key_str) = k.as_str()
+                && key_str.starts_with('$')
+                && !known.contains(&key_str)
+            {
+                return Err(ParseError::UnknownOperator {
+                    op: key_str.to_string(),
+                    path: vec![op.to_string()],
+                });
             }
         }
     }
@@ -1530,7 +1576,7 @@ fn parse_count_pred(value: &Value, op: &'static str) -> Result<CountPred, ParseE
                         return Err(ParseError::UnknownOperator {
                             op: other.to_string(),
                             path: vec![op.to_string()],
-                        })
+                        });
                     }
                 };
                 comparisons.push(cmp);

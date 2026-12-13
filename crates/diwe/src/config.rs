@@ -7,16 +7,16 @@ use std::{
     fs::read_to_string,
     path::{Path, PathBuf},
 };
-use toml_edit::{value, DocumentMut, Item};
+use toml_edit::{DocumentMut, Item, value};
 
 use serde::{Deserialize, Serialize};
 
 #[cfg(feature = "engine")]
-use crate::search::{parse_language, Language};
+use crate::search::{Language, parse_language};
 pub use liwe::model::config::{
-    DjotOptions, Format, FormatOptions, FormattingOptions, InlineType, LineBreakStyle, LinkType,
-    MarkdownOptions, Operation, RefsPath, RefsText, TargetType, WikiLinkPath,
-    DEFAULT_KEY_DATE_FORMAT,
+    DEFAULT_KEY_DATE_FORMAT, DjotOptions, Format, FormatOptions, FormattingOptions, InlineType,
+    LineBreakStyle, LinkType, MarkdownOptions, Operation, RefsPath, RefsText, TargetType,
+    WikiLinkPath,
 };
 
 const CONFIG_FILE_NAME: &str = "config.toml";
@@ -513,13 +513,13 @@ fn validate_date_formats(config: &Configuration) -> Result<(), String> {
         ("djot.time_format", &config.djot.time_format),
     ];
     for (name, format) in formats {
-        if let Some(format) = format {
-            if !is_valid_date_format(format) {
-                return Err(format!(
-                    "'{}' in {} is not a valid date format",
-                    format, name
-                ));
-            }
+        if let Some(format) = format
+            && !is_valid_date_format(format)
+        {
+            return Err(format!(
+                "'{}' in {} is not a valid date format",
+                format, name
+            ));
         }
     }
     Ok(())
@@ -614,10 +614,10 @@ fn add_refs_extension_field(input: &str) -> String {
         doc["markdown"] = Item::Table(toml_edit::Table::new());
     }
 
-    if let Some(Item::Table(markdown)) = doc.get_mut("markdown") {
-        if markdown.get("refs_extension").is_none() {
-            markdown.insert("refs_extension", value(""));
-        }
+    if let Some(Item::Table(markdown)) = doc.get_mut("markdown")
+        && markdown.get("refs_extension").is_none()
+    {
+        markdown.insert("refs_extension", value(""));
     }
 
     doc.to_string()
@@ -633,12 +633,11 @@ fn add_link_action(input: &str) -> String {
     if let Some(Item::Table(actions)) = doc.get_mut("actions") {
         // Check if link action already exists
         let has_link = actions.iter().any(|(_, action)| {
-            if let Item::Table(action_table) = action {
-                if let Some(Item::Value(action_type)) = action_table.get("type") {
-                    if let Some(type_str) = action_type.as_str() {
-                        return type_str == "link";
-                    }
-                }
+            if let Item::Table(action_table) = action
+                && let Some(Item::Value(action_type)) = action_table.get("type")
+                && let Some(type_str) = action_type.as_str()
+            {
+                return type_str == "link";
             }
             false
         });
@@ -677,16 +676,15 @@ fn add_default_code_actions(input: &str) -> String {
         let mut has_inline = false;
 
         for (_, action) in actions.iter() {
-            if let Item::Table(action_table) = action {
-                if let Some(Item::Value(action_type)) = action_table.get("type") {
-                    if let Some(type_str) = action_type.as_str() {
-                        match type_str {
-                            "extract" => has_extract = true,
-                            "extract_all" => has_extract_all = true,
-                            "inline" => has_inline = true,
-                            _ => {}
-                        }
-                    }
+            if let Item::Table(action_table) = action
+                && let Some(Item::Value(action_type)) = action_table.get("type")
+                && let Some(type_str) = action_type.as_str()
+            {
+                match type_str {
+                    "extract" => has_extract = true,
+                    "extract_all" => has_extract_all = true,
+                    "inline" => has_inline = true,
+                    _ => {}
                 }
             }
         }

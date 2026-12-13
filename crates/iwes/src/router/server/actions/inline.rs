@@ -1,5 +1,5 @@
 use diwe::config::InlineType;
-use liwe::operations::{inline, Changes, InlineConfig};
+use liwe::operations::{Changes, InlineConfig, inline};
 
 use super::{Action, ActionContext, ActionProvider};
 

@@ -12,7 +12,7 @@ use std::{
 use extend::ext;
 
 use assert_json_diff::assert_json_eq;
-use crossbeam_channel::{after, select, Receiver};
+use crossbeam_channel::{Receiver, after, select};
 use diwe::config::Configuration;
 use liwe::state::from_indoc;
 use lsp_server::{Connection, Message, Notification, Request, ResponseError};
@@ -24,7 +24,7 @@ use tempfile::TempDir;
 use std::time::SystemTime;
 
 use diwe::config::MarkdownOptions;
-use iwes::{main_loop, ServerParams};
+use iwes::{ServerParams, main_loop};
 
 pub struct Fixture {
     req_id: Cell<i32>,

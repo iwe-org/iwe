@@ -320,11 +320,13 @@ fn format_preserves_newlines() {
     )
     .format_document(
         uri(1).to_document_formatting_params(),
-        vec![indoc! {"
+        vec![
+            indoc! {"
             first line
             second line
             third line
         "}
-        .to_text_edit_full()],
+            .to_text_edit_full(),
+        ],
     );
 }

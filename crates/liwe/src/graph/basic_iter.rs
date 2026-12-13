@@ -1,6 +1,8 @@
-use super::graph_node::GraphNode;
 use super::Graph;
 use super::GraphContext;
+use super::graph_node::GraphNode;
+use crate::model::LineRange;
+use crate::model::NodeId;
 use crate::model::inline::text_to_inlines;
 use crate::model::node::Node;
 use crate::model::node::NodeIter;
@@ -9,8 +11,6 @@ use crate::model::node::Reference;
 use crate::model::node::ReferenceType;
 use crate::model::node::Table;
 use crate::model::node::Target;
-use crate::model::LineRange;
-use crate::model::NodeId;
 
 pub struct GraphNodePointer<'a> {
     id: NodeId,

@@ -74,14 +74,14 @@ pub fn write_artifacts(root: &Path, workspace: &str) -> Vec<String> {
         lines.push(format!("kept the existing {}", index_display(workspace)));
         return lines;
     }
-    if let Some(parent) = index.parent() {
-        if let Err(error) = create_dir_all(parent) {
-            lines.push(format!(
-                "warning: failed to create {}: {error}",
-                parent.display()
-            ));
-            return lines;
-        }
+    if let Some(parent) = index.parent()
+        && let Err(error) = create_dir_all(parent)
+    {
+        lines.push(format!(
+            "warning: failed to create {}: {error}",
+            parent.display()
+        ));
+        return lines;
     }
     match write(&index, index_document()) {
         Ok(()) => lines.push(format!("wrote {}", index_display(workspace))),

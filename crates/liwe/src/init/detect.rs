@@ -1,6 +1,6 @@
 use crate::init::evidence::Evidence;
 use crate::init::probe::Probes;
-use crate::init::settings::{defaults, Confidence, SettingId, Settings, Value};
+use crate::init::settings::{Confidence, SettingId, Settings, Value, defaults};
 
 const MAJORITY: usize = 80;
 const MIN_DATE_FILES: usize = 3;
@@ -217,26 +217,26 @@ fn detect_refs_text(settings: &mut Settings, evidence: &Evidence) {
 }
 
 fn detect_dates(settings: &mut Settings, evidence: &Evidence) {
-    if let Some((pattern, count)) = evidence.key_date_matches.dominant() {
-        if count >= MIN_DATE_FILES {
-            settings.set(
-                SettingId::KeyDateFormat,
-                Value::text(&pattern),
-                Confidence::Detected,
-                &format!("{} filenames parse as {}", count, pattern),
-            );
-        }
+    if let Some((pattern, count)) = evidence.key_date_matches.dominant()
+        && count >= MIN_DATE_FILES
+    {
+        settings.set(
+            SettingId::KeyDateFormat,
+            Value::text(&pattern),
+            Confidence::Detected,
+            &format!("{} filenames parse as {}", count, pattern),
+        );
     }
 
-    if let Some((pattern, count)) = evidence.title_date_matches.dominant() {
-        if count >= MIN_DATE_FILES {
-            settings.set(
-                SettingId::DisplayDateFormat,
-                Value::text(&pattern),
-                Confidence::Detected,
-                &format!("{} date-keyed titles parse as {}", count, pattern),
-            );
-        }
+    if let Some((pattern, count)) = evidence.title_date_matches.dominant()
+        && count >= MIN_DATE_FILES
+    {
+        settings.set(
+            SettingId::DisplayDateFormat,
+            Value::text(&pattern),
+            Confidence::Detected,
+            &format!("{} date-keyed titles parse as {}", count, pattern),
+        );
     }
 }
 

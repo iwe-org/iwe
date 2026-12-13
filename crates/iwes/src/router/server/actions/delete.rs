@@ -1,4 +1,4 @@
-use liwe::operations::{delete, Changes};
+use liwe::operations::{Changes, delete};
 
 use super::{Action, ActionContext, ActionProvider};
 

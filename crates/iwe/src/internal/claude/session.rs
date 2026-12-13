@@ -6,7 +6,7 @@ use std::time::SystemTime;
 
 use chrono::{DateTime, Duration, Local};
 use clap::Command;
-use diwe::schema::{render_reports_text, validate_pending_documents, SchemaBindings};
+use diwe::schema::{SchemaBindings, render_reports_text, validate_pending_documents};
 use liwe::model::Key;
 use liwe::query::evaluate as evaluate_filter;
 use serde_json::Value as JsonValue;
@@ -15,12 +15,12 @@ use serde_yaml::Value as YamlValue;
 use crate::internal::claude::digest::{count_user_turns, digest_claude_chunks, value_time};
 use crate::internal::claude::hook::index::session_start_preview;
 use crate::internal::claude::hook::store::{
-    flow_yaml, is_safe_id, non_empty_var, project_slug, MemoryStore,
+    MemoryStore, flow_yaml, is_safe_id, non_empty_var, project_slug,
 };
 use crate::internal::claude::prompt::unknown_invocations;
 use crate::internal::claude::record::{
-    all_session_records, load_session_record, load_session_record_or_new, mark_reminded,
-    reminded_at, save_session_record, Proposal, ProposalStatus, SessionRecord,
+    Proposal, ProposalStatus, SessionRecord, all_session_records, load_session_record,
+    load_session_record_or_new, mark_reminded, reminded_at, save_session_record,
 };
 use crate::new::normalize_content;
 use crate::schema::render_schema;
@@ -667,18 +667,18 @@ pub fn session_complete(
                 return Err(format!(
                     "--lines now: no transcript on disk for {}, so its length is unknown",
                     session
-                ))
+                ));
             }
         },
         Some(text) => match text.parse::<usize>() {
             Ok(lines) => {
-                if let Some((_, total)) = measured {
-                    if lines > total {
-                        return Err(format!(
-                            "--lines {}: {} is {} line(s) long",
-                            lines, session, total
-                        ));
-                    }
+                if let Some((_, total)) = measured
+                    && lines > total
+                {
+                    return Err(format!(
+                        "--lines {}: {} is {} line(s) long",
+                        lines, session, total
+                    ));
                 }
                 Some(lines)
             }
@@ -1021,11 +1021,12 @@ pub fn session_adopt(options: &SessionOptions, sessions: &[String]) -> Result<St
                     row.session
                 ));
             }
-            if !row.remembered && row.lines > 0 {
-                if let Ok(mut record) = load_session_record_or_new(&row.session) {
-                    record.set_size(row.size, row.lines);
-                    save_session_record(&record);
-                }
+            if !row.remembered
+                && row.lines > 0
+                && let Ok(mut record) = load_session_record_or_new(&row.session)
+            {
+                record.set_size(row.size, row.lines);
+                save_session_record(&record);
             }
             continue;
         }
@@ -1121,7 +1122,7 @@ fn session_id(current: Option<&str>, explicit: Option<&str>) -> Result<String, S
         None => {
             return Err(
                 "no session id: pass one, or run where CLAUDE_CODE_SESSION_ID is set".to_string(),
-            )
+            );
         }
     };
     if !is_safe_id(&session) {
@@ -1167,7 +1168,7 @@ fn transcript_of(
         None => {
             return Err(
                 "no session id: pass one, or run where CLAUDE_CODE_SESSION_ID is set".to_string(),
-            )
+            );
         }
     };
     if !is_safe_id(&session) {

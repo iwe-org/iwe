@@ -18,7 +18,7 @@ mod help;
 use itertools::Itertools;
 
 use diwe::config::{
-    load_config, ActionDefinition, Configuration, InlineType, LinkType, IWE_MARKER,
+    ActionDefinition, Configuration, IWE_MARKER, InlineType, LinkType, load_config,
 };
 use diwe::fs::{key_escapes_workspace, workspace_document_path, write_file_if_changed};
 use diwe::schema::{
@@ -27,46 +27,46 @@ use diwe::schema::{
 };
 use diwe::search_query::build_index;
 use diwe::stats::{
-    graph_findings, mutation_findings, KeyStatisticsReport, SimilarityIndex,
-    DEFAULT_SIMILARITY_THRESHOLD,
+    DEFAULT_SIMILARITY_THRESHOLD, KeyStatisticsReport, SimilarityIndex, graph_findings,
+    mutation_findings,
 };
 use diwe::tokens::Truncation;
 use diwe::{graph_from_path, require_documents};
 use iwe::export::{dot_details_exporter, dot_exporter, graph_data};
 use iwe::filter_args::FilterArgs;
 use iwe::find::{DocumentFinder, FindOptions};
-use iwe::init::{current_root, init_workspace, InitOptions, Overrides};
+use iwe::init::{InitOptions, Overrides, current_root, init_workspace};
 use iwe::internal::claude::{
-    digest_claude_transcript, enable_memory, enter_memory_store, policy_report, post_tool_report,
-    prompt_body, read_hook_payload, render_memory_index, session_adopt, session_brief,
-    session_complete, session_inbox, session_list, session_read, session_stage, CompleteOptions,
-    EnableOptions, SessionOptions, StageOptions,
+    CompleteOptions, EnableOptions, SessionOptions, StageOptions, digest_claude_transcript,
+    enable_memory, enter_memory_store, policy_report, post_tool_report, prompt_body,
+    read_hook_payload, render_memory_index, session_adopt, session_brief, session_complete,
+    session_inbox, session_list, session_read, session_stage,
 };
 use iwe::new::{
-    normalize_content, read_stdin, read_stdin_if_available, write_new_file, ContentOptions,
-    CreateOptions, DocumentCreator, IfExists, PreparedDocument, Variables, BODY_VARIABLE,
-    LEGACY_BODY_VARIABLE, RESERVED_VARIABLES, TITLE_VARIABLE,
+    BODY_VARIABLE, ContentOptions, CreateOptions, DocumentCreator, IfExists, LEGACY_BODY_VARIABLE,
+    PreparedDocument, RESERVED_VARIABLES, TITLE_VARIABLE, Variables, normalize_content, read_stdin,
+    read_stdin_if_available, write_new_file,
 };
 use iwe::projection_args::{parse_projection_extend, parse_projection_replace};
 use iwe::render::{FindBlockRenderer, RetrieveRenderer};
 use iwe::retrieve::{DocumentReader, RetrieveOptions};
-use iwe::stats::{render_stats, GraphStatistics};
+use iwe::stats::{GraphStatistics, render_stats};
 use liwe::collation::TitleCollator;
 use liwe::graph::{Graph, GraphContext};
 use liwe::locale::get_locale;
 use liwe::model::tree::TreeIter;
-use liwe::model::{split_raw_frontmatter, Frontmatter, Key};
+use liwe::model::{Frontmatter, Key, split_raw_frontmatter};
 use liwe::operations::{
-    attach_reference, delete_all, extract as op_extract, extract_to_key, inline as op_inline,
-    references, rename as op_rename, sections, select_reference, select_section, AttachTarget,
-    Changes, ExtractConfig, InlineConfig, SelectError,
+    AttachTarget, Changes, ExtractConfig, InlineConfig, SelectError, attach_reference, delete_all,
+    extract as op_extract, extract_to_key, inline as op_inline, references, rename as op_rename,
+    sections, select_reference, select_section,
 };
 use liwe::query::block::{
-    parse_block_predicate, BlockOp, BlockPredicate, BlockRegex, MatchesSource,
+    BlockOp, BlockPredicate, BlockRegex, MatchesSource, parse_block_predicate,
 };
 use liwe::query::{
-    check_path_segments, current_query_schema, Collation, FieldPath, Filter,
-    Projection as QueryProjection, ProjectionField, ProjectionSource, Sort as QuerySort, SortDir,
+    Collation, FieldPath, Filter, Projection as QueryProjection, ProjectionField, ProjectionSource,
+    Sort as QuerySort, SortDir, check_path_segments, current_query_schema,
 };
 
 use log::{debug, error, info};
@@ -1705,11 +1705,11 @@ fn claude_digest_command(args: ClaudeDigest) {
     };
 
     let written = writeln!(std::io::stdout(), "{}\n{}", digest.covered, digest.text);
-    if let Err(error) = written {
-        if error.kind() != std::io::ErrorKind::BrokenPipe {
-            eprintln!("error: {}", error);
-            std::process::exit(1);
-        }
+    if let Err(error) = written
+        && error.kind() != std::io::ErrorKind::BrokenPipe
+    {
+        eprintln!("error: {}", error);
+        std::process::exit(1);
     }
 }
 
@@ -1878,13 +1878,13 @@ fn retrieve_command(args: Retrieve) {
             Some(f) => liwe::query::evaluate(f, &graph),
         };
         let index = index.as_ref().expect("search graph carries an index");
-        if let Some(q) = args.lexical.as_deref() {
-            if !index.has_query_terms(q) {
-                eprintln!(
-                    "warning: --lexical query '{}' has no searchable terms after stop-word removal and stemming; it matches nothing. Try --fuzzy for common or partial words.",
-                    q
-                );
-            }
+        if let Some(q) = args.lexical.as_deref()
+            && !index.has_query_terms(q)
+        {
+            eprintln!(
+                "warning: --lexical query '{}' has no searchable terms after stop-word removal and stemming; it matches nothing. Try --fuzzy for common or partial words.",
+                q
+            );
         }
         let spec = liwe::query::SearchSpec::new(args.lexical.clone(), args.fuzzy.clone());
         let seeds = diwe::search_query::ranked(&graph, index, &candidates, &spec);
@@ -2043,13 +2043,13 @@ fn find_command(args: Find) {
 
     let output = finder.find(&options);
 
-    if let Some(q) = options.lexical.as_deref() {
-        if !index.has_query_terms(q) {
-            eprintln!(
-                "warning: --lexical query '{}' has no searchable terms after stop-word removal and stemming; it matches nothing. Try --fuzzy for common or partial words.",
-                q
-            );
-        }
+    if let Some(q) = options.lexical.as_deref()
+        && !index.has_query_terms(q)
+    {
+        eprintln!(
+            "warning: --lexical query '{}' has no searchable terms after stop-word removal and stemming; it matches nothing. Try --fuzzy for common or partial words.",
+            q
+        );
     }
 
     match args.format {
@@ -2119,7 +2119,7 @@ fn find_command(args: Find) {
 
 #[tracing::instrument(level = "debug")]
 fn count_command(args: Count) {
-    use liwe::query::{execute, CountOp, Operation, Outcome};
+    use liwe::query::{CountOp, Operation, Outcome, execute};
 
     let config = get_configuration();
     let graph = load_graph(&config);
@@ -2128,10 +2128,10 @@ fn count_command(args: Count) {
     if let Some(f) = resolve_filter(&args.selector, &graph) {
         op = op.filter(f);
     }
-    if let Some(n) = args.limit {
-        if n > 0 {
-            op = op.limit(n as u64);
-        }
+    if let Some(n) = args.limit
+        && n > 0
+    {
+        op = op.limit(n as u64);
     }
 
     match execute(&Operation::Count(op), &graph).expect("count query does not fail") {
@@ -2464,14 +2464,14 @@ fn insert_variable(
     }
 
     let name = if name == BODY_VARIABLE || name == LEGACY_BODY_VARIABLE {
-        if let Some(seen) = body_spelling.as_deref() {
-            if seen != name {
-                eprintln!(
-                    "error: '{}' and '{}' name the same variable; pass only one",
-                    seen, name
-                );
-                std::process::exit(2);
-            }
+        if let Some(seen) = body_spelling.as_deref()
+            && seen != name
+        {
+            eprintln!(
+                "error: '{}' and '{}' name the same variable; pass only one",
+                seen, name
+            );
+            std::process::exit(2);
         }
         *body_spelling = Some(name.clone());
         BODY_VARIABLE.to_string()
@@ -2638,7 +2638,7 @@ fn build_tree_node(
     project: Option<&QueryProjection>,
     visited: &mut std::collections::HashSet<Key>,
 ) -> Option<serde_yaml::Mapping> {
-    use liwe::query::project::{apply_projection, ProjectionContext};
+    use liwe::query::project::{ProjectionContext, apply_projection};
 
     graph.get_node_id(key)?;
 
@@ -2675,10 +2675,10 @@ fn build_tree_node(
         let ctx = ProjectionContext::new(graph, key);
         let projected = apply_projection(&ctx, p);
         for (k, v) in projected {
-            if let Some(s) = k.as_str() {
-                if matches!(s, "key" | "title" | "children") {
-                    continue;
-                }
+            if let Some(s) = k.as_str()
+                && matches!(s, "key" | "title" | "children")
+            {
+                continue;
             }
             node.insert(k, v);
         }
@@ -3972,8 +3972,8 @@ fn update_mutation(args: Update) {
     use liwe::query::block_update::check_document_expect;
     use liwe::query::wire::RawUpdate;
     use liwe::query::{
-        build_update_doc, check_frontmatter_parsed, execute as run_op, FindOp, Operation, Outcome,
-        UpdateOp,
+        FindOp, Operation, Outcome, UpdateOp, build_update_doc, check_frontmatter_parsed,
+        execute as run_op,
     };
     use serde_yaml::{Mapping, Value};
 
@@ -3987,16 +3987,15 @@ fn update_mutation(args: Update) {
             std::process::exit(2);
         })
     });
-    if !args.key.is_empty() {
-        if let Some(parsed) = parsed_filter.as_ref() {
-            if filter_has_top_level_key_predicate(parsed) {
-                eprintln!(
-                    "error: -k / --key conflicts with a $key predicate at the top level of --filter; \
+    if !args.key.is_empty()
+        && let Some(parsed) = parsed_filter.as_ref()
+        && filter_has_top_level_key_predicate(parsed)
+    {
+        eprintln!(
+            "error: -k / --key conflicts with a $key predicate at the top level of --filter; \
                      use --filter '$or: [{{$key: a}}, {{$key: b}}]' for OR-of-keys, or pick one source"
-                );
-                std::process::exit(2);
-            }
-        }
+        );
+        std::process::exit(2);
     }
     if let Some(parsed) = parsed_filter {
         conjuncts.push(parsed);
@@ -4372,7 +4371,7 @@ fn attach_command(args: Attach) {
 
 fn render_key_template(template: &str) -> Result<String, String> {
     use chrono::Local;
-    use minijinja::{context, Environment};
+    use minijinja::{Environment, context};
     let now = Local::now();
     let formatted = now.format("%Y-%m-%d").to_string();
     Environment::new()
@@ -4391,7 +4390,7 @@ fn render_document_template(
     config: &Configuration,
 ) -> Result<String, String> {
     use chrono::Local;
-    use minijinja::{context, Environment};
+    use minijinja::{Environment, context};
     let now = Local::now();
     let date_format = config
         .markdown
@@ -4414,9 +4413,9 @@ fn render_document_template(
 mod prompt_tests {
     use clap::CommandFactory;
     use iwe::internal::claude::enable::{STARTER_BODY, TYPED_BODY};
-    use iwe::internal::claude::prompt::{invocations, unknown_invocations, PROMPTS};
+    use iwe::internal::claude::prompt::{PROMPTS, invocations, unknown_invocations};
 
-    use super::{help, App};
+    use super::{App, help};
 
     #[test]
     fn prompts_only_invoke_commands_this_binary_has() {

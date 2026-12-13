@@ -2,7 +2,7 @@ use std::process::Command;
 
 use diwe::config::Configuration;
 use liwe::query::block::parse_block_predicate;
-use liwe::query::{current_query_schema, parse_filter_expression, parse_operation, OperationKind};
+use liwe::query::{OperationKind, current_query_schema, parse_filter_expression, parse_operation};
 use liwe::schema::compile_schema;
 use serde_yaml::Value;
 

@@ -3,11 +3,11 @@ use indoc::indoc;
 use liwe::collation::TitleCollator;
 use liwe::graph::Graph;
 use liwe::model::config::MarkdownOptions;
-use liwe::query::{execute, parse_operation, OperationKind};
 use liwe::query::{
     Collation, Filter, FindOp, Outcome, Projection, ProjectionBase, ProjectionField,
     ProjectionSource, PseudoField, Sort,
 };
+use liwe::query::{OperationKind, execute, parse_operation};
 use liwe::state::from_indoc;
 use serde_yaml::{Mapping, Value};
 

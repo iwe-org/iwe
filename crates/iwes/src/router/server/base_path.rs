@@ -7,7 +7,7 @@ use url::Url;
 
 use diwe::config::Format;
 use diwe::fs::path_crosses_symlink;
-use liwe::model::{strip_doc_extension, Key};
+use liwe::model::{Key, strip_doc_extension};
 
 pub struct BasePath {
     url: Url,

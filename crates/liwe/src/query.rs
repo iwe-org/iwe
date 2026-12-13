@@ -19,23 +19,23 @@ pub mod wire;
 
 pub use crate::collation::Collation;
 pub use builder::{
-    build_projection, build_update_doc, check_path_segments, parse_expect, parse_filter_expression,
-    parse_filter_mapping, parse_operation, ParseError,
+    ParseError, build_projection, build_update_doc, check_path_segments, parse_expect,
+    parse_filter_expression, parse_filter_mapping, parse_operation,
 };
 pub use document::{
-    is_operator_segment, BlockUpdate, BlockUpdateOp, CountCmp, CountOp, CountPred, DeleteOp,
-    Expect, FieldOp, FieldPath, Filter, FindOp, InclusionAnchor, KeyOp, Limit, Operation,
-    OperationKind, Projection, ProjectionBase, ProjectionField, ProjectionSource, PseudoField,
-    ReferenceAnchor, Sort, SortDir, Update, UpdateOp, UpdateOperator, YamlType,
+    BlockUpdate, BlockUpdateOp, CountCmp, CountOp, CountPred, DeleteOp, Expect, FieldOp, FieldPath,
+    Filter, FindOp, InclusionAnchor, KeyOp, Limit, Operation, OperationKind, Projection,
+    ProjectionBase, ProjectionField, ProjectionSource, PseudoField, ReferenceAnchor, Sort, SortDir,
+    Update, UpdateOp, UpdateOperator, YamlType, is_operator_segment,
 };
 pub use eval::evaluate;
 pub use execute::{
-    check_frontmatter_parsed, execute, execute_with_scores, strict_guard_violations, FindMatch,
-    Outcome,
+    FindMatch, Outcome, check_frontmatter_parsed, execute, execute_with_scores,
+    strict_guard_violations,
 };
 pub use schemas::{
-    current_query_schema, query_schema, query_schema_uri, CURRENT_QUERY_SCHEMA_DRAFT,
-    QUERY_SCHEMA_DRAFTS,
+    CURRENT_QUERY_SCHEMA_DRAFT, QUERY_SCHEMA_DRAFTS, current_query_schema, query_schema,
+    query_schema_uri,
 };
 pub use scores::QueryScores;
 pub use search::SearchSpec;

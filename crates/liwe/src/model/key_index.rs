@@ -5,7 +5,7 @@ use percent_encoding::percent_decode_str;
 
 use crate::model::config::WikiLinkPath;
 use crate::model::reference::Target;
-use crate::model::{strip_doc_extension, Key};
+use crate::model::{Key, strip_doc_extension};
 
 #[derive(Default)]
 pub struct KeyIndex {
@@ -250,10 +250,10 @@ impl KeyIndex {
             let mut matching = bucket
                 .iter()
                 .filter(|key| ends_with_segments_folded(key, suffix));
-            if let (Some(only), None) = (matching.next(), matching.next()) {
-                if only == target {
-                    return suffix.join("/");
-                }
+            if let (Some(only), None) = (matching.next(), matching.next())
+                && only == target
+            {
+                return suffix.join("/");
             }
         }
 

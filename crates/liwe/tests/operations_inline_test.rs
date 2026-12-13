@@ -2,9 +2,9 @@ use indoc::indoc;
 use pretty_assertions::assert_eq;
 
 use liwe::graph::{Graph, GraphContext};
-use liwe::model::config::InlineType;
 use liwe::model::Key;
-use liwe::operations::{inline, references, InlineConfig};
+use liwe::model::config::InlineType;
+use liwe::operations::{InlineConfig, inline, references};
 
 #[test]
 fn inline_self_reference_as_section_is_rejected() {

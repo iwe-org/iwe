@@ -441,7 +441,7 @@ fn transform_action_with_shell_false_and_args() {
     ignore = "executes a Unix shell command; unreliable on Windows CI runners"
 )]
 fn transform_action_with_env_vars() {
-    std::env::set_var("IWE_TEST_VAR", "expanded_value");
+    unsafe { std::env::set_var("IWE_TEST_VAR", "expanded_value") };
 
     let mut env = HashMap::new();
     env.insert("OUTPUT_VAR".to_string(), "$IWE_TEST_VAR".to_string());
@@ -484,7 +484,7 @@ fn transform_action_with_env_vars() {
             .to_code_action("Env Test", "custom.envtest"),
     );
 
-    std::env::remove_var("IWE_TEST_VAR");
+    unsafe { std::env::remove_var("IWE_TEST_VAR") };
 }
 
 #[test]

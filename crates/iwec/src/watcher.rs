@@ -5,11 +5,11 @@ use std::time::Duration;
 
 use diwe::config::Format;
 use diwe::fs::{read_md_file, workspace_document_path};
-use diwe::watcher::{start_poll_watcher, start_watcher, FsChange};
+use diwe::watcher::{FsChange, start_poll_watcher, start_watcher};
 use liwe::graph::Graph;
 use liwe::model::Key;
-use tokio::sync::mpsc::UnboundedReceiver;
 use tokio::sync::RwLock;
+use tokio::sync::mpsc::UnboundedReceiver;
 
 pub fn reload_document_from_disk(graph: &mut Graph, base_path: &Path, format: Format, key: &Key) {
     let Ok(path) = workspace_document_path(base_path, key.as_str(), format.extension()) else {

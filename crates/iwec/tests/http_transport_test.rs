@@ -2,11 +2,11 @@ use std::net::TcpListener;
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
+use rmcp::ServiceExt;
 use rmcp::model::{
-    CallToolRequestParams, ClientCapabilities, ClientInfo, ContentBlock, Implementation,
+    CallToolRequestParams, ClientCapabilities, ClientConfig, ContentBlock, Implementation,
 };
 use rmcp::transport::StreamableHttpClientTransport;
-use rmcp::ServiceExt;
 
 struct ServerProcess {
     child: Child,
@@ -41,7 +41,7 @@ async fn find_welcome_over_http(addr: &str) -> serde_json::Value {
     wait_until_listening(addr).await;
 
     let transport = StreamableHttpClientTransport::from_uri(format!("http://{addr}/mcp"));
-    let client_info = ClientInfo::new(
+    let client_info = ClientConfig::new(
         ClientCapabilities::default(),
         Implementation::new("iwec-test-client", "0.0.1"),
     );

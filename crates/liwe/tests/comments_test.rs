@@ -2,12 +2,12 @@ use crate::blocks::{and, comment, comments, matches, or, text, text_eq, within_s
 use indoc::{formatdoc, indoc};
 use liwe::graph::{Graph, GraphContext};
 use liwe::markdown::MarkdownReader;
+use liwe::model::Key;
 use liwe::model::node::Node;
 use liwe::model::tree::Tree;
-use liwe::model::Key;
-use liwe::query::block::{parse_block_predicate, BlockPredicate};
+use liwe::query::block::{BlockPredicate, parse_block_predicate};
 use liwe::query::block_eval::BlockIndex;
-use liwe::query::{evaluate, Filter};
+use liwe::query::{Filter, evaluate};
 use pretty_assertions::assert_str_eq;
 
 fn round_trip(markdown: &str) -> String {

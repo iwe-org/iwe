@@ -2,11 +2,11 @@ use crate::model::config::{DjotOptions, Format};
 use crate::model::document::{LinkType, MathType};
 use crate::model::frontmatter::UNPARSED_FRONTMATTER;
 use crate::model::inline::{
-    detect_and_strip_checkbox, push_verbatim_lines, Attributes, Inline, Inlines, TextSink,
-    TokenStream, FLATTENED_BLOCK,
+    Attributes, FLATTENED_BLOCK, Inline, Inlines, TextSink, TokenStream, detect_and_strip_checkbox,
+    push_verbatim_lines,
 };
 use crate::model::node::ColumnAlignment;
-use crate::model::writer::{code_block_body, frontmatter_to_yaml, same_list_kind, Block, Blocks};
+use crate::model::writer::{Block, Blocks, code_block_body, frontmatter_to_yaml, same_list_kind};
 use crate::model::{autolink_body, document_url};
 
 pub struct DjotWriter {}

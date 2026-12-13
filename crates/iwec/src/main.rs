@@ -13,10 +13,10 @@ use anyhow::Result;
 use clap::{Parser, ValueEnum};
 use diwe::config::load_config;
 use iwec::IweServer;
+use rmcp::ServiceExt;
 use rmcp::transport::stdio;
 use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
 use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
-use rmcp::ServiceExt;
 use tokio_util::sync::CancellationToken;
 use tracing_subscriber::EnvFilter;
 

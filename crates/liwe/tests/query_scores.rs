@@ -2,9 +2,9 @@ use std::collections::HashMap;
 
 use indoc::indoc;
 use liwe::graph::Graph;
-use liwe::model::config::MarkdownOptions;
 use liwe::model::Key;
-use liwe::query::{execute_with_scores, FindOp, Operation, Outcome, QueryScores, SearchSpec, Sort};
+use liwe::model::config::MarkdownOptions;
+use liwe::query::{FindOp, Operation, Outcome, QueryScores, SearchSpec, Sort, execute_with_scores};
 use liwe::state::from_indoc;
 
 const CORPUS: &str = indoc! {"

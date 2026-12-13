@@ -3,17 +3,17 @@ use std::io::{self, Read, Write};
 use std::path::PathBuf;
 
 use chrono::Local;
-use minijinja::value::Value as TemplateValue;
 use minijinja::Environment;
-use rand::distr::Alphanumeric;
-use rand::Rng;
+use minijinja::value::{Serde, Value as TemplateValue};
+use rand::distr::{Alphanumeric, SampleString};
+use rand::rng;
 
-use diwe::config::{Configuration, NoteTemplate, DEFAULT_KEY_DATE_FORMAT};
+use diwe::config::{Configuration, DEFAULT_KEY_DATE_FORMAT, NoteTemplate};
 use diwe::fs::{key_escapes_workspace, path_crosses_symlink};
 use liwe::graph::Graph;
 use liwe::locale::get_locale;
 use liwe::model::{
-    prepend_frontmatter, split_raw_frontmatter, strip_doc_extension, Frontmatter, Key,
+    Frontmatter, Key, prepend_frontmatter, split_raw_frontmatter, strip_doc_extension,
 };
 
 pub const BODY_VARIABLE: &str = "body";
@@ -141,7 +141,7 @@ impl<'a> DocumentCreator<'a> {
         let final_key = match if_exists {
             IfExists::Skip if file_exists => return Ok(None),
             IfExists::Fail if file_exists => {
-                return Err(format!("Document '{}' already exists", base_key))
+                return Err(format!("Document '{}' already exists", base_key));
             }
             IfExists::Suffix => self.find_available_key(&base_key),
             IfExists::Override | IfExists::Skip | IfExists::Fail => base_key.clone(),
@@ -310,7 +310,7 @@ impl<'a> DocumentCreator<'a> {
                             counter += 1;
                         }
                         IfExists::Fail | IfExists::Override => {
-                            return Err(format!("Document '{}' already exists", prepared.key))
+                            return Err(format!("Document '{}' already exists", prepared.key));
                         }
                     }
                 }
@@ -386,7 +386,7 @@ fn template_context(
 ) -> BTreeMap<String, TemplateValue> {
     let mut context: BTreeMap<String, TemplateValue> = variables
         .iter()
-        .map(|(name, value)| (name.clone(), TemplateValue::from_serialize(value)))
+        .map(|(name, value)| (name.clone(), TemplateValue::from(Serde(value))))
         .collect();
 
     if let Some(body) = context.get(BODY_VARIABLE).cloned() {
@@ -412,12 +412,7 @@ fn render_template(
 }
 
 fn generate_random_id() -> String {
-    rand::rng()
-        .sample_iter(&Alphanumeric)
-        .take(8)
-        .map(char::from)
-        .collect::<String>()
-        .to_lowercase()
+    Alphanumeric.sample_string(&mut rng(), 8).to_lowercase()
 }
 
 fn scalar_text(value: Option<&serde_yaml::Value>) -> String {

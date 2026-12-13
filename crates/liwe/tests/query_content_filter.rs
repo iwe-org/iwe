@@ -1,7 +1,7 @@
 use indoc::indoc;
 use liwe::graph::Graph;
 use liwe::model::config::MarkdownOptions;
-use liwe::query::{evaluate, parse_filter_expression, Filter};
+use liwe::query::{Filter, evaluate, parse_filter_expression};
 use liwe::state::from_indoc;
 use pretty_assertions::assert_eq;
 

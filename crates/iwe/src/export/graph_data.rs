@@ -1,7 +1,7 @@
 use itertools::Itertools;
 use liwe::{
     graph::{Graph, GraphContext},
-    model::{key_index::KeyIndex, node::NodePointer, tree::Tree, Key, NodeId},
+    model::{Key, NodeId, key_index::KeyIndex, node::NodePointer, tree::Tree},
 };
 use std::collections::{HashMap, HashSet};
 
@@ -162,15 +162,14 @@ fn build_sections(
                 _max_depth,
                 child,
             );
-        } else if child.is_reference() {
-            if let Some(ref_key) = child
+        } else if child.is_reference()
+            && let Some(ref_key) = child
                 .node
                 .reference_target()
                 .map(|target| key_index.target_key(&target))
-            {
-                cache.section_to_document.insert((tree.id, ref_key.clone()));
-                cache.document_to_document.insert((key.into(), ref_key));
-            }
+        {
+            cache.section_to_document.insert((tree.id, ref_key.clone()));
+            cache.document_to_document.insert((key.into(), ref_key));
         }
     })
 }

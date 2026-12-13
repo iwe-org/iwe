@@ -1,6 +1,6 @@
 use chrono::Locale;
 use diwe::config::LinkType;
-use liwe::operations::{extract, Changes, ExtractConfig};
+use liwe::operations::{Changes, ExtractConfig, extract};
 
 use super::{Action, ActionContext, ActionProvider};
 

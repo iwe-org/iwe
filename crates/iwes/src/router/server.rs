@@ -1,4 +1,4 @@
-use actions::{all_action_types, ActionContext, ActionProvider};
+use actions::{ActionContext, ActionProvider, all_action_types};
 use diwe::config::{Command, Configuration, FormatOptions, MarkdownOptions};
 use diwe::fs::{key_escapes_workspace, read_md_file};
 use itertools::Itertools;
@@ -8,11 +8,10 @@ use liwe::model::node::{Node, NodeIter};
 use liwe::{
     graph::{DatabaseContext, Graph, GraphContext},
     model::{
-        is_ref_url,
+        Key, NodeId, is_ref_url,
         node::NodePointer,
         reference::{ReferenceType, Target},
         tree::Tree,
-        Key, NodeId,
     },
     operations::rename,
 };

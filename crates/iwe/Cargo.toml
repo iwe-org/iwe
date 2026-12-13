@@ -66,7 +66,7 @@ harness = false
 pretty_assertions.workspace = true
 jsonschema.workspace = true
 tempfile.workspace = true
-criterion = { version = "0.7", features = ["html_reports"] }
+criterion = { version = "0.8", features = ["html_reports"] }
 
 [lints]
 workspace = true

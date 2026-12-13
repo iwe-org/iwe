@@ -6,7 +6,7 @@ use crate::init::evidence::{Evidence, SCAN_CAP};
 use crate::init::fit::Churn;
 use crate::init::notes::NotesConfidence;
 use crate::init::probe::Probes;
-use crate::init::settings::{Confidence, SettingId, Settings, Value, ALL_SETTINGS};
+use crate::init::settings::{ALL_SETTINGS, Confidence, SettingId, Settings, Value};
 
 #[derive(Debug, Serialize)]
 pub struct Report {

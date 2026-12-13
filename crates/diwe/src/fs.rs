@@ -2,8 +2,8 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 use std::{collections::HashMap, fs};
 
-use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use ignore::Match;
+use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use log::error;
 use rayon::prelude::*;
 use same_file::is_same_file;

@@ -390,10 +390,12 @@ fn test_tree_project_pseudo_content() {
     );
     assert!(root["children"].is_array());
     let child = &root["children"][0];
-    assert!(child["body"]
-        .as_str()
-        .unwrap_or_default()
-        .contains("# Child"));
+    assert!(
+        child["body"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("# Child")
+    );
 }
 
 #[test]

@@ -2,14 +2,14 @@ mod common;
 
 use std::time::Duration;
 
-use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion};
+use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
 use tempfile::TempDir;
 
 use diwe::retrieve::{DocumentReader, RetrieveOptions};
 use diwe::stats::KeyStatistics;
 use liwe::model::Key;
 use liwe::query::{
-    evaluate, execute, CountOp, Filter, FindOp, InclusionAnchor, KeyOp, Operation, ReferenceAnchor,
+    CountOp, Filter, FindOp, InclusionAnchor, KeyOp, Operation, ReferenceAnchor, evaluate, execute,
 };
 
 use common::{doc_key, generate_corpus, hub_key, load_graph, sample_keys};

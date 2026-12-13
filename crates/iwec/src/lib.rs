@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use chrono::Local;
 use diwe::config::{
-    schemas_dir_in, workspace_path_in, ActionDefinition, CompletionOptions, Configuration,
-    MarkdownOptions, NoteTemplate, DEFAULT_KEY_DATE_FORMAT,
+    ActionDefinition, CompletionOptions, Configuration, DEFAULT_KEY_DATE_FORMAT, MarkdownOptions,
+    NoteTemplate, schemas_dir_in, workspace_path_in,
 };
 use diwe::find::{DocumentFinder, FindOptions, FindOutput};
 use diwe::fs::{
@@ -18,40 +18,40 @@ use diwe::fs::{
 use diwe::require_documents;
 use diwe::retrieve::{DocumentReader, RetrieveOptions, RetrieveOutput};
 use diwe::schema::{
-    pending_from_changes, render_reports_text, validate_pending_documents,
-    validate_pending_documents_in, KeyReport,
+    KeyReport, pending_from_changes, render_reports_text, validate_pending_documents,
+    validate_pending_documents_in,
 };
 use diwe::search::Bm25Index;
 use diwe::search_query::{build_index, corpus_text};
 use diwe::stats::{
-    mutation_findings, Finding, GraphStatistics, KeyStatistics, KeyStatisticsReport,
-    SimilarityIndex,
+    Finding, GraphStatistics, KeyStatistics, KeyStatisticsReport, SimilarityIndex,
+    mutation_findings,
 };
 use diwe::tokens::Truncation;
 use liwe::collation::TitleCollator;
 use liwe::graph::{Graph, GraphContext};
 use liwe::locale::get_locale;
 use liwe::model::tree::{Tree, TreeIter};
-use liwe::model::{strip_doc_extension, Key};
+use liwe::model::{Key, strip_doc_extension};
 use liwe::operations::{
+    AttachTarget, Changes, ExtractConfig, InlineConfig, OperationError, SelectError,
     attach_reference, delete as op_delete, delete_all, extract as op_extract, extract_to_key,
     inline as op_inline, references, rename as op_rename, sections, select_reference,
-    select_section, AttachTarget, Changes, ExtractConfig, InlineConfig, OperationError,
-    SelectError,
+    select_section,
 };
 use liwe::query::cli::parse_projection;
 use liwe::query::{
-    self, execute, parse_operation, strict_guard_violations, Filter, InclusionAnchor, Operation,
-    OperationKind, Outcome, ProjectionBase,
+    self, Filter, InclusionAnchor, Operation, OperationKind, Outcome, ProjectionBase, execute,
+    parse_operation, strict_guard_violations,
 };
-use minijinja::{context, Environment};
+use minijinja::{Environment, context};
 use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::*;
 use rmcp::schemars::JsonSchema;
 use rmcp::service::RequestContext;
-use rmcp::{prompt, prompt_handler, prompt_router, tool, tool_router, RoleServer};
-use rmcp::{tool_handler, ErrorData as McpError, ServerHandler};
+use rmcp::{ErrorData as McpError, ServerHandler, tool_handler};
+use rmcp::{RoleServer, prompt, prompt_handler, prompt_router, tool, tool_router};
 use serde::{Deserialize, Serialize};
 use tokio::sync::{Mutex, RwLock};
 use watcher::reload_document_from_disk;
@@ -250,7 +250,7 @@ impl TryFrom<FindParams> for FindOptions {
                 return Err(McpError::invalid_params(
                     "project and add_fields are mutually exclusive".to_string(),
                     None,
-                ))
+                ));
             }
             (Some(s), None) => Some(
                 parse_projection(s, ProjectionBase::Empty)
@@ -1012,7 +1012,7 @@ impl IweServer {
                 return Err(McpError::invalid_params(
                     "'key' is required: it is the created document's stable identity".to_string(),
                     None,
-                ))
+                ));
             }
         };
 
@@ -1187,14 +1187,13 @@ impl IweServer {
                 };
                 let documents: Vec<_> = matches.into_iter().map(|m| m.document).collect();
                 let mut warnings = Vec::new();
-                if let Some(spec) = &find.search {
-                    if index
+                if let Some(spec) = &find.search
+                    && index
                         .as_ref()
                         .map(|idx| diwe::search_query::lexical_has_no_terms(idx, spec))
                         .unwrap_or(false)
-                    {
-                        warnings.push(diwe::search_query::no_terms_warning(spec));
-                    }
+                {
+                    warnings.push(diwe::search_query::no_terms_warning(spec));
                 }
                 to_json_result_with_warnings(&documents, &warnings)
             }
@@ -1313,7 +1312,7 @@ impl IweServer {
                 return Err(McpError::invalid_params(
                     format!("No section matches '{}'", query),
                     None,
-                ))
+                ));
             }
             Err(SelectError::Ambiguous(query, matches)) => {
                 return Err(McpError::invalid_params(
@@ -1327,19 +1326,19 @@ impl IweServer {
                             .join(", ")
                     ),
                     None,
-                ))
+                ));
             }
             Err(SelectError::OutOfRange(block, len)) => {
                 return Err(McpError::invalid_params(
                     format!("Block number {} out of range (1-{})", block, len),
                     None,
-                ))
+                ));
             }
             Err(SelectError::NoSelector) => {
                 return Err(McpError::invalid_params(
                     "Must specify section, block, or list",
                     None,
-                ))
+                ));
             }
         };
 
@@ -1421,7 +1420,7 @@ impl IweServer {
                 return Err(McpError::invalid_params(
                     format!("No reference matches '{}'", query),
                     None,
-                ))
+                ));
             }
             Err(SelectError::Ambiguous(query, matches)) => {
                 return Err(McpError::invalid_params(
@@ -1435,19 +1434,19 @@ impl IweServer {
                             .join(", ")
                     ),
                     None,
-                ))
+                ));
             }
             Err(SelectError::OutOfRange(block, len)) => {
                 return Err(McpError::invalid_params(
                     format!("Block number {} out of range (1-{})", block, len),
                     None,
-                ))
+                ));
             }
             Err(SelectError::NoSelector) => {
                 return Err(McpError::invalid_params(
                     "Must specify reference, block, or list",
                     None,
-                ))
+                ));
             }
         };
 
@@ -1817,8 +1816,8 @@ impl ServerHandler for IweServer {
             .await
     }
 
-    fn get_info(&self) -> ServerInfo {
-        ServerInfo::new(
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(
             ServerCapabilities::builder()
                 .enable_tools()
                 .enable_prompts()
@@ -2118,13 +2117,13 @@ impl IweServer {
                 return Err(McpError::invalid_params(
                     format!("Action '{}' is not an extract action", name),
                     None,
-                ))
+                ));
             }
             None => {
                 return Err(McpError::invalid_params(
                     format!("Action '{}' not found", name),
                     None,
-                ))
+                ));
             }
         };
         Ok(ExtractConfig {
@@ -2153,8 +2152,8 @@ impl IweServer {
             .template_from_str(template)
             .map_err(|e| format!("invalid key template: {}", e))?
             .render(context! {
-                today => formatted,
-                now => formatted,
+                today => &formatted,
+                now => &formatted,
             })
             .map_err(|e| format!("key template rendering failed: {}", e))
     }
@@ -2172,8 +2171,8 @@ impl IweServer {
             .template_from_str(template)
             .map_err(|e| format!("invalid document template: {}", e))?
             .render(context! {
-                today => formatted,
-                now => formatted,
+                today => &formatted,
+                now => &formatted,
                 content => content,
             })
             .map_err(|e| format!("document template rendering failed: {}", e))

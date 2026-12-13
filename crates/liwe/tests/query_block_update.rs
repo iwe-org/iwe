@@ -1,11 +1,11 @@
 use indoc::indoc;
 use liwe::graph::Graph;
 use liwe::graph::GraphContext;
+use liwe::model::Key;
 use liwe::model::config::{DjotOptions, FormatOptions, MarkdownOptions};
 use liwe::model::node::NodeIter;
-use liwe::model::Key;
 use liwe::query::block_update::plan_and_apply;
-use liwe::query::{execute, parse_operation, Operation, OperationKind, Outcome};
+use liwe::query::{Operation, OperationKind, Outcome, execute, parse_operation};
 use liwe::state::{from_indoc, to_indoc};
 use pretty_assertions::assert_str_eq;
 

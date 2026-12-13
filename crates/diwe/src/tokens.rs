@@ -1,6 +1,6 @@
 use std::sync::OnceLock;
 
-use tiktoken_rs::{o200k_base, CoreBPE};
+use tiktoken_rs::{CoreBPE, o200k_base};
 
 fn bpe() -> &'static CoreBPE {
     static BPE: OnceLock<CoreBPE> = OnceLock::new();

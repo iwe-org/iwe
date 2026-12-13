@@ -1,6 +1,6 @@
 use crate::model::config::{Format, RefsPath};
 use crate::model::frontmatter::UNPARSED_FRONTMATTER;
-use crate::model::inline::{prepend_checkbox, Inline, Inlines};
+use crate::model::inline::{Inline, Inlines, prepend_checkbox};
 use crate::model::node::{Node, NodeIter, Reference, ReferenceType, Target};
 use crate::model::writer::Block;
 

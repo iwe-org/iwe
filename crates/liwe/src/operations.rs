@@ -10,15 +10,15 @@ mod rename;
 mod select;
 mod util;
 
-pub use attach::{attach_reference, AttachTarget};
+pub use attach::{AttachTarget, attach_reference};
 pub use changes::{Changes, OperationError};
 pub use config::{ExtractConfig, InlineConfig};
 pub use delete::{delete, delete_all};
 pub use extract::{extract, extract_all, extract_to_key};
-pub use fragment::{defined_footnote_labels, parse_fragment_in_page, ParsedFragment};
+pub use fragment::{ParsedFragment, defined_footnote_labels, parse_fragment_in_page};
 pub use inline::inline;
 pub use rename::rename;
 pub use select::{
-    references, sections, select_reference, select_section, InclusionRef, SectionRef, SelectError,
+    InclusionRef, SectionRef, SelectError, references, sections, select_reference, select_section,
 };
-pub use util::{format_target_key, string_to_slug, KeyFormatContext};
+pub use util::{KeyFormatContext, format_target_key, string_to_slug};

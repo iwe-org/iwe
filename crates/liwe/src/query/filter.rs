@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 use serde_yaml::{Mapping, Number, Value};
 
-use crate::query::document::{is_operator_segment, FieldOp, FieldPath, YamlType};
+use crate::query::document::{FieldOp, FieldPath, YamlType, is_operator_segment};
 
 #[derive(Debug)]
 pub enum Resolution<'a> {
@@ -82,10 +82,10 @@ pub fn match_field_op(op: &FieldOp, value: Option<&Value>) -> bool {
 }
 
 fn eq_with_membership(field: &Value, target: &Value) -> bool {
-    if let Value::Sequence(seq) = field {
-        if !matches!(target, Value::Sequence(_) | Value::Mapping(_)) {
-            return seq.iter().any(|elem| deep_eq(elem, target));
-        }
+    if let Value::Sequence(seq) = field
+        && !matches!(target, Value::Sequence(_) | Value::Mapping(_))
+    {
+        return seq.iter().any(|elem| deep_eq(elem, target));
     }
     deep_eq(field, target)
 }
@@ -99,10 +99,10 @@ fn cmp_with_membership(
         None => return false,
         Some(v) => v,
     };
-    if let Value::Sequence(seq) = v {
-        if !matches!(target, Value::Sequence(_) | Value::Mapping(_)) {
-            return seq.iter().any(|elem| pred(cmp_ordered(elem, target)));
-        }
+    if let Value::Sequence(seq) = v
+        && !matches!(target, Value::Sequence(_) | Value::Mapping(_))
+    {
+        return seq.iter().any(|elem| pred(cmp_ordered(elem, target)));
     }
     pred(cmp_ordered(v, target))
 }

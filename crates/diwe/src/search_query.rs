@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
-use fuzzy_matcher::skim::SkimMatcherV2;
 use fuzzy_matcher::FuzzyMatcher;
+use fuzzy_matcher::skim::SkimMatcherV2;
 use rayon::prelude::*;
 
 use liwe::graph::Graph;
@@ -9,7 +9,7 @@ use liwe::model::Key;
 use liwe::query::block_update::EvalError;
 use liwe::query::{self, Operation, Outcome, QueryScores, SearchSpec};
 
-use crate::search::{rrf_weight, Bm25Index, Language};
+use crate::search::{Bm25Index, Language, rrf_weight};
 
 const PARALLEL_BUILD_THRESHOLD: usize = 128;
 

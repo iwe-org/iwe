@@ -1,7 +1,7 @@
 use clap::Args;
 
 use liwe::model::Key;
-use liwe::query::{parse_filter_expression, Filter, InclusionAnchor, KeyOp, ReferenceAnchor};
+use liwe::query::{Filter, InclusionAnchor, KeyOp, ReferenceAnchor, parse_filter_expression};
 
 const LEGACY_ALIAS_DEPTH: u32 = 1;
 
@@ -36,11 +36,7 @@ impl KeyDepth {
 
 fn resolve_depth(explicit: Option<u8>, default: Option<u8>) -> u32 {
     let raw = explicit.or(default).unwrap_or(1);
-    if raw == 0 {
-        u32::MAX
-    } else {
-        u32::from(raw)
-    }
+    if raw == 0 { u32::MAX } else { u32::from(raw) }
 }
 
 #[derive(Debug, Args, Clone, Default)]

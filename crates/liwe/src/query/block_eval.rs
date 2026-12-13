@@ -5,15 +5,15 @@ use crate::graph::{Graph, GraphContext};
 use crate::model::config::{Format, FormatOptions, MarkdownOptions};
 use crate::model::ids::alloc_node_id;
 use crate::model::inline::{
-    collect_comments, comments_to_placeholders, footnote_label_key, to_plain_text,
-    without_comments, FootnoteLabels, Inlines,
+    FootnoteLabels, Inlines, collect_comments, comments_to_placeholders, footnote_label_key,
+    to_plain_text, without_comments,
 };
 use crate::model::key_index::KeyIndex;
 use crate::model::node::Node;
 use crate::model::projector::Projector;
 use crate::model::reference::{ReferenceType, Target as RefTarget};
 use crate::model::tree::{Tree, TreeIter};
-use crate::model::writer::{blocks_to_markdown_sparce, Block};
+use crate::model::writer::{Block, blocks_to_markdown_sparce};
 use crate::model::{Key, NodeId};
 use crate::query::block::{BlockOp, BlockPredicate, BlockType, MatchesSource};
 
@@ -268,10 +268,10 @@ impl BlockIndex {
     }
 
     pub fn display_line(&self, i: usize) -> String {
-        if let Some(text) = &self.blocks[i].own_text {
-            if let Some(line) = text.lines().next() {
-                return line.to_string();
-            }
+        if let Some(text) = &self.blocks[i].own_text
+            && let Some(line) = text.lines().next()
+        {
+            return line.to_string();
         }
         if let (Node::Reference(_), Some(key)) =
             (&self.blocks[i].node, self.blocks[i].ref_targets.first())
