@@ -8,7 +8,7 @@ use diwe::search::{Bm25Index, Language};
 use liwe::graph::Graph;
 use liwe::model::State;
 use rand::rngs::StdRng;
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 
 const CATEGORIES: &[&str] = &["alpha", "beta", "gamma", "delta"];
 const STATUSES: &[&str] = &["draft", "published", "scheduled"];

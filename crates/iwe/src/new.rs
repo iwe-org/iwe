@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use chrono::Local;
 use minijinja::Environment;
 use minijinja::value::Value as TemplateValue;
-use rand::Rng;
-use rand::distr::Alphanumeric;
+use rand::distr::{Alphanumeric, SampleString};
+use rand::rng;
 
 use diwe::config::{Configuration, DEFAULT_KEY_DATE_FORMAT, NoteTemplate};
 use diwe::fs::{key_escapes_workspace, path_crosses_symlink};
@@ -412,12 +412,7 @@ fn render_template(
 }
 
 fn generate_random_id() -> String {
-    rand::rng()
-        .sample_iter(&Alphanumeric)
-        .take(8)
-        .map(char::from)
-        .collect::<String>()
-        .to_lowercase()
+    Alphanumeric.sample_string(&mut rng(), 8).to_lowercase()
 }
 
 fn scalar_text(value: Option<&serde_yaml::Value>) -> String {
