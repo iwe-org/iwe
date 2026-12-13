@@ -39,7 +39,7 @@ stop-words = { workspace = true, optional = true }
 unicode-segmentation = { workspace = true, optional = true }
 deunicode = { workspace = true, optional = true }
 fuzzy-matcher = { workspace = true, optional = true }
-notify = { version = "8", optional = true }
+notify = { version = "9", optional = true }
 
 [features]
 default = ["engine"]
