@@ -897,6 +897,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fancy-regex"
+version = "0.21.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4c0c707940e9d2a4b631e00c38ca68e562893adadfb411ec81e4dad22e052f2"
+dependencies = [
+ "bit-set",
+ "regex-automata",
+ "regex-syntax",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1588,7 +1599,7 @@ dependencies = [
  "graphviz-rust",
  "indoc",
  "itertools 0.16.0",
- "jsonschema",
+ "jsonschema 0.66.0",
  "liwe",
  "log",
  "mimalloc",
@@ -1737,16 +1748,56 @@ dependencies = [
  "getrandom 0.3.4",
  "idna",
  "itoa",
- "jsonschema-regex",
+ "jsonschema-regex 0.47.0",
  "num-cmp",
  "num-traits",
  "percent-encoding",
- "referencing",
+ "referencing 0.47.0",
  "regex",
  "serde",
  "serde_json",
  "unicode-general-category",
  "uuid-simd",
+]
+
+[[package]]
+name = "jsonschema"
+version = "0.66.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1b57785680d0f569e72def6e0580e49621fa807274aaf2286e251704c882d5b3"
+dependencies = [
+ "ahash",
+ "bytecount",
+ "data-encoding",
+ "email_address",
+ "fancy-regex 0.21.0",
+ "itoa",
+ "jsonschema-graph",
+ "jsonschema-regex 0.66.0",
+ "jsonschema-value",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
+ "percent-encoding",
+ "referencing 0.66.0",
+ "regex",
+ "serde",
+ "serde_json",
+ "strum",
+ "unicode-general-category",
+ "uuid-simd",
+]
+
+[[package]]
+name = "jsonschema-graph"
+version = "0.66.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ed747ab4744d881ecbcdcca192ec788eab249e8a2fadce2aa7c1aaef7e9cc712"
+dependencies = [
+ "ahash",
+ "jsonschema-value",
+ "referencing 0.66.0",
+ "serde_json",
 ]
 
 [[package]]
@@ -1756,6 +1807,29 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee0b351864e7ffbc5db9273daf7fa1b4d5177b0946713d667ca571b83c0b4045"
 dependencies = [
  "regex-syntax",
+]
+
+[[package]]
+name = "jsonschema-regex"
+version = "0.66.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "04286cb54546e126e4faada8d582643c2e77e7ca201f8f9c058629c3edecadbc"
+dependencies = [
+ "regex-syntax",
+]
+
+[[package]]
+name = "jsonschema-value"
+version = "0.66.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "192e8a8cf9df479487b77fb470128c7191403130d5eee90981e96181d86e46d6"
+dependencies = [
+ "ahash",
+ "bytecount",
+ "memchr",
+ "num-traits",
+ "serde_json",
+ "zmij",
 ]
 
 [[package]]
@@ -2537,6 +2611,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "referencing"
+version = "0.66.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "859a03ebaea08f572668950b18f81bfa8e7f1065bf81fb18ade96a3b6c2dd533"
+dependencies = [
+ "ahash",
+ "fluent-uri 0.4.1",
+ "hashbrown 0.17.2",
+ "itoa",
+ "micromap",
+ "parking_lot",
+ "percent-encoding",
+ "serde_json",
+]
+
+[[package]]
 name = "regex"
 version = "1.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2752,7 +2842,7 @@ version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "78c1ec54da5e4ef9df2937d6410a70448429f38a5e6e69aad365888f2f702a03"
 dependencies = [
- "jsonschema",
+ "jsonschema 0.47.0",
  "regex",
  "serde",
  "serde_json",
@@ -2992,6 +3082,27 @@ name = "strsim"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
+
+[[package]]
+name = "strum"
+version = "0.28.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9628de9b8791db39ceda2b119bbe13134770b56c138ec1d3af810d045c04f9bd"
+dependencies = [
+ "strum_macros",
+]
+
+[[package]]
+name = "strum_macros"
+version = "0.28.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ab85eea0270ee17587ed4156089e10b9e6880ee688791d45a905f5b1ca36f664"
+dependencies = [
+ "heck",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "syn"
