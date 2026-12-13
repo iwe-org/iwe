@@ -282,27 +282,32 @@ impl CmarkTableWriter {
             .collect();
 
         let num_cols = header.len();
-        let mut widths: Vec<usize> = header_strs.iter().map(|s| s.chars().count()).collect();
+        let padded = self.options.formatting.table_padding();
+        let mut widths: Vec<usize> = vec![3; header_strs.len()];
 
-        for row in &row_strs {
-            for (i, cell) in row.iter().enumerate() {
-                if i < widths.len() {
-                    widths[i] = widths[i].max(cell.chars().count());
+        if padded {
+            for cells in std::iter::once(&header_strs).chain(row_strs.iter()) {
+                for (i, cell) in cells.iter().enumerate() {
+                    if i < widths.len() {
+                        widths[i] = widths[i].max(cell.chars().count());
+                    }
                 }
             }
         }
 
-        for w in &mut widths {
-            if *w < 3 {
-                *w = 3;
+        let cell_width = |i: usize| {
+            if padded {
+                widths.get(i).copied().unwrap_or(3)
+            } else {
+                0
             }
-        }
+        };
 
         let mut result = String::new();
 
         result.push('|');
         for (i, cell) in header_strs.iter().enumerate() {
-            let width = widths.get(i).copied().unwrap_or(3);
+            let width = cell_width(i);
             result.push(' ');
             result.push_str(&pad_cell(cell, width, alignment.get(i).copied()));
             result.push_str(" |");
@@ -312,7 +317,11 @@ impl CmarkTableWriter {
         result.push('|');
         for (i, &width) in widths.iter().enumerate() {
             let al = alignment.get(i).copied().unwrap_or(ColumnAlignment::None);
-            result.push_str(&separator_cell(width, al));
+            if padded {
+                result.push_str(&separator_cell(width, al));
+            } else {
+                result.push_str(minimal_separator_cell(al));
+            }
             result.push('|');
         }
         result.push('\n');
@@ -321,7 +330,7 @@ impl CmarkTableWriter {
             result.push('|');
             for i in 0..num_cols {
                 let cell = row.get(i).map(|s| s.as_str()).unwrap_or("");
-                let width = widths.get(i).copied().unwrap_or(3);
+                let width = cell_width(i);
                 result.push(' ');
                 result.push_str(&pad_cell(cell, width, alignment.get(i).copied()));
                 result.push_str(" |");
@@ -356,6 +365,15 @@ fn separator_cell(width: usize, alignment: ColumnAlignment) -> String {
         ColumnAlignment::Right => format!("{}:", "-".repeat(width + 1)),
         ColumnAlignment::Center => format!(":{}:", "-".repeat(width)),
         ColumnAlignment::None => format!(" {} ", "-".repeat(width)),
+    }
+}
+
+fn minimal_separator_cell(alignment: ColumnAlignment) -> &'static str {
+    match alignment {
+        ColumnAlignment::Left => ":--",
+        ColumnAlignment::Right => "--:",
+        ColumnAlignment::Center => ":-:",
+        ColumnAlignment::None => "---",
     }
 }
 

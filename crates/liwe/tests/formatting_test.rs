@@ -480,6 +480,7 @@ fn valid_values_preserved_after_validation() {
         line_break_style: Some(LineBreakStyle::Spaces),
         preserve_newlines: Some(true),
         normalize_header_levels: Some(true),
+        table_padding: Some(false),
     }
     .validated();
 
@@ -499,6 +500,7 @@ fn valid_values_preserved_after_validation() {
     assert_eq!(formatting.line_break_marker(), "  \n");
     assert_eq!(formatting.preserve_newlines(), true);
     assert_eq!(formatting.normalize_header_levels(), true);
+    assert_eq!(formatting.table_padding(), false);
 }
 
 #[test]
@@ -1283,6 +1285,65 @@ fn normalize_header_levels_keeps_nesting() {
             ..Default::default()
         },
     );
+}
+
+#[test]
+fn table_cells_are_padded_by_default() {
+    compare(
+        indoc! {"
+        | name        | value |
+        | ----------- |------:|
+        | short       |     1 |
+        | longer cell |    22 |
+        "},
+        indoc! {"
+        | name | value |
+        |---|--:|
+        | short | 1 |
+        | longer cell | 22 |
+        "},
+        FormattingOptions::default(),
+    );
+}
+
+#[test]
+fn table_padding_off_writes_cells_as_is() {
+    compare(
+        indoc! {"
+        | name | value | flag | note |
+        |---|:--|:-:|--:|
+        | short | 1 | a |  |
+        | longer cell | 22 | b | c |
+        "},
+        indoc! {"
+        | name        | value | flag | note |
+        |---|:--|:-:|--:|
+        | short       | 1     |  a   |      |
+        | longer cell | 22    |  b   |    c |
+        "},
+        FormattingOptions {
+            table_padding: Some(false),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
+fn table_padding_off_is_idempotent() {
+    let formatting = FormattingOptions {
+        table_padding: Some(false),
+        ..Default::default()
+    };
+    let once = normalize_with(
+        indoc! {"
+        | name        | value |
+        | ----------- | ----: |
+        | longer cell |    22 |
+        "},
+        formatting.clone(),
+    );
+    let twice = normalize_with(&once, formatting);
+    assert_str_eq!(once, twice);
 }
 
 fn compare(expected: &str, input: &str, formatting: FormattingOptions) {

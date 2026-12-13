@@ -15,6 +15,7 @@ iwe normalize
 | Link title sync          | Rewrites link text to the target document's title (opt-in, off by default; enable with `refs_text = "normalize"`) |
 | Link path rewriting      | Writes each link path per the `refs_path` setting                 |
 | Header levels            | Keeps heading levels as written, including skipped levels and documents that start below `#`; with `normalize_header_levels` on, rewrites them from the document structure |
+| Table formatting         | Pads table cells to their column width; with `table_padding = false`, writes cells as is with a minimal delimiter row |
 | List renumbering         | Fixes ordered list numbering (1, 2, 3...)          |
 | Whitespace normalization | Standardizes newlines and indentation              |
 | List formatting          | Ensures consistent list item formatting            |

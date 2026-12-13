@@ -533,5 +533,6 @@ pub fn formatting_options(settings: &Settings) -> FormattingOptions {
         },
         preserve_newlines: changed_bool(settings, &baseline, SettingId::PreserveNewlines),
         normalize_header_levels: None,
+        table_padding: None,
     }
 }
