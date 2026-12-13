@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use super::document::LinkType;
+use crate::markdown::reader::{parses_to_events, single_paragraph_events};
 use crate::model::autolink_body;
 use crate::model::config::{Format, MarkdownOptions};
 use crate::model::document::{DocumentInline, DocumentInlines, MathType};
@@ -465,7 +466,7 @@ impl TextSink for TokenStream {
 #[derive(Clone, Copy, PartialEq)]
 enum LinePos {
     Start,
-    AfterDigits,
+    AfterDigits(bool),
     Mid,
 }
 
@@ -574,6 +575,35 @@ impl<'a> EscapeCtx<'a> {
         }
     }
 
+    fn relaxed(self, inlines: &Inlines, options: &MarkdownOptions, pos: LinePos) -> EscapeCtx<'a> {
+        if !self.asterisk_pair && !self.underscore_pair {
+            return self;
+        }
+        let render = |ctx: EscapeCtx<'_>| {
+            let mut out = String::new();
+            render_inlines(inlines, options, &mut out, ctx, pos);
+            out
+        };
+        let strict = render(self);
+        let Some(strict_events) = single_paragraph_events(&strict) else {
+            return self;
+        };
+        let mut candidates = vec![(false, false)];
+        if self.asterisk_pair && self.underscore_pair {
+            candidates.push((true, false));
+            candidates.push((false, true));
+        }
+        candidates
+            .into_iter()
+            .map(|(asterisk_pair, underscore_pair)| EscapeCtx {
+                asterisk_pair,
+                underscore_pair,
+                ..self
+            })
+            .find(|candidate| parses_to_events(&render(*candidate), &strict_events))
+            .unwrap_or(self)
+    }
+
     fn nested(self) -> EscapeCtx<'a> {
         EscapeCtx {
             line: LineKind::Inline,
@@ -602,7 +632,11 @@ fn render_block_inlines<S: TextSink>(
     labels: &FootnoteLabels,
     out: &mut S,
 ) {
-    let ctx = EscapeCtx::for_inlines(inlines, options, LineKind::First, labels);
+    let ctx = EscapeCtx::for_inlines(inlines, options, LineKind::First, labels).relaxed(
+        inlines,
+        options,
+        LinePos::Start,
+    );
     render_inlines(inlines, options, out, ctx, LinePos::Start);
 }
 
@@ -661,7 +695,7 @@ fn render_inline<S: TextSink>(
             if text.is_empty() {
                 pos
             } else if pos != LinePos::Mid && text.chars().all(|c| c.is_ascii_digit()) {
-                LinePos::AfterDigits
+                LinePos::AfterDigits(pos != LinePos::Start || is_number_one(text))
             } else {
                 LinePos::Mid
             }
@@ -1053,7 +1087,7 @@ fn escape_str<S: TextSink>(
     let ordered_rules = ctx.line != LineKind::Inline;
     let block_start = line_start && ordered_rules;
     let needs_scan = block_start
-        || (ordered_rules && pos == LinePos::AfterDigits)
+        || (ordered_rules && matches!(pos, LinePos::AfterDigits(_)))
         || text.bytes().any(|b| {
             matches!(
                 b,
@@ -1122,9 +1156,17 @@ fn escape_str<S: TextSink>(
             '~' if lead => chars.iter().take_while(|&&c| c == '~').count() >= 3,
             '-' | '+' if lead => trailing_marker_space,
             '.' | ')' if ordered_rules => {
+                let first_line = ctx.line == LineKind::First;
                 trailing_marker_space
-                    && ((pos == LinePos::AfterDigits && i == 0)
-                        || (line_start && i > 0 && chars[..i].iter().all(|c| c.is_ascii_digit())))
+                    && match pos {
+                        LinePos::AfterDigits(one) if i == 0 => first_line || one,
+                        LinePos::Start
+                            if i > 0 && chars[..i].iter().all(|c| c.is_ascii_digit()) =>
+                        {
+                            first_line || is_number_one(&chars[..i].iter().collect::<String>())
+                        }
+                        _ => false,
+                    }
             }
             _ => false,
         };
@@ -1377,7 +1419,14 @@ fn escaped_line_start(line: &[&str]) -> Option<String> {
         line.len() == 1 && (bytes.iter().all(|b| *b == b'-') || bytes.iter().all(|b| *b == b'='));
     let footnote =
         footnote_marker_label(token).is_some_and(|label| token[label.len() + 3..].starts_with(':'));
-    if bullet || quote || heading || underline || footnote || starts_html_block(token) {
+    if bullet
+        || quote
+        || heading
+        || underline
+        || footnote
+        || is_rule_line(line)
+        || starts_html_block(token)
+    {
         return Some(format!("\\{token}"));
     }
     if let Some(run) = code_fence_run(line) {
@@ -1389,6 +1438,7 @@ fn escaped_line_start(line: &[&str]) -> Option<String> {
         if matches!(marker, b'.' | b')')
             && !digits.is_empty()
             && digits.iter().all(u8::is_ascii_digit)
+            && is_number_one(&token[..token.len() - 1])
         {
             return Some(format!(
                 "{}\\{}",
@@ -1398,6 +1448,18 @@ fn escaped_line_start(line: &[&str]) -> Option<String> {
         }
     }
     None
+}
+
+fn is_rule_line(line: &[&str]) -> bool {
+    let mut chars = line.iter().flat_map(|token| token.chars());
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    matches!(first, '-' | '*' | '_') && chars.clone().all(|c| c == first) && chars.count() >= 2
+}
+
+fn is_number_one(digits: &str) -> bool {
+    digits.parse::<u64>() == Ok(1)
 }
 
 fn starts_html_block(token: &str) -> bool {
@@ -1589,7 +1651,11 @@ pub(crate) fn inlines_to_markdown_with_labels(
     labels: &FootnoteLabels,
 ) -> String {
     let mut out = String::new();
-    let ctx = EscapeCtx::for_inlines(content, options, LineKind::Inline, labels);
+    let ctx = EscapeCtx::for_inlines(content, options, LineKind::Inline, labels).relaxed(
+        content,
+        options,
+        LinePos::Mid,
+    );
     render_inlines(content, options, &mut out, ctx, LinePos::Mid);
     out
 }

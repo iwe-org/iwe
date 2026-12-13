@@ -16,6 +16,7 @@ iwe normalize
 | Link path rewriting      | Writes each link path per the `refs_path` setting                 |
 | Header levels            | Keeps heading levels as written, including skipped levels and documents that start below `#`; with `normalize_header_levels` on, rewrites them from the document structure |
 | Table formatting         | Pads table cells to their column width; with `table_padding = false`, writes cells as is with a minimal delimiter row |
+| Escapes                  | Adds a backslash only where a character would otherwise change the meaning (start emphasis, a list, a heading); `file_name_v2`, `____` or a `7.` on a wrapped line are written as is |
 | List renumbering         | Fixes ordered list numbering (1, 2, 3...)          |
 | Whitespace normalization | Standardizes newlines and indentation              |
 | List formatting          | Ensures consistent list item formatting            |

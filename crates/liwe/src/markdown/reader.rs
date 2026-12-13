@@ -595,6 +595,35 @@ fn comment_block_bodies(html: &str) -> Option<Vec<(usize, &str)>> {
     (!comments.is_empty()).then_some(comments)
 }
 
+pub(crate) fn single_paragraph_events(content: &str) -> Option<Vec<pulldown_cmark::Event<'_>>> {
+    let events = markdown_events(content);
+    let single_paragraph = matches!(events.first(), Some(Start(Tag::Paragraph)))
+        && matches!(events.last(), Some(End(TagEnd::Paragraph)))
+        && events
+            .iter()
+            .filter(|event| matches!(event, Start(Tag::Paragraph)))
+            .count()
+            == 1;
+    single_paragraph.then_some(events)
+}
+
+pub(crate) fn parses_to_events(content: &str, expected: &[pulldown_cmark::Event<'_>]) -> bool {
+    markdown_events(content).as_slice() == expected
+}
+
+fn markdown_events(content: &str) -> Vec<pulldown_cmark::Event<'_>> {
+    let mut events: Vec<pulldown_cmark::Event<'_>> = Vec::new();
+    for event in Parser::new_ext(content, BODY_PARSER_OPTIONS) {
+        match (events.last_mut(), event) {
+            (Some(Text(previous)), Text(text)) => {
+                *previous = format!("{previous}{text}").into();
+            }
+            (_, event) => events.push(event),
+        }
+    }
+    events
+}
+
 fn normalize_line_endings(content: &str) -> String {
     content.replace("\r\n", "\n").replace('\r', "\n")
 }

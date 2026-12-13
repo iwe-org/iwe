@@ -664,6 +664,51 @@ fn wrap_column_wraps_long_paragraph() {
 }
 
 #[test]
+fn wrap_column_does_not_escape_ordered_marker_moved_to_line_start() {
+    compare(
+        indoc! {"
+        alpha beta gamma delta epsilon
+        7. zeta eta theta
+        "},
+        "alpha beta gamma delta epsilon 7. zeta eta theta",
+        FormattingOptions {
+            wrap_column: Some(30),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
+fn wrap_column_escapes_first_ordered_marker_moved_to_line_start() {
+    compare(
+        indoc! {"
+        alpha beta gamma delta epsilon
+        1\\. zeta eta theta
+        "},
+        "alpha beta gamma delta epsilon 1\\. zeta eta theta",
+        FormattingOptions {
+            wrap_column: Some(30),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
+fn wrap_column_escapes_rule_moved_to_line_start() {
+    compare(
+        indoc! {"
+        alpha beta gamma delta epsilon
+        \\____
+        "},
+        "alpha beta gamma delta epsilon ____",
+        FormattingOptions {
+            wrap_column: Some(30),
+            ..Default::default()
+        },
+    );
+}
+
+#[test]
 fn wrap_column_wraps_each_segment_between_preserved_breaks() {
     compare(
         indoc! {"
