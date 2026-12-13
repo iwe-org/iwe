@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::iter::once;
 use std::ops::Range;
 
@@ -596,7 +597,7 @@ fn comment_block_bodies(html: &str) -> Option<Vec<(usize, &str)>> {
 }
 
 pub(crate) fn single_paragraph_events(content: &str) -> Option<Vec<pulldown_cmark::Event<'_>>> {
-    let events = markdown_events(content);
+    let events = markdown_events(content).events;
     let single_paragraph = matches!(events.first(), Some(Start(Tag::Paragraph)))
         && matches!(events.last(), Some(End(TagEnd::Paragraph)))
         && events
@@ -607,13 +608,22 @@ pub(crate) fn single_paragraph_events(content: &str) -> Option<Vec<pulldown_cmar
     single_paragraph.then_some(events)
 }
 
-pub(crate) fn parses_to_events(content: &str, expected: &[pulldown_cmark::Event<'_>]) -> bool {
-    markdown_events(content).as_slice() == expected
+pub(crate) struct MarkdownEvents<'a> {
+    pub events: Vec<pulldown_cmark::Event<'a>>,
+    pub emphasis_delimiters: HashSet<usize>,
 }
 
-fn markdown_events(content: &str) -> Vec<pulldown_cmark::Event<'_>> {
+pub(crate) fn markdown_events(content: &str) -> MarkdownEvents<'_> {
     let mut events: Vec<pulldown_cmark::Event<'_>> = Vec::new();
-    for event in Parser::new_ext(content, BODY_PARSER_OPTIONS) {
+    let mut emphasis_delimiters = HashSet::new();
+    for (event, range) in Parser::new_ext(content, BODY_PARSER_OPTIONS).into_offset_iter() {
+        let delimiter_width = match event {
+            Start(Tag::Emphasis) => 1,
+            Start(Tag::Strong) => 2,
+            _ => 0,
+        };
+        emphasis_delimiters.extend(range.start..range.start + delimiter_width);
+        emphasis_delimiters.extend(range.end - delimiter_width..range.end);
         match (events.last_mut(), event) {
             (Some(Text(previous)), Text(text)) => {
                 *previous = format!("{previous}{text}").into();
@@ -621,7 +631,10 @@ fn markdown_events(content: &str) -> Vec<pulldown_cmark::Event<'_>> {
             (_, event) => events.push(event),
         }
     }
-    events
+    MarkdownEvents {
+        events,
+        emphasis_delimiters,
+    }
 }
 
 fn normalize_line_endings(content: &str) -> String {

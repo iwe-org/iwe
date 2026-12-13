@@ -302,6 +302,46 @@ fn literal_underscores_next_to_emphasis_are_not_escaped() {
 }
 
 #[test]
+fn only_the_asterisks_that_would_pair_stay_escaped() {
+    round_trips("2 * 3 * 4 and \\*kept\\* end\n");
+}
+
+#[test]
+fn only_the_underscores_that_would_pair_stay_escaped() {
+    round_trips("\\_kept\\_ and snake_ here x_\n");
+}
+
+#[test]
+fn only_the_strong_run_that_would_pair_stays_escaped() {
+    round_trips("\\*\\*kept\\*\\* and 2 * 3\n");
+}
+
+#[test]
+fn each_marker_type_is_decided_per_marker() {
+    round_trips("\\_a\\_ \\*b\\* c_ d * e\n");
+}
+
+#[test]
+fn literal_pair_next_to_emphasis_stays_escaped() {
+    round_trips("*real* \\*kept\\* and x * y\n");
+}
+
+#[test]
+fn link_text_keeps_only_the_escapes_that_would_pair() {
+    round_trips("[\\*a\\* b * c](d) and e * f\n");
+}
+
+#[test]
+fn heading_text_keeps_only_the_escapes_that_would_pair() {
+    round_trips("# 2 * 3 and \\*kept\\* end\n");
+}
+
+#[test]
+fn rule_on_continuation_line_keeps_all_escapes() {
+    round_trips_preserving_breaks("alpha \\* beta\n\\*\\*\\*\n");
+}
+
+#[test]
 fn heading_text_that_reads_as_fence_keeps_escapes() {
     round_trips("# ~~~~ \\*b\\* end\n");
 }

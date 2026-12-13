@@ -1,9 +1,10 @@
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
 use super::document::LinkType;
-use crate::markdown::reader::{parses_to_events, single_paragraph_events};
+use crate::markdown::reader::{markdown_events, single_paragraph_events};
 use crate::model::autolink_body;
 use crate::model::config::{Format, MarkdownOptions};
 use crate::model::document::{DocumentInline, DocumentInlines, MathType};
@@ -351,11 +352,15 @@ pub(crate) trait TextSink {
     fn space(&mut self);
     fn soft_break(&mut self);
     fn line_break(&mut self, marker: &str);
+    fn offset(&self) -> usize;
 }
 
 impl TextSink for String {
     fn push(&mut self, s: &str) {
         self.push_str(s);
+    }
+    fn offset(&self) -> usize {
+        self.len()
     }
     fn space(&mut self) {
         String::push(self, ' ');
@@ -383,6 +388,7 @@ pub(crate) struct TokenStream {
     tokens: Vec<WrapToken>,
     current: String,
     current_starts_with_raw_html: bool,
+    written: usize,
 }
 
 impl TokenStream {
@@ -431,12 +437,14 @@ impl TokenStream {
 
 impl TextSink for TokenStream {
     fn push(&mut self, s: &str) {
+        self.written += s.len();
         self.current.push_str(s);
     }
     fn push_raw_html(&mut self, s: &str) {
         if self.current.is_empty() {
             self.current_starts_with_raw_html = true;
         }
+        self.written += s.len();
         self.current.push_str(s);
     }
     fn push_glued(&mut self, s: &str) {
@@ -448,18 +456,25 @@ impl TextSink for TokenStream {
                 }
             }
         }
+        self.written += s.len();
         self.current.push_str(s);
     }
     fn space(&mut self) {
+        self.written += 1;
         self.flush();
     }
     fn soft_break(&mut self) {
+        self.written += 1;
         self.flush();
         self.tokens.push(WrapToken::Break("\n".to_string()));
     }
     fn line_break(&mut self, marker: &str) {
+        self.written += marker.len();
         self.flush();
         self.tokens.push(WrapToken::Break(marker.to_string()));
+    }
+    fn offset(&self) -> usize {
+        self.written
     }
 }
 
@@ -506,6 +521,60 @@ struct EscapeCtx<'a> {
     delimiter: Option<char>,
     link_text: bool,
     footnote_labels: &'a FootnoteLabels,
+    markers: Option<Markers<'a>>,
+}
+
+const MARKER_PLAN_ROUNDS: usize = 4;
+
+#[derive(Clone, Copy)]
+enum Markers<'a> {
+    Record(&'a MarkerRecorder),
+    Replay(&'a MarkerPlan),
+}
+
+#[derive(Default)]
+struct MarkerRecorder {
+    offsets: RefCell<Vec<usize>>,
+}
+
+impl MarkerRecorder {
+    fn record(&self, offset: usize) -> bool {
+        self.offsets.borrow_mut().push(offset);
+        true
+    }
+}
+
+struct MarkerPlan {
+    seen: Cell<usize>,
+    kept: Vec<bool>,
+}
+
+impl MarkerPlan {
+    fn new(kept: Vec<bool>) -> MarkerPlan {
+        MarkerPlan {
+            seen: Cell::new(0),
+            kept,
+        }
+    }
+
+    fn escapes(&self) -> bool {
+        let index = self.seen.replace(self.seen.get() + 1);
+        self.kept.get(index).copied().unwrap_or(true)
+    }
+}
+
+fn without_dropped_escapes(strict: &str, offsets: &[usize], kept: &[bool]) -> (String, Vec<usize>) {
+    let mut text = String::with_capacity(strict.len());
+    let mut markers = Vec::with_capacity(offsets.len());
+    let mut copied = 0;
+    for (&offset, &kept) in offsets.iter().zip(kept) {
+        let end = if kept { offset + 1 } else { offset };
+        text.push_str(&strict[copied..end]);
+        markers.push(text.len());
+        copied = offset + 1;
+    }
+    text.push_str(&strict[copied..]);
+    (text, markers)
 }
 
 #[derive(Default)]
@@ -572,36 +641,68 @@ impl<'a> EscapeCtx<'a> {
             delimiter: None,
             link_text: false,
             footnote_labels,
+            markers: None,
         }
     }
 
-    fn relaxed(self, inlines: &Inlines, options: &MarkdownOptions, pos: LinePos) -> EscapeCtx<'a> {
+    fn marker_plan(
+        self,
+        inlines: &Inlines,
+        options: &MarkdownOptions,
+        pos: LinePos,
+    ) -> Option<MarkerPlan> {
         if !self.asterisk_pair && !self.underscore_pair {
-            return self;
+            return None;
         }
-        let render = |ctx: EscapeCtx<'_>| {
-            let mut out = String::new();
-            render_inlines(inlines, options, &mut out, ctx, pos);
-            out
-        };
-        let strict = render(self);
-        let Some(strict_events) = single_paragraph_events(&strict) else {
-            return self;
-        };
-        let mut candidates = vec![(false, false)];
-        if self.asterisk_pair && self.underscore_pair {
-            candidates.push((true, false));
-            candidates.push((false, true));
+        let recorder = MarkerRecorder::default();
+        let mut strict = String::new();
+        render_inlines(
+            inlines,
+            options,
+            &mut strict,
+            self.with_markers(Some(Markers::Record(&recorder))),
+            pos,
+        );
+        let offsets = recorder.offsets.into_inner();
+        if offsets.is_empty() {
+            return None;
         }
-        candidates
-            .into_iter()
-            .map(|(asterisk_pair, underscore_pair)| EscapeCtx {
-                asterisk_pair,
-                underscore_pair,
-                ..self
-            })
-            .find(|candidate| parses_to_events(&render(*candidate), &strict_events))
-            .unwrap_or(self)
+        let expected = single_paragraph_events(&strict)?;
+        let mut kept = vec![false; offsets.len()];
+        for _ in 0..MARKER_PLAN_ROUNDS {
+            let (candidate, markers) = without_dropped_escapes(&strict, &offsets, &kept);
+            let parsed = markdown_events(&candidate);
+            if parsed.events == expected {
+                return Some(MarkerPlan::new(kept));
+            }
+            let paired: Vec<usize> = (0..markers.len())
+                .filter(|&index| {
+                    !kept[index] && parsed.emphasis_delimiters.contains(&markers[index])
+                })
+                .collect();
+            if paired.is_empty() {
+                return None;
+            }
+            for index in paired {
+                kept[index] = true;
+            }
+        }
+        None
+    }
+
+    fn with_markers<'b>(self, markers: Option<Markers<'b>>) -> EscapeCtx<'b>
+    where
+        'a: 'b,
+    {
+        EscapeCtx { markers, ..self }
+    }
+
+    fn escapes_marker(self, offset: usize) -> bool {
+        match self.markers {
+            None => true,
+            Some(Markers::Record(recorder)) => recorder.record(offset),
+            Some(Markers::Replay(plan)) => plan.escapes(),
+        }
     }
 
     fn nested(self) -> EscapeCtx<'a> {
@@ -632,12 +733,15 @@ fn render_block_inlines<S: TextSink>(
     labels: &FootnoteLabels,
     out: &mut S,
 ) {
-    let ctx = EscapeCtx::for_inlines(inlines, options, LineKind::First, labels).relaxed(
+    let ctx = EscapeCtx::for_inlines(inlines, options, LineKind::First, labels);
+    let plan = ctx.marker_plan(inlines, options, LinePos::Start);
+    render_inlines(
         inlines,
         options,
+        out,
+        ctx.with_markers(plan.as_ref().map(Markers::Replay)),
         LinePos::Start,
     );
-    render_inlines(inlines, options, out, ctx, LinePos::Start);
 }
 
 fn following_text(inlines: &[Inline]) -> String {
@@ -1119,11 +1223,11 @@ fn escape_str<S: TextSink>(
             c if ctx.delimiter == Some(c) => true,
             '-' | '=' | ':' | '|' if lead && line_is_underline => true,
             '*' if lead && trailing_marker_space => true,
-            '*' => ctx.asterisk_pair,
+            '*' => ctx.asterisk_pair && ctx.escapes_marker(out.offset() + result.len()),
             '_' if ctx.underscore_pair => {
                 let between_alnum = prev.is_some_and(|c| c.is_alphanumeric())
                     && next.is_some_and(|c| c.is_alphanumeric());
-                !between_alnum
+                !between_alnum && ctx.escapes_marker(out.offset() + result.len())
             }
             '<' => {
                 let mut ahead: String = chars[i + 1..].iter().collect();
@@ -1651,12 +1755,15 @@ pub(crate) fn inlines_to_markdown_with_labels(
     labels: &FootnoteLabels,
 ) -> String {
     let mut out = String::new();
-    let ctx = EscapeCtx::for_inlines(content, options, LineKind::Inline, labels).relaxed(
+    let ctx = EscapeCtx::for_inlines(content, options, LineKind::Inline, labels);
+    let plan = ctx.marker_plan(content, options, LinePos::Mid);
+    render_inlines(
         content,
         options,
+        &mut out,
+        ctx.with_markers(plan.as_ref().map(Markers::Replay)),
         LinePos::Mid,
     );
-    render_inlines(content, options, &mut out, ctx, LinePos::Mid);
     out
 }
 
