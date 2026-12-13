@@ -27,7 +27,7 @@ crossbeam-channel = "0.5.17"
 env_logger = "0.11.13"
 extend = "1.2.0"
 indoc = { version = "2", features = [] }
-itertools = { version = "0.15.0", features = [] }
+itertools = { version = "0.16.0", features = [] }
 log = "0.4.35"
 lsp-server = "0.10.0"
 lsp-types = "0.97.0"
