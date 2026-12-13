@@ -247,6 +247,7 @@ pub struct FormattingOptions {
     pub line_break_style: Option<LineBreakStyle>,
     pub preserve_newlines: Option<bool>,
     pub normalize_header_levels: Option<bool>,
+    pub table_padding: Option<bool>,
 }
 
 impl FormattingOptions {
@@ -284,6 +285,7 @@ impl FormattingOptions {
             line_break_style: self.line_break_style,
             preserve_newlines: self.preserve_newlines,
             normalize_header_levels: self.normalize_header_levels,
+            table_padding: self.table_padding,
         }
     }
 
@@ -357,6 +359,10 @@ impl FormattingOptions {
 
     pub fn normalize_header_levels(&self) -> bool {
         self.normalize_header_levels.unwrap_or(false)
+    }
+
+    pub fn table_padding(&self) -> bool {
+        self.table_padding.unwrap_or(true)
     }
 
     pub fn line_break_style(&self) -> LineBreakStyle {

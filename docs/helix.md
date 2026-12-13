@@ -65,7 +65,7 @@ To use IWE code actions (extract, inline, attach, etc.):
 ### Helix-Specific Notes
 
 - **Buffer management after inline**: When you inline a section (merge an extracted note back), the buffer for the deleted file remains open. Use `:buffer-close` or `:bc` to close it manually.
-- **Auto-format with tables**: If you work with markdown tables, you may want to disable auto-format to prevent unwanted table reformatting:
+- **Auto-format with tables**: If table re-padding on save is the problem, set `table_padding = false` in `[markdown.formatting]` so cells are written as is. To stop table reformatting altogether, disable auto-format:
 
 ``` toml
 [[language]]

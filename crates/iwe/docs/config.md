@@ -38,6 +38,7 @@ preserve_line_breaks = true
 line_break_style = "backslash"
 preserve_newlines = false
 normalize_header_levels = false
+table_padding = true
 
 [workspace]
 path = ""
@@ -138,6 +139,9 @@ values fall back to defaults.
   structure (default `false`) — top-level headings become `#` and skipped
   levels are closed up. When off, headings keep the levels they were
   written with.
+- `table_padding`: pad table cells to the width of their column (default
+  `true`). Set `false` to write each cell as is with a minimal delimiter
+  row (`|---|:--|:-:|--:|`), so editing one cell changes only its row.
 
 ## `[workspace]`
 

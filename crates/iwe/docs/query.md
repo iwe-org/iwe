@@ -399,7 +399,8 @@ rendered relative to the containing document. Text copied from a read
 matches byte-for-byte in a later predicate or `$replaceText` anchor. In
 normalized form every block's own text is a single line, except code blocks,
 tables, and HTML blocks — one line per code line, table row, or HTML source
-line, with table cells padded to their column width.
+line, with table cells padded to their column width unless `table_padding`
+is off.
 
 **Section path.** Every block has a section path: the titles of its
 enclosing sections, ordered from the document root down, with top-level
