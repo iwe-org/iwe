@@ -33,7 +33,7 @@ lsp-server = "0.10.0"
 lsp-types = "0.97.0"
 pretty_assertions = "1.4.1"
 pulldown-cmark = "0.13.6"
-pulldown-cmark-to-cmark = "22.0.3"
+pulldown-cmark-to-cmark = "23.0.3"
 jotdown = { version = "0.10", default-features = false }
 jsonschema = { version = "0.66", default-features = false }
 rand = "0.10.5"

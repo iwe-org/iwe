@@ -1,6 +1,7 @@
 use pulldown_cmark::{Event, HeadingLevel, MetadataBlockKind, Tag, TagEnd};
 use pulldown_cmark_to_cmark::cmark_with_options;
 
+use crate::markdown::reader::PARSER_OPTIONS;
 use crate::model::config::MarkdownOptions;
 use crate::model::document::MathType;
 use crate::model::inline::{
@@ -28,6 +29,7 @@ impl CmarkTableWriter {
         cmark_with_options(
             self.blocks_events(blocks).iter().cloned(),
             &mut buf,
+            PARSER_OPTIONS,
             self.options.formatting.to_cmark_options(),
         )
         .unwrap();
