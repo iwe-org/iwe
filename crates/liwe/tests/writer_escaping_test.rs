@@ -100,7 +100,11 @@ fn asterisk_inside_emphasis_stays_literal() {
 
 #[test]
 fn asterisk_next_to_emphasis_stays_literal() {
-    round_trips("\\*a *b*\n");
+    assert_str_eq!(
+        "*a *b*\n",
+        normalize("\\*a *b*\n", &FormattingOptions::default())
+    );
+    round_trips("*a *b*\n");
 }
 
 #[test]
@@ -265,6 +269,117 @@ fn escaped_double_bracket_before_link_stays_literal() {
 #[test]
 fn escaped_bracket_before_link_close_stays_literal() {
     round_trips("\\[x](y)\n");
+}
+
+#[test]
+fn underscores_that_cannot_pair_are_not_escaped() {
+    round_trips("Run build_<target>_<mode>.sh first.\n");
+}
+
+#[test]
+fn underscore_blank_is_not_escaped() {
+    round_trips("Answer: ____\n");
+}
+
+#[test]
+fn spaced_asterisks_are_not_escaped() {
+    round_trips("Total is 2 * 3 * 4.\n");
+}
+
+#[test]
+fn underscores_that_would_pair_stay_escaped() {
+    round_trips("\\_kept\\_ and \\*kept\\*\n");
+}
+
+#[test]
+fn only_the_marker_that_needs_it_stays_escaped() {
+    round_trips("\\*kept\\* and a_<b>_c\n");
+}
+
+#[test]
+fn literal_underscores_next_to_emphasis_are_not_escaped() {
+    round_trips("snake_case and *real* words_here_\n");
+}
+
+#[test]
+fn only_the_asterisks_that_would_pair_stay_escaped() {
+    round_trips("2 * 3 * 4 and \\*kept\\* end\n");
+}
+
+#[test]
+fn only_the_underscores_that_would_pair_stay_escaped() {
+    round_trips("\\_kept\\_ and snake_ here x_\n");
+}
+
+#[test]
+fn only_the_strong_run_that_would_pair_stays_escaped() {
+    round_trips("\\*\\*kept\\*\\* and 2 * 3\n");
+}
+
+#[test]
+fn each_marker_type_is_decided_per_marker() {
+    round_trips("\\_a\\_ \\*b\\* c_ d * e\n");
+}
+
+#[test]
+fn literal_pair_next_to_emphasis_stays_escaped() {
+    round_trips("*real* \\*kept\\* and x * y\n");
+}
+
+#[test]
+fn link_text_keeps_only_the_escapes_that_would_pair() {
+    round_trips("[\\*a\\* b * c](d) and e * f\n");
+}
+
+#[test]
+fn heading_text_keeps_only_the_escapes_that_would_pair() {
+    round_trips("# 2 * 3 and \\*kept\\* end\n");
+}
+
+#[test]
+fn rule_on_continuation_line_keeps_all_escapes() {
+    round_trips_preserving_breaks("alpha \\* beta\n\\*\\*\\*\n");
+}
+
+#[test]
+fn heading_text_that_reads_as_fence_keeps_escapes() {
+    round_trips("# ~~~~ \\*b\\* end\n");
+}
+
+#[test]
+fn heading_text_that_reads_as_definition_keeps_escapes() {
+    round_trips("# [ref]: \\_b\\_\n");
+}
+
+#[test]
+fn table_cells_that_read_as_blocks_keep_escapes() {
+    round_trips("| h            |\n| ------------ |\n| ~~~~ \\*b\\*   |\n| [ref]: \\*b\\* |\n");
+}
+
+#[test]
+fn heading_text_drops_unneeded_escapes() {
+    round_trips("# Run build_<target>_<mode>.sh\n");
+}
+
+#[test]
+fn ordered_marker_on_continuation_line_is_not_escaped() {
+    round_trips_preserving_breaks("alpha\n7. beta\n");
+}
+
+#[test]
+fn first_ordered_marker_on_continuation_line_stays_escaped() {
+    round_trips_preserving_breaks("alpha\n1\\. beta\n");
+    round_trips_preserving_breaks("alpha\n1\\) beta\n");
+}
+
+#[test]
+fn ordered_marker_on_list_item_continuation_line_is_not_escaped() {
+    round_trips_preserving_breaks("- alpha\n  3) beta\n");
+}
+
+#[test]
+fn ordered_marker_at_paragraph_start_stays_escaped() {
+    round_trips("7\\. alpha\n");
 }
 
 #[test]

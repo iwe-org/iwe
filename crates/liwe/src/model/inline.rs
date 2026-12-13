@@ -1,8 +1,10 @@
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
 use super::document::LinkType;
+use crate::markdown::reader::{markdown_events, single_paragraph_events};
 use crate::model::autolink_body;
 use crate::model::config::{Format, MarkdownOptions};
 use crate::model::document::{DocumentInline, DocumentInlines, MathType};
@@ -350,11 +352,15 @@ pub(crate) trait TextSink {
     fn space(&mut self);
     fn soft_break(&mut self);
     fn line_break(&mut self, marker: &str);
+    fn offset(&self) -> usize;
 }
 
 impl TextSink for String {
     fn push(&mut self, s: &str) {
         self.push_str(s);
+    }
+    fn offset(&self) -> usize {
+        self.len()
     }
     fn space(&mut self) {
         String::push(self, ' ');
@@ -382,6 +388,7 @@ pub(crate) struct TokenStream {
     tokens: Vec<WrapToken>,
     current: String,
     current_starts_with_raw_html: bool,
+    written: usize,
 }
 
 impl TokenStream {
@@ -430,12 +437,14 @@ impl TokenStream {
 
 impl TextSink for TokenStream {
     fn push(&mut self, s: &str) {
+        self.written += s.len();
         self.current.push_str(s);
     }
     fn push_raw_html(&mut self, s: &str) {
         if self.current.is_empty() {
             self.current_starts_with_raw_html = true;
         }
+        self.written += s.len();
         self.current.push_str(s);
     }
     fn push_glued(&mut self, s: &str) {
@@ -447,25 +456,32 @@ impl TextSink for TokenStream {
                 }
             }
         }
+        self.written += s.len();
         self.current.push_str(s);
     }
     fn space(&mut self) {
+        self.written += 1;
         self.flush();
     }
     fn soft_break(&mut self) {
+        self.written += 1;
         self.flush();
         self.tokens.push(WrapToken::Break("\n".to_string()));
     }
     fn line_break(&mut self, marker: &str) {
+        self.written += marker.len();
         self.flush();
         self.tokens.push(WrapToken::Break(marker.to_string()));
+    }
+    fn offset(&self) -> usize {
+        self.written
     }
 }
 
 #[derive(Clone, Copy, PartialEq)]
 enum LinePos {
     Start,
-    AfterDigits,
+    AfterDigits(bool),
     Mid,
 }
 
@@ -505,6 +521,60 @@ struct EscapeCtx<'a> {
     delimiter: Option<char>,
     link_text: bool,
     footnote_labels: &'a FootnoteLabels,
+    markers: Option<Markers<'a>>,
+}
+
+const MARKER_PLAN_ROUNDS: usize = 4;
+
+#[derive(Clone, Copy)]
+enum Markers<'a> {
+    Record(&'a MarkerRecorder),
+    Replay(&'a MarkerPlan),
+}
+
+#[derive(Default)]
+struct MarkerRecorder {
+    offsets: RefCell<Vec<usize>>,
+}
+
+impl MarkerRecorder {
+    fn record(&self, offset: usize) -> bool {
+        self.offsets.borrow_mut().push(offset);
+        true
+    }
+}
+
+struct MarkerPlan {
+    seen: Cell<usize>,
+    kept: Vec<bool>,
+}
+
+impl MarkerPlan {
+    fn new(kept: Vec<bool>) -> MarkerPlan {
+        MarkerPlan {
+            seen: Cell::new(0),
+            kept,
+        }
+    }
+
+    fn escapes(&self) -> bool {
+        let index = self.seen.replace(self.seen.get() + 1);
+        self.kept.get(index).copied().unwrap_or(true)
+    }
+}
+
+fn without_dropped_escapes(strict: &str, offsets: &[usize], kept: &[bool]) -> (String, Vec<usize>) {
+    let mut text = String::with_capacity(strict.len());
+    let mut markers = Vec::with_capacity(offsets.len());
+    let mut copied = 0;
+    for (&offset, &kept) in offsets.iter().zip(kept) {
+        let end = if kept { offset + 1 } else { offset };
+        text.push_str(&strict[copied..end]);
+        markers.push(text.len());
+        copied = offset + 1;
+    }
+    text.push_str(&strict[copied..]);
+    (text, markers)
 }
 
 #[derive(Default)]
@@ -571,6 +641,67 @@ impl<'a> EscapeCtx<'a> {
             delimiter: None,
             link_text: false,
             footnote_labels,
+            markers: None,
+        }
+    }
+
+    fn marker_plan(
+        self,
+        inlines: &Inlines,
+        options: &MarkdownOptions,
+        pos: LinePos,
+    ) -> Option<MarkerPlan> {
+        if !self.asterisk_pair && !self.underscore_pair {
+            return None;
+        }
+        let recorder = MarkerRecorder::default();
+        let mut strict = String::new();
+        render_inlines(
+            inlines,
+            options,
+            &mut strict,
+            self.with_markers(Some(Markers::Record(&recorder))),
+            pos,
+        );
+        let offsets = recorder.offsets.into_inner();
+        if offsets.is_empty() {
+            return None;
+        }
+        let expected = single_paragraph_events(&strict)?;
+        let mut kept = vec![false; offsets.len()];
+        for _ in 0..MARKER_PLAN_ROUNDS {
+            let (candidate, markers) = without_dropped_escapes(&strict, &offsets, &kept);
+            let parsed = markdown_events(&candidate);
+            if parsed.events == expected {
+                return Some(MarkerPlan::new(kept));
+            }
+            let paired: Vec<usize> = (0..markers.len())
+                .filter(|&index| {
+                    !kept[index] && parsed.emphasis_delimiters.contains(&markers[index])
+                })
+                .collect();
+            if paired.is_empty() {
+                return None;
+            }
+            for index in paired {
+                kept[index] = true;
+            }
+        }
+        None
+    }
+
+    fn with_markers<'b>(self, markers: Option<Markers<'b>>) -> EscapeCtx<'b>
+    where
+        'a: 'b,
+    {
+        EscapeCtx { markers, ..self }
+    }
+
+    fn escapes_marker(self, offset: usize) -> bool {
+        match self.markers {
+            None => true,
+            Some(Markers::Record(recorder)) => recorder.record(offset),
+            Some(Markers::Replay(plan)) => plan.escapes(),
         }
     }
 
@@ -603,7 +734,14 @@ fn render_block_inlines<S: TextSink>(
     out: &mut S,
 ) {
     let ctx = EscapeCtx::for_inlines(inlines, options, LineKind::First, labels);
-    render_inlines(inlines, options, out, ctx, LinePos::Start);
+    let plan = ctx.marker_plan(inlines, options, LinePos::Start);
+    render_inlines(
+        inlines,
+        options,
+        out,
+        ctx.with_markers(plan.as_ref().map(Markers::Replay)),
+        LinePos::Start,
+    );
 }
 
 fn following_text(inlines: &[Inline]) -> String {
@@ -661,7 +799,7 @@ fn render_inline<S: TextSink>(
             if text.is_empty() {
                 pos
             } else if pos != LinePos::Mid && text.chars().all(|c| c.is_ascii_digit()) {
-                LinePos::AfterDigits
+                LinePos::AfterDigits(pos != LinePos::Start || is_number_one(text))
             } else {
                 LinePos::Mid
             }
@@ -1053,7 +1191,7 @@ fn escape_str<S: TextSink>(
     let ordered_rules = ctx.line != LineKind::Inline;
     let block_start = line_start && ordered_rules;
     let needs_scan = block_start
-        || (ordered_rules && pos == LinePos::AfterDigits)
+        || (ordered_rules && matches!(pos, LinePos::AfterDigits(_)))
         || text.bytes().any(|b| {
             matches!(
                 b,
@@ -1085,11 +1223,11 @@ fn escape_str<S: TextSink>(
             c if ctx.delimiter == Some(c) => true,
             '-' | '=' | ':' | '|' if lead && line_is_underline => true,
             '*' if lead && trailing_marker_space => true,
-            '*' => ctx.asterisk_pair,
+            '*' => ctx.asterisk_pair && ctx.escapes_marker(out.offset() + result.len()),
             '_' if ctx.underscore_pair => {
                 let between_alnum = prev.is_some_and(|c| c.is_alphanumeric())
                     && next.is_some_and(|c| c.is_alphanumeric());
-                !between_alnum
+                !between_alnum && ctx.escapes_marker(out.offset() + result.len())
             }
             '<' => {
                 let mut ahead: String = chars[i + 1..].iter().collect();
@@ -1122,9 +1260,17 @@ fn escape_str<S: TextSink>(
             '~' if lead => chars.iter().take_while(|&&c| c == '~').count() >= 3,
             '-' | '+' if lead => trailing_marker_space,
             '.' | ')' if ordered_rules => {
+                let first_line = ctx.line == LineKind::First;
                 trailing_marker_space
-                    && ((pos == LinePos::AfterDigits && i == 0)
-                        || (line_start && i > 0 && chars[..i].iter().all(|c| c.is_ascii_digit())))
+                    && match pos {
+                        LinePos::AfterDigits(one) if i == 0 => first_line || one,
+                        LinePos::Start
+                            if i > 0 && chars[..i].iter().all(|c| c.is_ascii_digit()) =>
+                        {
+                            first_line || is_number_one(&chars[..i].iter().collect::<String>())
+                        }
+                        _ => false,
+                    }
             }
             _ => false,
         };
@@ -1377,7 +1523,14 @@ fn escaped_line_start(line: &[&str]) -> Option<String> {
         line.len() == 1 && (bytes.iter().all(|b| *b == b'-') || bytes.iter().all(|b| *b == b'='));
     let footnote =
         footnote_marker_label(token).is_some_and(|label| token[label.len() + 3..].starts_with(':'));
-    if bullet || quote || heading || underline || footnote || starts_html_block(token) {
+    if bullet
+        || quote
+        || heading
+        || underline
+        || footnote
+        || is_rule_line(line)
+        || starts_html_block(token)
+    {
         return Some(format!("\\{token}"));
     }
     if let Some(run) = code_fence_run(line) {
@@ -1389,6 +1542,7 @@ fn escaped_line_start(line: &[&str]) -> Option<String> {
         if matches!(marker, b'.' | b')')
             && !digits.is_empty()
             && digits.iter().all(u8::is_ascii_digit)
+            && is_number_one(&token[..token.len() - 1])
         {
             return Some(format!(
                 "{}\\{}",
@@ -1398,6 +1552,18 @@ fn escaped_line_start(line: &[&str]) -> Option<String> {
         }
     }
     None
+}
+
+fn is_rule_line(line: &[&str]) -> bool {
+    let mut chars = line.iter().flat_map(|token| token.chars());
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    matches!(first, '-' | '*' | '_') && chars.clone().all(|c| c == first) && chars.count() >= 2
+}
+
+fn is_number_one(digits: &str) -> bool {
+    digits.parse::<u64>() == Ok(1)
 }
 
 fn starts_html_block(token: &str) -> bool {
@@ -1590,7 +1756,14 @@ pub(crate) fn inlines_to_markdown_with_labels(
 ) -> String {
     let mut out = String::new();
     let ctx = EscapeCtx::for_inlines(content, options, LineKind::Inline, labels);
-    render_inlines(content, options, &mut out, ctx, LinePos::Mid);
+    let plan = ctx.marker_plan(content, options, LinePos::Mid);
+    render_inlines(
+        content,
+        options,
+        &mut out,
+        ctx.with_markers(plan.as_ref().map(Markers::Replay)),
+        LinePos::Mid,
+    );
     out
 }
 

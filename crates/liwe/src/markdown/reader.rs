@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::iter::once;
 use std::ops::Range;
 
@@ -593,6 +594,47 @@ fn comment_block_bodies(html: &str) -> Option<Vec<(usize, &str)>> {
         }
     }
     (!comments.is_empty()).then_some(comments)
+}
+
+pub(crate) fn single_paragraph_events(content: &str) -> Option<Vec<pulldown_cmark::Event<'_>>> {
+    let events = markdown_events(content).events;
+    let single_paragraph = matches!(events.first(), Some(Start(Tag::Paragraph)))
+        && matches!(events.last(), Some(End(TagEnd::Paragraph)))
+        && events
+            .iter()
+            .filter(|event| matches!(event, Start(Tag::Paragraph)))
+            .count()
+            == 1;
+    single_paragraph.then_some(events)
+}
+
+pub(crate) struct MarkdownEvents<'a> {
+    pub events: Vec<pulldown_cmark::Event<'a>>,
+    pub emphasis_delimiters: HashSet<usize>,
+}
+
+pub(crate) fn markdown_events(content: &str) -> MarkdownEvents<'_> {
+    let mut events: Vec<pulldown_cmark::Event<'_>> = Vec::new();
+    let mut emphasis_delimiters = HashSet::new();
+    for (event, range) in Parser::new_ext(content, BODY_PARSER_OPTIONS).into_offset_iter() {
+        let delimiter_width = match event {
+            Start(Tag::Emphasis) => 1,
+            Start(Tag::Strong) => 2,
+            _ => 0,
+        };
+        emphasis_delimiters.extend(range.start..range.start + delimiter_width);
+        emphasis_delimiters.extend(range.end - delimiter_width..range.end);
+        match (events.last_mut(), event) {
+            (Some(Text(previous)), Text(text)) => {
+                *previous = format!("{previous}{text}").into();
+            }
+            (_, event) => events.push(event),
+        }
+    }
+    MarkdownEvents {
+        events,
+        emphasis_delimiters,
+    }
 }
 
 fn normalize_line_endings(content: &str) -> String {
