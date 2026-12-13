@@ -63,5 +63,5 @@ iwe find --filter '{type: Metric, status: deprecated}'
 
 Both IWE workspace templates ship as conformant OKF v0.2 bundles, validated in CI — clone one to see every family in use, or browse them online:
 
-- [marketing-workspace](https://github.com/iwe-org/marketing-workspace) — campaign memory for a marketing agent ([browse](https://iwe.md/templates/marketing-workspace/data/))
-- [dev-workspace](https://github.com/iwe-org/dev-workspace) — project memory for a coding agent ([browse](https://iwe.md/templates/dev-workspace/data/))
+- [marketing-workspace](https://github.com/iwe-org/marketing-workspace) — campaign memory for a marketing agent ([browse](https://marketing-workspace.iwe.pub/))
+- [dev-workspace](https://github.com/iwe-org/dev-workspace) — project memory for a coding agent ([browse](https://dev-workspace.iwe.pub/))
