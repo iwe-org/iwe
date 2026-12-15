@@ -64,6 +64,10 @@ impl Block {
         )
     }
 
+    fn cannot_interrupt_paragraph(&self) -> bool {
+        matches!(self, Block::OrderedList(start, _) if *start != 1)
+    }
+
     pub(crate) fn is_frontmatter(&self) -> bool {
         match self {
             Block::Frontmatter(_) => true,
@@ -394,9 +398,15 @@ pub fn blocks_to_markdown_and(blocks: &Blocks, sparce: bool, options: &MarkdownO
 
 fn item_requires_blank_lines(item: &Blocks) -> bool {
     item.iter().filter(|block| block.is_paragraph()).count() > 1
-        || item.windows(2).any(|pair| {
-            pair[0].requires_blank_line_separation() || pair[1].requires_blank_line_separation()
-        })
+        || item
+            .windows(2)
+            .any(|pair| needs_blank_line_between(&pair[0], &pair[1]))
+}
+
+fn needs_blank_line_between(previous: &Block, next: &Block) -> bool {
+    previous.requires_blank_line_separation()
+        || next.requires_blank_line_separation()
+        || (previous.is_paragraph() && next.cannot_interrupt_paragraph())
 }
 
 pub fn blocks_to_markdown_and_indented(
@@ -430,9 +440,7 @@ fn join_blocks(
     for (i, text) in rendered.iter().enumerate() {
         if i > 0
             && !blocks[i].glues_to(&blocks[i - 1])
-            && (sparce
-                || blocks[i - 1].requires_blank_line_separation()
-                || blocks[i].requires_blank_line_separation())
+            && (sparce || needs_blank_line_between(&blocks[i - 1], &blocks[i]))
         {
             result.push('\n');
         }

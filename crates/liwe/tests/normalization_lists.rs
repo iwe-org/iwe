@@ -624,6 +624,50 @@ fn normalization_bullet_item_text_after_header_is_separate() {
     );
 }
 
+#[test]
+fn normalization_item_keeps_blank_line_before_ordered_list_not_starting_at_one() {
+    let expected = indoc! {"
+        - item
+
+          3. first
+          4. second
+        "};
+    compare(expected, expected);
+}
+
+#[test]
+fn normalization_item_with_ordered_list_not_starting_at_one_keeps_other_items_separated() {
+    let expected = indoc! {"
+        - item
+
+          3. first
+          4. second
+
+        - other
+        "};
+    compare(
+        expected,
+        indoc! {"
+        - item
+
+          3. first
+          4. second
+        - other
+        "},
+    );
+    compare(expected, expected);
+}
+
+#[test]
+fn normalization_item_ordered_list_starting_at_one_stays_tight() {
+    let expected = indoc! {"
+        - item
+          1. first
+          2. second
+        "};
+    compare(expected, expected);
+}
+
 fn compare(expected: &str, denormalized: &str) {
     setup();
 
