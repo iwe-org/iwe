@@ -108,7 +108,20 @@ impl<'a> SectionsBuilder<'a> {
             return;
         }
 
-        self.process_section_at(range, blocks, 1, 0);
+        if starts_with_item_text(&blocks[range.start]) {
+            self.process_section_at(range, blocks, 1, 0);
+            return;
+        }
+
+        self.builder.section(vec![]);
+        self.set_lines_range(blocks[range.start].line_range());
+
+        let id = self.builder.id();
+        let parent_level = self.level;
+        self.level = 0;
+        self.process_blocks(range, blocks);
+        self.level = parent_level;
+        self.builder.set_id(id)
     }
 
     fn process_section_at(
@@ -327,6 +340,10 @@ fn ranges(positions: Vec<usize>, end: usize) -> Vec<Range> {
         ranges.push(positions[positions.len() - 1]..end);
     }
     ranges
+}
+
+fn starts_with_item_text(block: &DocumentBlock) -> bool {
+    matches!(block, Para(_) | Plain(_) | Div(_))
 }
 
 fn header_level(block: &DocumentBlock) -> Option<u8> {

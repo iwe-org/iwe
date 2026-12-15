@@ -362,10 +362,8 @@ fn empty_line_document() {
 fn normalization_keeps_header_levels_inside_header_list_item() {
     normalize_to(
         indoc! {"
-        - item
-
+        - # item
           ## header-1
-
           para
         "},
         indoc! {"

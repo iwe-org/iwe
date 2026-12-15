@@ -265,7 +265,9 @@ impl Projector {
                 self.resolve_inlines(iter.inlines())
             };
 
-            if iter.child().map(|n| n.is_leaf()).unwrap_or(false) {
+            if inlines.is_empty() && iter.child().is_some() {
+                items.push(vec![]);
+            } else if iter.child().map(|n| n.is_leaf()).unwrap_or(false) {
                 items.push(vec![Block::Para(inlines)]);
             } else {
                 items.push(vec![Block::Plain(inlines)]);

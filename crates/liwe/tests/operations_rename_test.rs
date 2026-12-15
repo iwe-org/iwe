@@ -35,6 +35,24 @@ fn rename_changing_only_the_case_of_the_same_document_is_allowed() {
 }
 
 #[test]
+fn rename_updates_link_in_quote_starting_a_list_item() {
+    let graph = graph_with(&[
+        ("source", "# Source\n"),
+        ("other", "- > see [Source](source)\n- > **text**\n"),
+    ]);
+
+    let changes = rename(&graph, &Key::name("source"), &Key::name("target")).unwrap();
+
+    assert_eq!(
+        vec![(
+            Key::name("other"),
+            "- > see [Source](target)\n- > **text**\n".to_string()
+        )],
+        changes.updates
+    );
+}
+
+#[test]
 fn rename_to_key_with_hidden_or_empty_segment_is_rejected() {
     let graph = graph_with(&[("source", "# Source\n")]);
 

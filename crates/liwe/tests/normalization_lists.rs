@@ -79,70 +79,111 @@ fn normalization_list_item_with_line() {
 
 #[test]
 fn normalization_dual_dash_list_item() {
-    compare(
-        indoc! {"
-        - item 1
-        "},
-        indoc! {"
+    normalize(indoc! {"
         - - item 1
-        "},
-    );
+        "});
 }
 
 #[test]
 fn normalization_dual_dash_list_item2() {
-    compare(
-        indoc! {"
-        - item 1
-        - item 2
-        "},
-        indoc! {"
+    normalize(indoc! {"
         - - item 1
         - item 2
-        "},
-    );
+        "});
 }
 
 #[test]
 fn normalization_dual_dash_two_items_list_item() {
-    compare(
-        indoc! {"
-        - item 1
-        - item 2
-        "},
-        indoc! {"
+    normalize(indoc! {"
         - - item 1
           - item 2
-        "},
-    );
+        "});
 }
 
 #[test]
 fn normalization_dual_dash_three_items_list_item() {
-    compare(
-        indoc! {"
-        - item 1
-        - item 2
-        "},
-        indoc! {"
+    normalize(indoc! {"
         - - - item 1
           - item 2
-        "},
-    );
+        "});
 }
 
 #[test]
 fn normalization_dual_dash_two_items_ordered_list_item() {
     compare(
         indoc! {"
-        1. item 1
-        2. item 2
+        1. 1. item 1
+           2. item 2
         "},
         indoc! {"
         1.  1.  item 1
             2.  item 2
         "},
     );
+}
+
+#[test]
+fn normalization_item_starting_with_ordered_list_keeps_start() {
+    normalize(indoc! {"
+        - 7. item 1
+        - 9. item 2
+        "});
+}
+
+#[test]
+fn normalization_ordered_item_starting_with_bullet_list() {
+    normalize(indoc! {"
+        1. - item 1
+        2. - item 2
+        "});
+}
+
+#[test]
+fn normalization_item_starting_with_quote_keeps_inline_formatting() {
+    normalize(indoc! {"
+        - > text with **strong**, *emphasis* and [link](https://example.com)
+        "});
+}
+
+#[test]
+fn normalization_item_starting_with_quote_followed_by_text() {
+    normalize(indoc! {"
+        - > quote
+
+          text
+        "});
+}
+
+#[test]
+fn normalization_item_starting_with_table_keeps_formatting_and_alignment() {
+    normalize(indoc! {"
+        - | **a** | [b](https://example.com) |   c |
+          |:------|:------------------------:|----:|
+          | 1     |            2             |   3 |
+        "});
+}
+
+#[test]
+fn normalization_item_starting_with_header() {
+    normalize(indoc! {"
+        - # header
+        - ## header 2
+        "});
+}
+
+#[test]
+fn normalization_item_starting_with_code_block() {
+    normalize(indoc! {"
+        - ```
+          code
+          ```
+
+          text
+        "});
+}
+
+fn normalize(text: &str) {
+    compare(text, text);
 }
 
 #[test]
