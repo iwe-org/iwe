@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.1](https://github.com/iwe-org/iwe/compare/iwes-v0.39.0...iwes-v0.39.1) - 2026-12-15
+
+### Fixed
+- Formatting keeps an ordered list that does not start at 1 as a list when it follows text inside a list item (previously formatting twice joined it into the text)
+- Formatting and rename keep list items that start with a nested list, quote, table or heading as they are (previously list numbers, formatting, link URLs, table alignment and heading markers were lost)
+- Links inside a quote or table at the start of a list item are found and updated on rename
+
 ## [0.39.0](https://github.com/iwe-org/iwe/compare/iwes-v0.38.0...iwes-v0.39.0) - 2026-12-13
 
 ### Added

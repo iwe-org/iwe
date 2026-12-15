@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.1](https://github.com/iwe-org/iwe/compare/diwe-v0.39.0...diwe-v0.39.1) - 2026-12-15
+
+Workspace version bump — no user-visible changes in this crate.
+
 ## [0.39.0](https://github.com/iwe-org/iwe/compare/diwe-v0.38.0...diwe-v0.39.0) - 2026-12-13
 
 ### Changed

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.1](https://github.com/iwe-org/iwe/compare/iwe-v0.39.0...iwe-v0.39.1) - 2026-12-15
+
+### Changed
+- A list item that starts with another list, like `- - item`, keeps the nesting (previously the two lists were merged into one)
+
+### Fixed
+- `normalize` keeps an ordered list that does not start at 1 as a list when it follows text inside a list item (previously a second run joined it into the text)
+- `normalize`, `rename` and other writes keep list items that start with a nested list, quote, table or heading as they are (previously list numbers, formatting, link URLs, table alignment and heading markers were lost)
+- Links inside a quote or table at the start of a list item are counted by `stats` and updated by `rename`
+
 ## [0.39.0](https://github.com/iwe-org/iwe/compare/iwe-v0.38.0...iwe-v0.39.0) - 2026-12-13
 
 ### Added
