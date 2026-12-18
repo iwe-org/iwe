@@ -1,5 +1,7 @@
 # IWE — 為你和 AI 代理打造的 Markdown 知識圖譜
 
+<sub>[English](README.md) · [简体中文](README.zh-CN.md) · **繁體中文** · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)</sub>
+
 IWE 能將存放 Markdown 檔案的資料夾轉成知識圖譜，讓你和 AI 代理一起查詢和維護。筆記仍是一般的 Markdown 檔案，可以用 Git 管理版本，也能用任何工具編輯。
 
 你可以在 Mac 或瀏覽器上使用 iWe 撰寫筆記。AI 代理可以透過 CLI 或 MCP 伺服器查找過去的決策、沿著連結閱讀相關筆記，並更新專案計畫。IWE 以 Rust 開發，在本機執行，無需資料庫。
@@ -8,10 +10,6 @@ IWE 能將存放 Markdown 檔案的資料夾轉成知識圖譜，讓你和 AI �
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
-
-[快速入門](#快速入門) · [運作方式](#運作方式) · [AI 代理](#ai-代理) · [應用程式](#瀏覽器和-mac-上的-iwe-應用程式) · [範本](#工作區範本) · [CLI](#cli) · [比較](docs/comparison.md) · [iwe.md](https://iwe.md/?ref=readme-header)
-
-[English](README.md) · [简体中文](README.zh-CN.md) · **繁體中文** · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
 **[在瀏覽器開啟 iWe](https://app.iwe.md/?ref=readme-quickstart) · [下載 Mac 版](https://iwe.md/app/?ref=readme-download) · [連接 AI 代理](#ai-代理) · [安裝 CLI](#快速入門)**
 

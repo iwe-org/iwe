@@ -1,5 +1,7 @@
 # IWE, um grafo de conhecimento em Markdown para você e seus agentes de IA
 
+<sub>[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **Português (Brasil)** · [Français](README.fr.md) · [Русский](README.ru.md)</sub>
+
 O IWE transforma uma pasta de arquivos Markdown em um grafo de conhecimento que você e seus agentes de IA podem consultar e manter juntos. Suas notas continuam sendo arquivos Markdown comuns que você pode versionar com Git e editar com qualquer ferramenta.
 
 Escreva no app iWe para Mac ou no navegador. Seu agente pode usar a CLI ou o servidor MCP para consultar decisões anteriores, seguir links para notas relacionadas e atualizar o plano de um projeto. O IWE é escrito em Rust e roda localmente sem banco de dados.
@@ -8,10 +10,6 @@ Escreva no app iWe para Mac ou no navegador. Seu agente pode usar a CLI ou o ser
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
-
-[Início rápido](#início-rápido) · [Como funciona](#como-funciona) · [Agentes de IA](#agentes-de-ia) · [Apps](#apps-do-iwe-para-navegador-e-mac) · [Modelos](#modelos-de-espaço-de-trabalho) · [CLI](#cli) · [Comparação](docs/comparison.md) · [iwe.md](https://iwe.md/?ref=readme-header)
-
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **Português (Brasil)** · [Français](README.fr.md) · [Русский](README.ru.md)
 
 **[Abrir o iWe no navegador](https://app.iwe.md/?ref=readme-quickstart) · [Baixar para Mac](https://iwe.md/app/?ref=readme-download) · [Conectar um agente de IA](#agentes-de-ia) · [Instalar a CLI](#início-rápido)**
 

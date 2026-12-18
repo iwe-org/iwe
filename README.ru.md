@@ -1,5 +1,7 @@
 # IWE — граф знаний в Markdown для вас и ваших ИИ-агентов
 
+<sub>[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · **Русский**</sub>
+
 IWE превращает папку с файлами Markdown в граф знаний, в котором вы и ваши ИИ-агенты можете вместе искать и обновлять информацию. Заметки остаются обычными файлами Markdown. Их можно хранить в Git и редактировать любыми инструментами.
 
 Пишите в приложении iWe на Mac или в браузере. Через CLI или MCP-сервер агент может найти прошлые решения, перейти по ссылкам к связанным заметкам и обновить план проекта. IWE написан на Rust и работает локально без базы данных.
@@ -8,10 +10,6 @@ IWE превращает папку с файлами Markdown в граф зн�
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
-
-[Быстрый старт](#быстрый-старт) · [Как это работает](#как-это-работает) · [ИИ-агенты](#ии-агенты) · [Приложения](#приложения-iwe-для-браузера-и-mac) · [Шаблоны](#шаблоны-рабочих-пространств) · [CLI](#cli) · [Сравнение](docs/comparison.md) · [iwe.md](https://iwe.md/?ref=readme-header)
-
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · **Русский**
 
 **[Открыть iWe в браузере](https://app.iwe.md/?ref=readme-quickstart) · [Скачать для Mac](https://iwe.md/app/?ref=readme-download) · [Подключить ИИ-агента](#ии-агенты) · [Установить CLI](#быстрый-старт)**
 

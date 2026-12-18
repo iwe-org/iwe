@@ -1,5 +1,7 @@
 # IWE：为你和 AI 智能体准备的 Markdown 知识图谱
 
+<sub>[English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)</sub>
+
 IWE 把一个 Markdown 文件夹变成你和 AI 智能体可以共同检索和维护的知识图谱。你的笔记始终是普通的 Markdown 文件，可以放进 Git，用任何工具编辑。
 
 你可以在 Mac 或浏览器中的 iWe 应用里写笔记。智能体可以通过 CLI 或 MCP 服务器查找过去的决策，沿链接阅读相关笔记并更新项目计划。IWE 用 Rust 编写，在本地运行，无需数据库。
@@ -8,10 +10,6 @@ IWE 把一个 Markdown 文件夹变成你和 AI 智能体可以共同检索和�
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
-
-[快速开始](#快速开始) · [工作原理](#工作原理) · [AI 智能体](#ai-智能体) · [应用](#浏览器和-mac-上的-iwe-应用) · [模板](#工作空间模板) · [CLI](#cli) · [对比](docs/comparison.md) · [iwe.md](https://iwe.md/?ref=readme-header)
-
-[English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
 **[在浏览器中打开 iWe](https://app.iwe.md/?ref=readme-quickstart) · [下载 Mac 版](https://iwe.md/app/?ref=readme-download) · [连接 AI 智能体](#ai-智能体) · [安装 CLI](#快速开始)**
 

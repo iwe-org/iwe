@@ -1,5 +1,7 @@
 # IWE：あなたと AI エージェントのための Markdown ナレッジグラフ
 
+<sub>[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · **日本語** · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)</sub>
+
 IWE は Markdown ファイルのフォルダを、あなたと AI エージェントが一緒に検索・管理できるナレッジグラフに変えます。ノートは通常の Markdown ファイルのままなので、Git で管理し、好きなツールで編集できます。
 
 Mac やブラウザの iWe アプリでノートを書けます。エージェントは CLI や MCP サーバーを通じて過去の決定を探し、リンク先のノートをたどり、プロジェクト計画を更新できます。IWE は Rust 製で、データベースなしでローカルで動作します。
@@ -8,10 +10,6 @@ Mac やブラウザの iWe アプリでノートを書けます。エージェ�
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
-
-[クイックスタート](#クイックスタート) · [仕組み](#仕組み) · [AI エージェント](#ai-エージェント) · [アプリ](#ブラウザと-mac-の-iwe-アプリ) · [テンプレート](#ワークスペーステンプレート) · [CLI](#cli) · [比較](docs/comparison.md) · [iwe.md](https://iwe.md/?ref=readme-header)
-
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · **日本語** · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
 **[ブラウザで iWe を開く](https://app.iwe.md/?ref=readme-quickstart) · [Mac 版をダウンロード](https://iwe.md/app/?ref=readme-download) · [AI エージェントを接続](#ai-エージェント) · [CLI をインストール](#クイックスタート)**
 

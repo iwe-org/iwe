@@ -1,5 +1,7 @@
 # IWE: a Markdown knowledge graph for you and your AI agents
 
+<sub>**English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)</sub>
+
 IWE turns a folder of Markdown files into a knowledge graph you and your AI agents can search and maintain together. Your notes stay ordinary Markdown files you can keep in Git and edit with any tool.
 
 Write in the iWe app on Mac or in the browser. Your agent can use the CLI or MCP server to find past decisions, follow links to related notes, and update a project plan. IWE is written in Rust and runs locally without a database.
@@ -8,10 +10,6 @@ Write in the iWe app on Mac or in the browser. Your agent can use the CLI or MCP
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
-
-[Quick start](#quick-start) · [How it works](#how-it-works) · [AI agents](#ai-agents) · [Apps](#iwe-apps-browser-and-mac) · [Templates](#workspace-templates) · [CLI](#cli) · [Comparison](docs/comparison.md) · [iwe.md](https://iwe.md/?ref=readme-header)
-
-**English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
 **[Open iWe in your browser](https://app.iwe.md/?ref=readme-quickstart) · [Download for Mac](https://iwe.md/app/?ref=readme-download) · [Connect an AI agent](#ai-agents) · [Install the CLI](#quick-start)**
 

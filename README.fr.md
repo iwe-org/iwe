@@ -1,5 +1,7 @@
 # IWE, un graphe de connaissances en Markdown pour vous et vos agents IA
 
+<sub>[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · **Français** · [Русский](README.ru.md)</sub>
+
 IWE transforme un dossier de fichiers Markdown en un graphe de connaissances que vous et vos agents IA pouvez interroger et enrichir ensemble. Vos notes restent de simples fichiers Markdown que vous pouvez gérer avec Git et modifier avec les outils de votre choix.
 
 Écrivez dans l’application iWe sur Mac ou dans votre navigateur. Votre agent peut utiliser la CLI ou le serveur MCP pour retrouver des décisions passées, suivre les liens vers des notes connexes et mettre à jour le plan d’un projet. Écrit en Rust, IWE fonctionne en local sans base de données.
@@ -8,10 +10,6 @@ IWE transforme un dossier de fichiers Markdown en un graphe de connaissances que
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
-
-[Démarrage rapide](#démarrage-rapide) · [Fonctionnement](#fonctionnement) · [Agents IA](#agents-ia) · [Applications](#applications-iwe-pour-navigateur-et-mac) · [Modèles](#modèles-despaces-de-travail) · [CLI](#cli) · [Comparatif](docs/comparison.md) · [iwe.md](https://iwe.md/?ref=readme-header)
-
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · **Français** · [Русский](README.ru.md)
 
 **[Ouvrir iWe dans le navigateur](https://app.iwe.md/?ref=readme-quickstart) · [Télécharger pour Mac](https://iwe.md/app/?ref=readme-download) · [Connecter un agent IA](#agents-ia) · [Installer la CLI](#démarrage-rapide)**
 

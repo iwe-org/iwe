@@ -1,5 +1,7 @@
 # IWE, un grafo de conocimiento en Markdown para ti y tus agentes de IA
 
+<sub>[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · **Español** · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)</sub>
+
 IWE convierte una carpeta de archivos Markdown en un grafo de conocimiento que puedes consultar y mantener junto con tus agentes de IA. Tus notas siguen siendo archivos Markdown normales que puedes guardar en Git y editar con cualquier herramienta.
 
 Escribe en la aplicación iWe para Mac o en el navegador. Tu agente puede usar la CLI o el servidor MCP para consultar decisiones anteriores, seguir enlaces a notas relacionadas y actualizar el plan de un proyecto. IWE está escrito en Rust y se ejecuta en tu equipo sin necesidad de una base de datos.
@@ -8,10 +10,6 @@ Escribe en la aplicación iWe para Mac o en el navegador. Tu agente puede usar l
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
-
-[Inicio rápido](#inicio-rápido) · [Cómo funciona](#cómo-funciona) · [Agentes de IA](#agentes-de-ia) · [Aplicaciones](#aplicaciones-iwe-para-navegador-y-mac) · [Plantillas](#plantillas-de-espacios-de-trabajo) · [CLI](#cli) · [Comparativa](docs/comparison.md) · [iwe.md](https://iwe.md/?ref=readme-header)
-
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · **Español** · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
 **[Abrir iWe en el navegador](https://app.iwe.md/?ref=readme-quickstart) · [Descargar para Mac](https://iwe.md/app/?ref=readme-download) · [Conectar un agente de IA](#agentes-de-ia) · [Instalar la CLI](#inicio-rápido)**
 

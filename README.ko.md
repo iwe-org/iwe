@@ -1,5 +1,7 @@
 # IWE: 당신과 AI 에이전트를 위한 Markdown 지식 그래프
 
+<sub>[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · **한국어** · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)</sub>
+
 IWE는 Markdown 파일이 담긴 폴더를 당신과 AI 에이전트가 함께 검색하고 관리할 수 있는 지식 그래프로 바꿉니다. 노트는 일반 Markdown 파일 그대로이므로 Git으로 관리하고 어떤 도구로든 편집할 수 있습니다.
 
 Mac이나 브라우저에서 iWe 앱으로 노트를 작성하세요. 에이전트는 CLI나 MCP 서버를 통해 이전 결정 사항을 찾고, 링크를 따라 관련 노트를 읽고, 프로젝트 계획을 업데이트할 수 있습니다. IWE는 Rust로 작성되었으며 데이터베이스 없이 로컬에서 실행됩니다.
@@ -8,10 +10,6 @@ Mac이나 브라우저에서 iWe 앱으로 노트를 작성하세요. 에이전�
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
-
-[빠른 시작](#빠른-시작) · [작동 방식](#작동-방식) · [AI 에이전트](#ai-에이전트) · [앱](#브라우저와-mac용-iwe-앱) · [템플릿](#워크스페이스-템플릿) · [CLI](#cli) · [비교](docs/comparison.md) · [iwe.md](https://iwe.md/?ref=readme-header)
-
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · **한국어** · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [Português (Brasil)](README.pt-BR.md) · [Français](README.fr.md) · [Русский](README.ru.md)
 
 **[브라우저에서 iWe 열기](https://app.iwe.md/?ref=readme-quickstart) · [Mac용 다운로드](https://iwe.md/app/?ref=readme-download) · [AI 에이전트 연결](#ai-에이전트) · [CLI 설치](#빠른-시작)**
 
