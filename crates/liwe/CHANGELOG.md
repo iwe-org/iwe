@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `heading_anchor` and `heading_anchors` give the GitHub anchor of a heading, with `-1`, `-2` suffixes on repeated ones
+- `Inline::link_urls` and `Line::link_urls` list the URLs of plain links
+
 ## [0.39.1](https://github.com/iwe-org/iwe/compare/liwe-v0.39.0...liwe-v0.39.1) - 2026-12-15
 
 Workspace version bump — no user-visible changes in this crate.

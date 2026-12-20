@@ -250,6 +250,88 @@ fn broken_anchors_report_fragments_without_a_matching_heading() {
 }
 
 #[test]
+fn broken_anchors_use_github_heading_anchors() {
+    let graph = graph_with(&[
+        (
+            "links",
+            indoc! {"
+                # Links
+
+                - [A](target.md#31-setup)
+                - [B](target.md#3-1-setup)
+                - [C](target.md#api_reference)
+                - [D](target.md#api-reference)
+                - [E](target.md#dont-panic)
+                - [F](target.md#don-t-panic)
+                - [G](target.md#duplicate-1)
+                - [H](target.md#duplicate)
+                - [I](target.md#duplicate-2)
+                - [J](target.md#Don't%20Panic)
+                - [K](target.md#DONT-PANIC)
+                - [[target#Don't Panic]] and [[target#3.1 Setup]] and [[target#Duplicate]]
+            "},
+        ),
+        (
+            "target",
+            indoc! {"
+                # API_Reference
+
+                ## 3.1 Setup
+
+                ## Don't Panic
+
+                ## Duplicate
+
+                ## Duplicate
+
+                Same note: [ok](#duplicate-1) and [x](#does-not-exist).
+            "},
+        ),
+    ]);
+
+    let anchors: Vec<(String, String, String)> = broken_anchors(&graph)
+        .iter()
+        .map(|link| {
+            (
+                link.source_key.to_string(),
+                link.target_key.to_string(),
+                link.anchor.clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        anchors,
+        vec![
+            (
+                "links".to_string(),
+                "target".to_string(),
+                "3-1-setup".to_string()
+            ),
+            (
+                "links".to_string(),
+                "target".to_string(),
+                "api-reference".to_string()
+            ),
+            (
+                "links".to_string(),
+                "target".to_string(),
+                "don-t-panic".to_string()
+            ),
+            (
+                "links".to_string(),
+                "target".to_string(),
+                "duplicate-2".to_string()
+            ),
+            (
+                "target".to_string(),
+                "target".to_string(),
+                "does-not-exist".to_string()
+            ),
+        ]
+    );
+}
+
+#[test]
 fn similar_pages_flags_mutual_near_identical_pair() {
     let graph = graph_with(&[("alpha", ALPHA), ("beta", BETA), ("distinct", DISTINCT)]);
 

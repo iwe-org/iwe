@@ -134,6 +134,23 @@ impl Inline {
         }
     }
 
+    /// URLs of plain links (not references) in this inline and the inlines it contains.
+    pub fn link_urls(&self) -> Vec<WorkspaceUrl> {
+        let nested = self
+            .children()
+            .map(|children| {
+                children
+                    .iter()
+                    .flat_map(|inline| inline.link_urls())
+                    .collect()
+            })
+            .unwrap_or_default();
+        match self {
+            Inline::Link(url, _, _, _) => std::iter::once(url.clone()).chain(nested).collect(),
+            _ => nested,
+        }
+    }
+
     fn children(&self) -> Option<&Inlines> {
         match self {
             Inline::Emph(inner)

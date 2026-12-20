@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `broken_anchors` matches markdown link fragments against GitHub heading ids, with `-1`, `-2` suffixes on repeated headings, or against the heading text; wiki link fragments are matched by heading text. Same-note `[text](#anchor)` links are now checked ([#496](https://github.com/iwe-org/iwe/issues/496))
+
 ## [0.39.1](https://github.com/iwe-org/iwe/compare/diwe-v0.39.0...diwe-v0.39.1) - 2026-12-15
 
 Workspace version bump — no user-visible changes in this crate.

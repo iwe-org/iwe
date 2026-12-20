@@ -70,6 +70,12 @@ The stats command provides detailed analytics across multiple dimensions:
 
 - A list of every document with no incoming references (inclusion or inline), by key. `index` pages (the root `index` or any `<dir>/index`) are treated as intentional entry points and are never reported as orphans. The markdown, JSON, and YAML outputs carry this list; the aggregate count also appears under Reference Statistics.
 
+### Broken Anchors
+
+- Links whose `#anchor` matches no heading in the target note. Links to block ids (`#^id`) and external URLs are not checked.
+- A markdown link, `[text](note.md#anchor)` or `[text](#anchor)` within the same note, must use the heading id GitHub gives the heading: lowercase, punctuation and symbols removed (`-` and `_` kept), each space turned into `-`. A heading that repeats gets `-1`, `-2`, … in document order. `## 3.1 Setup` is `#31-setup`, `## Don't Panic` is `#dont-panic`, and the second `## Duplicate` is `#duplicate-1`. The heading text itself, as Obsidian writes it (`#Don't%20Panic`), is also accepted. Letter case is ignored.
+- A wiki link names the heading by its text: `[[note#Don't Panic]]`.
+
 ### Network Analysis
 
 - Average references per document
