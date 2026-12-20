@@ -28,8 +28,9 @@ impl Arena {
         Arena { nodes, lines }
     }
 
-    pub fn node(&self, id: NodeId) -> GraphNode {
-        self.nodes.get(&id).cloned().unwrap_or(GraphNode::Empty)
+    pub fn node(&self, id: NodeId) -> &GraphNode {
+        static EMPTY: GraphNode = GraphNode::Empty;
+        self.nodes.get(&id).unwrap_or(&EMPTY)
     }
 
     pub fn contains(&self, id: NodeId) -> bool {
@@ -163,11 +164,10 @@ impl<'a> BuildArena<'a> {
         id
     }
 
-    pub fn node(&self, id: NodeId) -> GraphNode {
+    pub fn node(&self, id: NodeId) -> &GraphNode {
         self.nodes
             .get(&id)
             .expect("BuildArena::node: id not present")
-            .clone()
     }
 
     pub fn update_node<F>(&mut self, id: NodeId, f: F)
@@ -191,7 +191,7 @@ pub trait NodeStore {
     fn add_line(&mut self, inlines: Inlines) -> LineId;
     fn add_graph_node(&mut self, node: GraphNode) -> NodeId;
     fn update_node(&mut self, id: NodeId, f: &mut dyn FnMut(&mut GraphNode));
-    fn graph_node(&self, id: NodeId) -> GraphNode;
+    fn graph_node(&self, id: NodeId) -> &GraphNode;
 }
 
 impl<'a> NodeStore for BuildArena<'a> {
@@ -213,7 +213,7 @@ impl<'a> NodeStore for BuildArena<'a> {
         BuildArena::update_node(self, id, f);
     }
 
-    fn graph_node(&self, id: NodeId) -> GraphNode {
+    fn graph_node(&self, id: NodeId) -> &GraphNode {
         self.node(id)
     }
 }

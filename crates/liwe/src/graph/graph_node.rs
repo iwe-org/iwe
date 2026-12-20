@@ -87,7 +87,7 @@ pub struct Footnote {
     next: MaybeNodeId,
     child: MaybeNodeId,
 
-    label: String,
+    label: Box<str>,
 }
 
 impl Footnote {
@@ -209,6 +209,11 @@ pub struct RawLeaf {
     prev: NodeId,
     next: MaybeNodeId,
 
+    data: Box<RawData>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct RawData {
     lang: Option<String>,
     content: String,
 }
@@ -220,6 +225,11 @@ pub struct Table {
     prev: NodeId,
     next: MaybeNodeId,
 
+    data: Box<TableData>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct TableData {
     header: Vec<LineId>,
     alignment: Vec<ColumnAlignment>,
     rows: Vec<Vec<LineId>>,
@@ -231,15 +241,15 @@ impl Table {
     }
 
     pub fn header(&self) -> &Vec<LineId> {
-        &self.header
+        &self.data.header
     }
 
     pub fn alignment(&self) -> &Vec<ColumnAlignment> {
-        &self.alignment
+        &self.data.alignment
     }
 
     pub fn rows(&self) -> &Vec<Vec<LineId>> {
-        &self.rows
+        &self.data.rows
     }
 
     pub fn next_id(&self) -> MaybeNodeId {
@@ -249,11 +259,11 @@ impl Table {
 
 impl RawLeaf {
     pub fn lang(&self) -> Option<String> {
-        self.lang.clone()
+        self.data.lang.clone()
     }
 
     pub fn content(&self) -> &str {
-        &self.content
+        &self.data.content
     }
 
     pub fn next_id(&self) -> MaybeNodeId {
@@ -281,7 +291,7 @@ pub struct TextLeaf {
     prev: NodeId,
     next: MaybeNodeId,
 
-    text: String,
+    text: Box<str>,
 }
 
 impl TextLeaf {
@@ -305,6 +315,11 @@ pub struct Reference {
     prev: NodeId,
     next: MaybeNodeId,
 
+    data: Box<ReferenceData>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+struct ReferenceData {
     target: Target,
     inlines: Inlines,
     reference_type: ReferenceType,
@@ -317,15 +332,15 @@ impl Reference {
     }
 
     pub fn target(&self) -> &Target {
-        &self.target
+        &self.data.target
     }
 
     pub fn text(&self) -> String {
-        to_plain_text(&self.inlines)
+        to_plain_text(&self.data.inlines)
     }
 
     pub fn inlines(&self) -> &Inlines {
-        &self.inlines
+        &self.data.inlines
     }
 
     pub fn next_id(&self) -> MaybeNodeId {
@@ -333,11 +348,11 @@ impl Reference {
     }
 
     pub fn reference_type(&self) -> ReferenceType {
-        self.reference_type
+        self.data.reference_type
     }
 
     pub fn comments(&self) -> &Vec<String> {
-        &self.comments
+        &self.data.comments
     }
 }
 
@@ -473,8 +488,8 @@ impl GraphNode {
             GraphNode::Section(section) => vec![section.line],
             GraphNode::Leaf(leaf) => vec![leaf.line],
             GraphNode::Table(table) => {
-                let mut ids = table.header.clone();
-                ids.extend(table.rows.iter().flatten().copied());
+                let mut ids = table.data.header.clone();
+                ids.extend(table.data.rows.iter().flatten().copied());
                 ids
             }
             _ => Vec::new(),
@@ -614,8 +629,7 @@ impl GraphNode {
             id,
             prev,
             next: None,
-            lang,
-            content,
+            data: Box::new(RawData { lang, content }),
         })
     }
 
@@ -630,9 +644,11 @@ impl GraphNode {
             id,
             prev,
             next: None,
-            header,
-            alignment,
-            rows,
+            data: Box::new(TableData {
+                header,
+                alignment,
+                rows,
+            }),
         })
     }
 
@@ -648,10 +664,12 @@ impl GraphNode {
             id,
             prev,
             next: None,
-            target,
-            inlines,
-            reference_type,
-            comments,
+            data: Box::new(ReferenceData {
+                target,
+                inlines,
+                reference_type,
+                comments,
+            }),
         })
     }
 
@@ -660,7 +678,7 @@ impl GraphNode {
             id,
             prev,
             next: None,
-            text,
+            text: text.into_boxed_str(),
         })
     }
 
@@ -669,7 +687,7 @@ impl GraphNode {
             id,
             prev,
             next: None,
-            text,
+            text: text.into_boxed_str(),
         })
     }
 
@@ -707,7 +725,7 @@ impl GraphNode {
             prev,
             next: None,
             child: None,
-            label,
+            label: label.into_boxed_str(),
         })
     }
 
@@ -754,55 +772,56 @@ impl GraphNode {
 
     pub fn content(&self) -> Option<String> {
         match self {
-            GraphNode::Raw(document) => Some(document.content.clone()),
+            GraphNode::Raw(document) => Some(document.data.content.clone()),
             _ => None,
         }
     }
 
     pub fn lang(&self) -> Option<String> {
         match self {
-            GraphNode::Raw(document) => document.lang.clone(),
+            GraphNode::Raw(document) => document.data.lang.clone(),
             _ => None,
         }
     }
 
     pub fn table_header(&self) -> Option<Vec<LineId>> {
         match self {
-            GraphNode::Table(table) => Some(table.header.clone()),
+            GraphNode::Table(table) => Some(table.data.header.clone()),
             _ => None,
         }
     }
 
     pub fn table_rows(&self) -> Option<Vec<Vec<LineId>>> {
         match self {
-            GraphNode::Table(table) => Some(table.rows.clone()),
+            GraphNode::Table(table) => Some(table.data.rows.clone()),
             _ => None,
         }
     }
 
     pub fn table_alignment(&self) -> Option<Vec<ColumnAlignment>> {
         match self {
-            GraphNode::Table(table) => Some(table.alignment.clone()),
+            GraphNode::Table(table) => Some(table.data.alignment.clone()),
             _ => None,
         }
     }
 
     pub fn ref_target(&self) -> Option<Target> {
         match self {
-            GraphNode::Reference(reference) => Some(reference.target.clone()),
+            GraphNode::Reference(reference) => Some(reference.data.target.clone()),
             _ => None,
         }
     }
 
     pub fn targets(&self, graph: &Graph) -> Vec<Target> {
         match self {
-            GraphNode::Reference(reference) => vec![reference.target.clone()],
+            GraphNode::Reference(reference) => vec![reference.data.target.clone()],
             GraphNode::Section(section) => graph.get_line(section.line).targets(),
             GraphNode::Leaf(leaf) => graph.get_line(leaf.line).targets(),
             GraphNode::Table(table) => table
+                .data
                 .header
                 .iter()
-                .chain(table.rows.iter().flatten())
+                .chain(table.data.rows.iter().flatten())
                 .flat_map(|line_id| graph.get_line(*line_id).targets())
                 .collect(),
             _ => Vec::new(),
@@ -811,7 +830,7 @@ impl GraphNode {
 
     pub fn ref_type(&self) -> Option<ReferenceType> {
         match self {
-            GraphNode::Reference(reference) => Some(reference.reference_type),
+            GraphNode::Reference(reference) => Some(reference.data.reference_type),
             _ => None,
         }
     }

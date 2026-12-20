@@ -373,7 +373,7 @@ impl Graph {
         graph
     }
 
-    pub fn graph_node(&self, id: NodeId) -> GraphNode {
+    pub fn graph_node(&self, id: NodeId) -> &GraphNode {
         self.arena.node(id)
     }
 
@@ -787,7 +787,7 @@ impl NodeStore for Graph {
         self.arena.update_node(id, f);
     }
 
-    fn graph_node(&self, id: NodeId) -> GraphNode {
+    fn graph_node(&self, id: NodeId) -> &GraphNode {
         self.arena.node(id)
     }
 }
