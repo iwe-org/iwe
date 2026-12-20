@@ -24,16 +24,12 @@ pub fn string_to_slug(s: &str) -> String {
 static NON_ANCHOR_CHARS: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[^\p{L}\p{M}\p{N}\p{Pc}\- ]").expect("valid regex"));
 
-/// The anchor GitHub gives a heading: lowercase, punctuation and symbols removed
-/// (`-` and `_` kept), each space turned into `-`.
 pub fn heading_anchor(text: &str) -> String {
     NON_ANCHOR_CHARS
         .replace_all(&text.trim().to_lowercase(), "")
         .replace(' ', "-")
 }
 
-/// The anchors of a note's headings in document order, with GitHub's `-1`, `-2`, …
-/// suffixes on repeated ones.
 pub fn heading_anchors<S: AsRef<str>>(texts: &[S]) -> Vec<String> {
     let mut occurrences: HashMap<String, usize> = HashMap::new();
     texts

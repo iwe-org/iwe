@@ -134,7 +134,6 @@ impl Inline {
         }
     }
 
-    /// URLs of plain links (not references) in this inline and the inlines it contains.
     pub fn link_urls(&self) -> Vec<WorkspaceUrl> {
         let nested = self
             .children()

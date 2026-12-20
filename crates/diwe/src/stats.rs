@@ -140,8 +140,6 @@ impl NoteHeadings {
         }
     }
 
-    /// A markdown link fragment must be a heading's GitHub anchor, or the heading text
-    /// itself as Obsidian writes it (`#Heading%20Text`).
     fn has_link_fragment(&self, fragment: &str) -> bool {
         let decoded = percent_decode_str(fragment)
             .decode_utf8_lossy()
@@ -150,7 +148,6 @@ impl NoteHeadings {
         self.anchors.contains(&decoded) || self.texts.contains(&decoded)
     }
 
-    /// A wiki link fragment names a heading by its text.
     fn has_wiki_fragment(&self, fragment: &str) -> bool {
         self.first_anchors.contains(&heading_anchor(
             &percent_decode_str(fragment).decode_utf8_lossy(),
