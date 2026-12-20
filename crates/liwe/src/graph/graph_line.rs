@@ -1,8 +1,8 @@
 use std::fmt::{self, Debug, Formatter};
 
-use crate::model::InlinesContext;
 use crate::model::inline::{Inlines, decode_inlines, encode_inlines, to_plain_text};
 use crate::model::reference::Target;
+use crate::model::{InlinesContext, WorkspaceUrl};
 
 #[derive(Clone, PartialEq)]
 pub struct Line {
@@ -26,6 +26,10 @@ impl Line {
 
     pub fn targets(&self) -> Vec<Target> {
         self.inlines().iter().flat_map(|i| i.targets()).collect()
+    }
+
+    pub fn link_urls(&self) -> Vec<WorkspaceUrl> {
+        self.inlines().iter().flat_map(|i| i.link_urls()).collect()
     }
 
     pub fn normalize(&self, context: impl InlinesContext) -> Inlines {

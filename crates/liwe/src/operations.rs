@@ -21,4 +21,6 @@ pub use rename::rename;
 pub use select::{
     InclusionRef, SectionRef, SelectError, references, sections, select_reference, select_section,
 };
-pub use util::{KeyFormatContext, format_target_key, string_to_slug};
+pub use util::{
+    KeyFormatContext, format_target_key, heading_anchor, heading_anchors, string_to_slug,
+};

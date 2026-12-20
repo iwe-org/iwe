@@ -1,7 +1,10 @@
+use std::collections::HashMap;
+use std::sync::LazyLock;
 use std::time::SystemTime;
 
 use chrono::{DateTime, Local, Locale};
 use minijinja::{Environment, context};
+use regex::Regex;
 use sanitize_filename::sanitize;
 
 use crate::graph::GraphContext;
@@ -16,6 +19,33 @@ pub fn string_to_slug(s: &str) -> String {
         .filter(|s| !s.is_empty())
         .collect::<Vec<_>>()
         .join("-")
+}
+
+static NON_ANCHOR_CHARS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"[^\p{L}\p{M}\p{N}\p{Pc}\- ]").expect("valid regex"));
+
+pub fn heading_anchor(text: &str) -> String {
+    NON_ANCHOR_CHARS
+        .replace_all(&text.trim().to_lowercase(), "")
+        .replace(' ', "-")
+}
+
+pub fn heading_anchors<S: AsRef<str>>(texts: &[S]) -> Vec<String> {
+    let mut occurrences: HashMap<String, usize> = HashMap::new();
+    texts
+        .iter()
+        .map(|text| {
+            let base = heading_anchor(text.as_ref());
+            let mut anchor = base.clone();
+            while occurrences.contains_key(&anchor) {
+                let count = occurrences.entry(base.clone()).or_insert(0);
+                *count += 1;
+                anchor = format!("{}-{}", base, count);
+            }
+            occurrences.insert(anchor.clone(), 0);
+            anchor
+        })
+        .collect()
 }
 
 pub struct KeyFormatContext<'a> {
@@ -79,4 +109,32 @@ fn ensure_unique_key<C: GraphContext>(base_key: Key, ctx: C) -> Key {
     }
 
     candidate_key
+}
+
+#[cfg(test)]
+mod heading_anchor_tests {
+    use super::{heading_anchor, heading_anchors};
+
+    #[test]
+    fn punctuation_is_removed_and_spaces_become_dashes() {
+        assert_eq!(heading_anchor("3.1 Setup"), "31-setup");
+        assert_eq!(heading_anchor("Don't Panic"), "dont-panic");
+        assert_eq!(heading_anchor("API_Reference"), "api_reference");
+        assert_eq!(heading_anchor("a - b"), "a---b");
+        assert_eq!(heading_anchor("C++ & Rust!"), "c--rust");
+    }
+
+    #[test]
+    fn non_latin_letters_are_kept() {
+        assert_eq!(heading_anchor("配置：安装（Windows）"), "配置安装windows");
+        assert_eq!(heading_anchor("Café Ümlaut"), "café-ümlaut");
+    }
+
+    #[test]
+    fn repeated_headings_get_numbered_suffixes() {
+        assert_eq!(
+            heading_anchors(&["Duplicate", "Duplicate", "Duplicate-1", "Duplicate"]),
+            vec!["duplicate", "duplicate-1", "duplicate-1-1", "duplicate-2"]
+        );
+    }
 }

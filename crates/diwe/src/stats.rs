@@ -9,9 +9,9 @@ use serde::Serialize;
 use liwe::graph::basic_iter::GraphNodePointer;
 use liwe::graph::{Graph, GraphContext};
 use liwe::model::Key;
-use liwe::model::node::{Node, NodeIter, NodePointer, Target};
+use liwe::model::node::{Node, NodeIter, NodePointer};
 use liwe::model::{NodeId, is_document_url, is_ref_url};
-use liwe::operations::string_to_slug;
+use liwe::operations::{heading_anchor, heading_anchors};
 
 use crate::search::{Bm25Index, Language};
 use crate::search_query::corpus_text;
@@ -110,37 +110,89 @@ pub struct BrokenAnchor {
     pub anchor: String,
 }
 
-fn anchor_slug(text: &str) -> String {
-    string_to_slug(&percent_decode_str(text).decode_utf8_lossy())
+#[derive(Default)]
+struct NoteHeadings {
+    anchors: HashSet<String>,
+    first_anchors: HashSet<String>,
+    texts: HashSet<String>,
 }
 
-fn heading_slugs(graph: &Graph, key: &Key) -> HashSet<String> {
-    graph
-        .maybe_key(key)
-        .map(|pointer| {
-            pointer
-                .get_all_sub_nodes()
-                .into_iter()
-                .map(|id| graph.graph_node(id))
-                .filter(|node| node.is_section())
-                .filter_map(|node| node.line_id())
-                .map(|line_id| string_to_slug(&graph.get_line(line_id).to_plain_text()))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-fn anchor_target_key(graph: &Graph, source_key: &Key, target: &Target) -> Option<Key> {
-    match target.written_name() {
-        Some("") => Some(source_key.clone()),
-        Some(name) if !is_document_url(name) => None,
-        _ => Some(graph.target_key(target)),
+impl NoteHeadings {
+    fn of(graph: &Graph, key: &Key) -> NoteHeadings {
+        let Some(pointer) = graph.maybe_key(key) else {
+            return NoteHeadings::default();
+        };
+        let texts: Vec<String> = pointer
+            .get_all_sub_nodes()
+            .into_iter()
+            .map(|id| graph.graph_node(id))
+            .filter(|node| node.is_section())
+            .filter_map(|node| node.line_id())
+            .map(|line_id| graph.get_line(line_id).to_plain_text())
+            .collect();
+        NoteHeadings {
+            anchors: heading_anchors(&texts).into_iter().collect(),
+            first_anchors: texts.iter().map(|text| heading_anchor(text)).collect(),
+            texts: texts
+                .iter()
+                .map(|text| text.trim().to_lowercase())
+                .collect(),
+        }
     }
+
+    fn has_link_fragment(&self, fragment: &str) -> bool {
+        let decoded = percent_decode_str(fragment)
+            .decode_utf8_lossy()
+            .trim()
+            .to_lowercase();
+        self.anchors.contains(&decoded) || self.texts.contains(&decoded)
+    }
+
+    fn has_wiki_fragment(&self, fragment: &str) -> bool {
+        self.first_anchors.contains(&heading_anchor(
+            &percent_decode_str(fragment).decode_utf8_lossy(),
+        ))
+    }
+}
+
+struct AnchorLink {
+    target_key: Key,
+    anchor: String,
+    wiki: bool,
+}
+
+fn anchor_links(graph: &Graph, source_key: &Key, node_id: NodeId) -> Vec<AnchorLink> {
+    let node = graph.graph_node(node_id);
+    let references = node.targets(graph).into_iter().filter_map(|target| {
+        let anchor = target.fragment()?.to_string();
+        let target_key = match target.written_name() {
+            Some("") => source_key.clone(),
+            Some(name) if !is_document_url(name) => return None,
+            _ => graph.target_key(&target),
+        };
+        Some(AnchorLink {
+            target_key,
+            anchor,
+            wiki: target.written_name().is_some(),
+        })
+    });
+    let same_note_links = node
+        .line_ids()
+        .into_iter()
+        .flat_map(|line_id| graph.get_line(line_id).link_urls())
+        .filter_map(|url| {
+            url.strip_prefix('#').map(|anchor| AnchorLink {
+                target_key: source_key.clone(),
+                anchor: anchor.to_string(),
+                wiki: false,
+            })
+        });
+    references.chain(same_note_links).collect()
 }
 
 pub fn broken_anchors(graph: &Graph) -> Vec<BrokenAnchor> {
     let existing_keys: HashSet<Key> = graph.keys().into_iter().collect();
-    let mut headings: HashMap<Key, HashSet<String>> = HashMap::new();
+    let mut headings: HashMap<Key, NoteHeadings> = HashMap::new();
     let mut broken = Vec::new();
 
     for source_key in graph.keys() {
@@ -148,27 +200,26 @@ pub fn broken_anchors(graph: &Graph) -> Vec<BrokenAnchor> {
             continue;
         };
         for node_id in pointer.get_all_sub_nodes() {
-            for target in graph.graph_node(node_id).targets(graph) {
-                let Some(anchor) = target.fragment() else {
-                    continue;
-                };
-                if anchor.is_empty() || anchor.starts_with('^') {
-                    continue;
-                }
-                let Some(target_key) = anchor_target_key(graph, &source_key, &target) else {
-                    continue;
-                };
-                if !existing_keys.contains(&target_key) {
+            for link in anchor_links(graph, &source_key, node_id) {
+                if link.anchor.is_empty()
+                    || link.anchor.starts_with('^')
+                    || !existing_keys.contains(&link.target_key)
+                {
                     continue;
                 }
-                let slugs = headings
-                    .entry(target_key.clone())
-                    .or_insert_with(|| heading_slugs(graph, &target_key));
-                if !slugs.contains(&anchor_slug(anchor)) {
+                let note = headings
+                    .entry(link.target_key.clone())
+                    .or_insert_with(|| NoteHeadings::of(graph, &link.target_key));
+                let found = if link.wiki {
+                    note.has_wiki_fragment(&link.anchor)
+                } else {
+                    note.has_link_fragment(&link.anchor)
+                };
+                if !found {
                     broken.push(BrokenAnchor {
                         source_key: source_key.clone(),
-                        target_key,
-                        anchor: anchor.to_string(),
+                        target_key: link.target_key,
+                        anchor: link.anchor,
                     });
                 }
             }
