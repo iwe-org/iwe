@@ -63,7 +63,8 @@ impl Server {
         )
         .with_collator(TitleCollator::for_locale(
             config.configuration.workspace.locale.as_deref(),
-        ));
+        ))
+        .with_sources(&config.state);
         Server {
             base_path: BasePath::from_path(&config.base_path, config.configuration.format),
             graph,

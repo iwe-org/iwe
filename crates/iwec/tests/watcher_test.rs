@@ -80,9 +80,7 @@ async fn watcher_picks_up_modification() {
         let g = g.clone();
         async move {
             let g = g.read().await;
-            g.get_document(&Key::name("doc"))
-                .map(|c| c.contains("Updated"))
-                .unwrap_or(false)
+            g.content_matches(&Key::name("doc"), "# Updated\n\nNew content\n")
         }
     })
     .await;

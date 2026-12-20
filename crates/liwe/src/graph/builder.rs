@@ -30,7 +30,7 @@ pub struct GraphBuilder<'a> {
 }
 
 impl<'a> GraphBuilder<'a> {
-    pub fn node(&self) -> GraphNode {
+    pub fn node(&self) -> &GraphNode {
         self.store.graph_node(self.id)
     }
 

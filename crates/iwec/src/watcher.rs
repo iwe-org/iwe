@@ -17,7 +17,7 @@ pub fn reload_document_from_disk(graph: &mut Graph, base_path: &Path, format: Fo
     };
     match read_md_file(&path) {
         Some(content) => {
-            if graph.get_document(key).as_deref() != Some(content.as_str()) {
+            if !graph.content_matches(key, &content) {
                 tracing::debug!("file changed: key={}", key);
                 graph.update_document(key.clone(), content);
             }
@@ -121,9 +121,11 @@ mod tests {
         )
         .await;
 
-        assert_eq!(
-            graph.read().await.get_document(&Key::name("note")),
-            Some("# Newer\n".to_string())
+        assert!(
+            graph
+                .read()
+                .await
+                .content_matches(&Key::name("note"), "# Newer\n")
         );
     }
 
@@ -141,9 +143,11 @@ mod tests {
         )
         .await;
 
-        assert_eq!(
-            graph.read().await.get_document(&Key::name("note")),
-            Some("# Recreated\n".to_string())
+        assert!(
+            graph
+                .read()
+                .await
+                .content_matches(&Key::name("note"), "# Recreated\n")
         );
     }
 
@@ -161,7 +165,6 @@ mod tests {
         .await;
 
         let graph = graph.read().await;
-        assert_eq!(graph.get_document(&Key::name("note")), None);
         assert!(!graph.has_key(&Key::name("note")));
     }
 
@@ -179,9 +182,11 @@ mod tests {
         )
         .await;
 
-        assert_eq!(
-            graph.read().await.get_document(&Key::name("note")),
-            Some("# Note\n".to_string())
+        assert!(
+            graph
+                .read()
+                .await
+                .content_matches(&Key::name("note"), "# Note\n")
         );
     }
 
@@ -204,10 +209,7 @@ mod tests {
         .await;
 
         let graph = graph.read().await;
-        assert_eq!(
-            graph.get_document(&Key::name("note")),
-            Some("# Latest\n".to_string())
-        );
+        assert!(graph.content_matches(&Key::name("note"), "# Latest\n"));
         assert_eq!(graph.keys(), vec![Key::name("note")]);
     }
 }

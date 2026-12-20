@@ -2,7 +2,6 @@ use std::collections::{HashMap, HashSet};
 
 use fuzzy_matcher::FuzzyMatcher;
 use fuzzy_matcher::skim::SkimMatcherV2;
-use rayon::prelude::*;
 
 use liwe::graph::Graph;
 use liwe::model::Key;
@@ -11,8 +10,6 @@ use liwe::query::{self, Operation, Outcome, QueryScores, SearchSpec};
 
 use crate::search::{Bm25Index, Language, rrf_weight};
 
-const PARALLEL_BUILD_THRESHOLD: usize = 128;
-
 pub fn corpus_text(graph: &Graph, key: &Key) -> String {
     let title = graph.get_key_title(key).unwrap_or_default();
     format!("{}\n{}", title, graph.to_plain_text(key))
@@ -20,17 +17,14 @@ pub fn corpus_text(graph: &Graph, key: &Key) -> String {
 
 /// Build a BM25 index over every document in `graph` (title + plain-text body per key).
 pub fn build_index(graph: &Graph, language: Language) -> Bm25Index {
-    let keys = graph.keys();
-    let docs: Vec<(Key, String)> = if keys.len() < PARALLEL_BUILD_THRESHOLD {
-        keys.iter()
-            .map(|key| (key.clone(), corpus_text(graph, key)))
-            .collect()
-    } else {
-        keys.par_iter()
-            .map(|key| (key.clone(), corpus_text(graph, key)))
-            .collect()
-    };
-    Bm25Index::build(docs, language)
+    Bm25Index::build_from(
+        graph.keys(),
+        |key| {
+            let text = corpus_text(graph, &key);
+            (key, text)
+        },
+        language,
+    )
 }
 
 fn fuzzy_text(graph: &Graph, key: &Key) -> String {
