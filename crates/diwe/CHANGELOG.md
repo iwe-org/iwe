@@ -7,8 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0](https://github.com/iwe-org/iwe/compare/diwe-v0.39.1...diwe-v0.40.0) - 2026-12-20
+
+### Added
+- `Bm25Index::build_from` builds the index from items and a function that renders each one's text, without holding every text at once
+
+### Changed
+- The BM25 index stores each document's term counts instead of every word, taking about a third less memory on real notes, and builds faster in one pass
+- `similar_to`, `self_score` and `score_between` scores can differ in the last digits from floating-point rounding; `search` results are unchanged
+- `stats` reads line and word counts from the graph's source summary
+
 ### Fixed
-- `broken_anchors` matches markdown link fragments against GitHub heading ids, with `-1`, `-2` suffixes on repeated headings, or against the heading text; wiki link fragments are matched by heading text. Same-note `[text](#anchor)` links are now checked ([#496](https://github.com/iwe-org/iwe/issues/496))
+- `broken_anchors` matches markdown link fragments against GitHub heading ids, with `-1`, `-2` suffixes on repeated headings, or against the heading text; wiki link fragments are matched by heading text. Same-note `[text](#anchor)` links are now checked
 
 ## [0.39.1](https://github.com/iwe-org/iwe/compare/diwe-v0.39.0...diwe-v0.39.1) - 2026-12-15
 

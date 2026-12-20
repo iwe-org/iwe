@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0](https://github.com/iwe-org/iwe/compare/iwe-v0.39.1...iwe-v0.40.0) - 2026-12-20
+
+### Changed
+- Commands use less memory: the graph no longer keeps a copy of every note's text, and the search index stores term counts instead of every word
+- Similar-page scores can differ in the last digits from floating-point rounding
+
 ### Fixed
-- `stats` checks `#anchor` links against the heading ids GitHub generates, so `#31-setup`, `#api_reference`, `#dont-panic` and `#duplicate-1` are found and `#3-1-setup` or `#don-t-panic` are reported (previously the reverse) ([#496](https://github.com/iwe-org/iwe/issues/496))
+- `stats` checks `#anchor` links against the heading ids GitHub generates (previously valid anchors for headings with dots, underscores, apostrophes or repeated titles were reported as broken, and some invalid ones were accepted)
 - `stats` checks same-note markdown links like `[text](#anchor)` for broken anchors (previously only `[[#anchor]]` was checked)
 
 ## [0.39.1](https://github.com/iwe-org/iwe/compare/iwe-v0.39.0...iwe-v0.39.1) - 2026-12-15

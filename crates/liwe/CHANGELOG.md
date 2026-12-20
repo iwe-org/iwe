@@ -7,9 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0](https://github.com/iwe-org/iwe/compare/liwe-v0.39.1...liwe-v0.40.0) - 2026-12-20
+
 ### Added
 - `heading_anchor` and `heading_anchors` give the GitHub anchor of a heading, with `-1`, `-2` suffixes on repeated ones
 - `Inline::link_urls` and `Line::link_urls` list the URLs of plain links
+- `Graph::with_sources` keeps each document's source text; only graphs built with it return text from `get_document`
+- `Graph::source_summary` and `Graph::content_matches` give a document's line and word counts and check whether text matches what was loaded, without keeping the text
+
+### Changed
+- `Graph` keeps document source text only when built with `with_sources` (previously every graph kept a copy of every document)
+- `Graph::graph_node` returns `&GraphNode` instead of a clone, and graph nodes take about half the memory
 
 ## [0.39.1](https://github.com/iwe-org/iwe/compare/liwe-v0.39.0...liwe-v0.39.1) - 2026-12-15
 

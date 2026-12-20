@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0](https://github.com/iwe-org/iwe/compare/iwec-v0.39.1...iwec-v0.40.0) - 2026-12-20
+
+### Changed
+- Uses less memory: the graph no longer keeps a copy of every note's text, and the search index stores term counts instead of every word
+- The `iwe://documents/{key}` resource returns the note rendered from the graph (previously the file text as written)
+
 ## [0.39.1](https://github.com/iwe-org/iwe/compare/iwec-v0.39.0...iwec-v0.39.1) - 2026-12-15
 
 ### Fixed
