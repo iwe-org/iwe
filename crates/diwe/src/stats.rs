@@ -611,9 +611,9 @@ impl KeyStatistics {
                     Self::count_nodes_recursive(&root, &mut stats, graph);
                 }
 
-                if let Some(content) = graph.get_document(key) {
-                    stats.lines = content.lines().count();
-                    stats.words = content.split_whitespace().count();
+                if let Some(summary) = graph.source_summary(key) {
+                    stats.lines = summary.lines();
+                    stats.words = summary.words();
                 }
 
                 stats.included_by_count = graph.get_inclusion_edges_to(key).len();

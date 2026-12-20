@@ -1905,12 +1905,13 @@ impl ServerHandler for IweServer {
 
         if let Some(key_str) = uri.strip_prefix("iwe://documents/") {
             let key = graph.resolve_existing_key(key_str);
-            let content = graph
-                .get_document(&key)
-                .ok_or_else(|| {
-                    McpError::resource_not_found(format!("Document '{}' not found", key_str), None)
-                })?
-                .to_string();
+            if !graph.has_key(&key) {
+                return Err(McpError::resource_not_found(
+                    format!("Document '{}' not found", key_str),
+                    None,
+                ));
+            }
+            let content = graph.to_markdown(&key);
             return Ok(
                 ReadResourceResult::new(vec![ResourceContents::text(content, uri.clone())]).into(),
             );

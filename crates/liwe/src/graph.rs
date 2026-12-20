@@ -17,6 +17,7 @@ use builder::GraphBuilder;
 use itertools::Itertools;
 use path::{NodePath, graph_to_paths};
 use rayon::prelude::*;
+pub use source::SourceSummary;
 
 use crate::collation::TitleCollator;
 use crate::parser::Parser;
@@ -39,6 +40,7 @@ pub mod builder;
 mod graph_line;
 pub mod graph_node;
 mod index;
+mod source;
 
 pub mod path;
 pub mod sections_builder;
@@ -65,6 +67,8 @@ pub struct Graph {
     format_options: FormatOptions,
     frontmatter: HashMap<Key, Mapping>,
     content: Documents,
+    summaries: HashMap<Key, SourceSummary>,
+    retain_sources: bool,
     frontmatter_document_title: Option<String>,
     key_index: KeyIndex,
     collator: TitleCollator,
@@ -87,9 +91,9 @@ impl DatabaseContext for &Graph {
     }
 
     fn lines(&self, key: &Key) -> u32 {
-        self.content
+        self.summaries
             .get(key)
-            .map(|content| content.lines().count() as u32)
+            .map(|summary| summary.lines() as u32)
             .unwrap_or(0)
     }
 }
@@ -116,6 +120,33 @@ impl Graph {
     pub fn with_collator(mut self, collator: TitleCollator) -> Graph {
         self.collator = collator;
         self
+    }
+
+    pub fn with_sources(mut self, state: &State) -> Graph {
+        self.retain_sources = true;
+        self.content = state
+            .iter()
+            .map(|(key, content)| (Key::from_stripped(key), content.clone()))
+            .collect();
+        self
+    }
+
+    pub fn content_matches(&self, key: &Key, content: &str) -> bool {
+        self.summaries
+            .get(key)
+            .is_some_and(|summary| summary.matches(content))
+    }
+
+    pub fn source_summary(&self, key: &Key) -> Option<SourceSummary> {
+        self.summaries.get(key).copied()
+    }
+
+    fn store_source(&mut self, key: Key, content: Content) {
+        self.summaries
+            .insert(key.clone(), SourceSummary::of(&content));
+        if self.retain_sources {
+            self.content.insert(key, content);
+        }
     }
 
     pub fn wiki_display(&self, target: &Target) -> String {
@@ -180,12 +211,12 @@ impl Graph {
 
     pub fn insert_document(&mut self, key: Key, content: Content) {
         self.update_key(key.clone(), &content);
-        self.content.insert(key.clone(), content);
+        self.store_source(key, content);
     }
 
     pub fn update_document(&mut self, key: Key, content: Content) {
         self.update_key(key.clone(), &content);
-        self.content.insert(key.clone(), content);
+        self.store_source(key, content);
     }
 
     pub fn remove_document(&mut self, key: Key) {
@@ -200,6 +231,7 @@ impl Graph {
         self.keys_to_ref_text.remove(&key);
         self.frontmatter.remove(&key);
         self.content.remove(&key);
+        self.summaries.remove(&key);
     }
 
     fn unindex_key(&mut self, key: &Key, root_id: NodeId) {
@@ -609,14 +641,14 @@ impl Graph {
         let outputs: Vec<DocBuildOutput> = if state.len() < PARALLEL_BUILD_THRESHOLD {
             state
                 .iter()
-                .map(|(k, v)| build_doc(&ids, Key::from_stripped(k), v.clone(), &format_options))
+                .map(|(k, v)| build_doc(&ids, Key::from_stripped(k), v, &format_options))
                 .collect()
         } else {
             state
                 .par_iter()
                 .map(|(k, v)| {
                     debug!("building doc, key={}", k);
-                    build_doc(&ids, Key::from_stripped(k), v.clone(), &format_options)
+                    build_doc(&ids, Key::from_stripped(k), v, &format_options)
                 })
                 .collect()
         };
@@ -811,16 +843,16 @@ struct DocBuildOutput {
     nodes_map: crate::model::NodesMap,
     nodes: NodeMap,
     lines: LineMap,
-    content: String,
+    summary: SourceSummary,
 }
 
 fn build_doc(
     ids: &BuildIds,
     key: Key,
-    content: String,
+    content: &str,
     format_options: &FormatOptions,
 ) -> DocBuildOutput {
-    let document = crate::format::read_document(&content, format_options);
+    let document = crate::format::read_document(content, format_options);
 
     let mut arena = BuildArena::new(ids);
     let root_id = arena.new_node_id();
@@ -843,7 +875,7 @@ fn build_doc(
         nodes_map,
         nodes,
         lines,
-        content,
+        summary: SourceSummary::of(content),
     }
 }
 
@@ -860,7 +892,7 @@ fn merge_outputs(graph: &mut Graph, outputs: Vec<DocBuildOutput>) {
             .nodes_map
             .insert(output.key.clone(), output.nodes_map.clone());
         graph.global_nodes_map.extend(output.nodes_map);
-        graph.content.insert(output.key.clone(), output.content);
+        graph.summaries.insert(output.key.clone(), output.summary);
         all_parts.push((output.nodes, output.lines));
     }
     graph.arena = finalize_build(all_parts);
