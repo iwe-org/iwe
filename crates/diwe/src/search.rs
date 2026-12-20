@@ -1,5 +1,5 @@
 use std::cmp::Ordering;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use bm25::{Embedder, EmbedderBuilder, Embedding};
 use rayon::prelude::*;
@@ -77,12 +77,47 @@ fn query_embedder(language: &Language) -> Embedder<u32, LexicalTokenizer> {
     .build()
 }
 
+#[derive(Clone)]
+struct DocTerms {
+    length: u32,
+    terms: Box<[(u32, u32)]>,
+}
+
+impl DocTerms {
+    fn compact(embedding: Embedding<u32>) -> (Self, Vec<f32>) {
+        let mut grouped: HashMap<u32, (u32, f32)> = HashMap::new();
+        for token in embedding.iter() {
+            grouped.entry(token.index).or_insert((0, token.value)).0 += 1;
+        }
+        let mut grouped: Vec<(u32, u32, f32)> = grouped
+            .into_iter()
+            .map(|(term, (count, weight))| (term, count, weight))
+            .collect();
+        grouped.sort_unstable_by_key(|&(term, _, _)| term);
+        let doc = DocTerms {
+            length: embedding.len() as u32,
+            terms: grouped
+                .iter()
+                .map(|&(term, count, _)| (term, count))
+                .collect(),
+        };
+        let weights = grouped.into_iter().map(|(_, _, weight)| weight).collect();
+        (doc, weights)
+    }
+
+    fn weight(&self, count: u32, avgdl: f32) -> f32 {
+        let frequency = count as f32;
+        let saturation = K1 * (1.0 - B + B * (self.length as f32 / avgdl));
+        frequency * (K1 + 1.0) / (frequency + saturation)
+    }
+}
+
 pub struct Bm25Index {
     embedder: Embedder<u32, LexicalTokenizer>,
     query_embedder: Embedder<u32, LexicalTokenizer>,
     keys: Vec<Option<Key>>,
     ids: HashMap<Key, u32>,
-    docs: Vec<Option<Embedding<u32>>>,
+    docs: Vec<Option<DocTerms>>,
     postings: HashMap<u32, Vec<(u32, f32)>>,
     free_slots: Vec<u32>,
     total_length: f64,
@@ -91,24 +126,33 @@ pub struct Bm25Index {
 
 impl Bm25Index {
     pub fn build(docs: Vec<(Key, String)>, language: Language) -> Self {
-        let corpus: Vec<&str> = docs.iter().map(|(_, text)| text.as_str()).collect();
-        let embedder = fitted_embedder(&language, &corpus);
+        Self::build_from(docs, |doc| doc, language)
+    }
 
-        let embedded: Vec<(Key, Embedding<u32>)> = if docs.len() < PARALLEL_EMBED_THRESHOLD {
-            docs.into_iter()
-                .map(|(key, text)| {
-                    let embedding = embedder.embed(&text);
-                    (key, embedding)
-                })
-                .collect()
-        } else {
-            docs.into_par_iter()
-                .map(|(key, text)| {
-                    let embedding = embedder.embed(&text);
-                    (key, embedding)
-                })
-                .collect()
+    pub fn build_from<I, F>(items: Vec<I>, text: F, language: Language) -> Self
+    where
+        I: Send,
+        F: Fn(I) -> (Key, String) + Sync,
+    {
+        let scanner = embedder_with_avgdl(&language, DEFAULT_AVGDL);
+        let scan = |item: I| {
+            let (key, text) = text(item);
+            let (doc, _) = DocTerms::compact(scanner.embed(&text));
+            (key, doc)
         };
+        let scanned: Vec<(Key, DocTerms)> = if items.len() < PARALLEL_EMBED_THRESHOLD {
+            items.into_iter().map(scan).collect()
+        } else {
+            items.into_par_iter().map(scan).collect()
+        };
+
+        let embedder = if scanned.is_empty() {
+            fitted_embedder(&language, &[])
+        } else {
+            let total: u64 = scanned.iter().map(|(_, doc)| doc.length as u64).sum();
+            embedder_with_avgdl(&language, (total as f64 / scanned.len() as f64) as f32)
+        };
+        let avgdl = embedder.avgdl();
 
         let mut index = Self {
             embedder,
@@ -121,8 +165,13 @@ impl Bm25Index {
             total_length: 0.0,
             language,
         };
-        for (key, embedding) in embedded {
-            index.insert(key, embedding);
+        for (key, doc) in scanned {
+            let weights = doc
+                .terms
+                .iter()
+                .map(|&(_, count)| doc.weight(count, avgdl))
+                .collect();
+            index.insert(key, doc, weights);
         }
         index
     }
@@ -143,8 +192,8 @@ impl Bm25Index {
     }
 
     pub fn upsert(&mut self, key: Key, text: String) {
-        let embedding = self.embedder.embed(&text);
-        self.insert(key, embedding);
+        let (doc, weights) = DocTerms::compact(self.embedder.embed(&text));
+        self.insert(key, doc, weights);
         self.refit_if_drifted();
     }
 
@@ -178,11 +227,11 @@ impl Bm25Index {
         let Some(slot) = self.docs.get_mut(doc_id as usize) else {
             return;
         };
-        let Some(embedding) = slot.take() else {
+        let Some(doc) = slot.take() else {
             return;
         };
-        self.total_length -= embedding.len() as f64;
-        self.drop_postings(doc_id, &embedding);
+        self.total_length -= doc.length as f64;
+        self.drop_postings(doc_id, &doc);
         self.keys[doc_id as usize] = None;
         self.free_slots.push(doc_id);
     }
@@ -201,47 +250,54 @@ impl Bm25Index {
         self.embedder = embedder_with_avgdl(&self.language, avgdl);
 
         self.postings.clear();
-        let mut docs = std::mem::take(&mut self.docs);
-        for (doc_id, slot) in docs.iter_mut().enumerate() {
-            let Some(embedding) = slot.as_mut() else {
+        let docs = std::mem::take(&mut self.docs);
+        for (doc_id, slot) in docs.iter().enumerate() {
+            let Some(doc) = slot.as_ref() else {
                 continue;
             };
-            reweight(embedding, avgdl);
-            self.add_postings(doc_id as u32, embedding);
+            let weights = doc
+                .terms
+                .iter()
+                .map(|&(term, count)| (term, doc.weight(count, avgdl)));
+            self.add_postings(doc_id as u32, weights);
         }
         self.docs = docs;
     }
 
-    fn add_postings(&mut self, doc_id: u32, embedding: &Embedding<u32>) {
-        let mut seen: HashSet<u32> = HashSet::new();
-        for token in embedding.iter() {
-            if !seen.insert(token.index) {
-                continue;
-            }
-            let postings = self.postings.entry(token.index).or_default();
+    fn add_postings(&mut self, doc_id: u32, weights: impl Iterator<Item = (u32, f32)>) {
+        for (term, weight) in weights {
+            let postings = self.postings.entry(term).or_default();
             match postings.binary_search_by_key(&doc_id, |&(id, _)| id) {
-                Ok(position) => postings[position].1 = token.value,
-                Err(position) => postings.insert(position, (doc_id, token.value)),
+                Ok(position) => postings[position].1 = weight,
+                Err(position) => postings.insert(position, (doc_id, weight)),
             }
         }
     }
 
-    fn drop_postings(&mut self, doc_id: u32, embedding: &Embedding<u32>) {
-        let mut seen: HashSet<u32> = HashSet::new();
-        for token in embedding.iter() {
-            if !seen.insert(token.index) {
-                continue;
-            }
-            let Some(postings) = self.postings.get_mut(&token.index) else {
+    fn drop_postings(&mut self, doc_id: u32, doc: &DocTerms) {
+        for &(term, _) in doc.terms.iter() {
+            let Some(postings) = self.postings.get_mut(&term) else {
                 continue;
             };
             if let Ok(position) = postings.binary_search_by_key(&doc_id, |&(id, _)| id) {
                 postings.remove(position);
             }
             if postings.is_empty() {
-                self.postings.remove(&token.index);
+                self.postings.remove(&term);
             }
         }
+    }
+
+    fn posting_weight(&self, term: u32, doc_id: u32) -> f32 {
+        self.postings
+            .get(&term)
+            .and_then(|postings| {
+                postings
+                    .binary_search_by_key(&doc_id, |&(id, _)| id)
+                    .ok()
+                    .map(|position| postings[position].1)
+            })
+            .unwrap_or(0.0)
     }
 
     pub fn search(&self, query: &str) -> Vec<ScoredDocument<Key>> {
@@ -284,10 +340,10 @@ impl Bm25Index {
         let Some(&own_id) = self.ids.get(key) else {
             return Vec::new();
         };
-        let Some(Some(embedding)) = self.docs.get(own_id as usize) else {
+        let Some(Some(doc)) = self.docs.get(own_id as usize) else {
             return Vec::new();
         };
-        let scores = self.accumulate(embedding);
+        let scores = self.accumulate_terms(doc);
         let self_score = scores[own_id as usize];
         if self_score <= 0.0 {
             return Vec::new();
@@ -311,11 +367,11 @@ impl Bm25Index {
     /// tokens. `None` when `key` is not in the index.
     pub fn self_score(&self, key: &Key) -> Option<f32> {
         let &id = self.ids.get(key)?;
-        let embedding = self.docs.get(id as usize)?.as_ref()?;
+        let doc = self.docs.get(id as usize)?.as_ref()?;
         let n = self.ids.len() as f32;
         let mut score = 0f32;
-        for token in embedding.iter() {
-            score += self.idf(token.index, n) * token.value;
+        for &(term, count) in doc.terms.iter() {
+            score += count as f32 * self.idf(term, n) * self.posting_weight(term, id);
         }
         Some(score)
     }
@@ -324,16 +380,13 @@ impl Bm25Index {
     /// `query_key`'s tokens. `None` when either key is absent from the index.
     pub fn score_between(&self, query_key: &Key, doc_key: &Key) -> Option<f32> {
         let &query_id = self.ids.get(query_key)?;
-        let query_embedding = self.docs.get(query_id as usize)?.as_ref()?;
+        let query_doc = self.docs.get(query_id as usize)?.as_ref()?;
         let &doc_id = self.ids.get(doc_key)?;
-        let doc_embedding = self.docs.get(doc_id as usize)?.as_ref()?;
-        let doc_weights: HashMap<u32, f32> =
-            doc_embedding.iter().map(|t| (t.index, t.value)).collect();
+        self.docs.get(doc_id as usize)?.as_ref()?;
         let n = self.ids.len() as f32;
         let mut score = 0f32;
-        for token in query_embedding.iter() {
-            let weight = doc_weights.get(&token.index).copied().unwrap_or(0.0);
-            score += self.idf(token.index, n) * weight;
+        for &(term, count) in query_doc.terms.iter() {
+            score += count as f32 * self.idf(term, n) * self.posting_weight(term, doc_id);
         }
         Some(score)
     }
@@ -357,7 +410,21 @@ impl Bm25Index {
         scores
     }
 
-    fn insert(&mut self, key: Key, embedding: Embedding<u32>) {
+    fn accumulate_terms(&self, doc: &DocTerms) -> Vec<f32> {
+        let n = self.ids.len() as f32;
+        let mut scores = vec![0f32; self.keys.len()];
+        for &(term, count) in doc.terms.iter() {
+            if let Some(postings) = self.postings.get(&term) {
+                let idf = count as f32 * self.idf(term, n);
+                for &(doc_id, weight) in postings {
+                    scores[doc_id as usize] += idf * weight;
+                }
+            }
+        }
+        scores
+    }
+
+    fn insert(&mut self, key: Key, doc: DocTerms, weights: Vec<f32>) {
         self.evict(&key);
 
         let doc_id = match self.free_slots.pop() {
@@ -369,29 +436,16 @@ impl Bm25Index {
             }
         };
 
-        self.add_postings(doc_id, &embedding);
-        self.total_length += embedding.len() as f64;
+        self.add_postings(doc_id, doc.terms.iter().map(|&(term, _)| term).zip(weights));
+        self.total_length += doc.length as f64;
         self.ids.insert(key.clone(), doc_id);
         self.keys[doc_id as usize] = Some(key);
-        self.docs[doc_id as usize] = Some(embedding);
+        self.docs[doc_id as usize] = Some(doc);
     }
 
     #[cfg(test)]
     pub fn slot_count(&self) -> usize {
         self.keys.len()
-    }
-}
-
-fn reweight(embedding: &mut Embedding<u32>, avgdl: f32) {
-    let length = embedding.len() as f32;
-    let mut counts: HashMap<u32, f32> = HashMap::new();
-    for token in embedding.iter() {
-        *counts.entry(token.index).or_insert(0.0) += 1.0;
-    }
-    let saturation = K1 * (1.0 - B + B * (length / avgdl));
-    for token in embedding.0.iter_mut() {
-        let frequency = counts.get(&token.index).copied().unwrap_or(0.0);
-        token.value = frequency * (K1 + 1.0) / (frequency + saturation);
     }
 }
 
