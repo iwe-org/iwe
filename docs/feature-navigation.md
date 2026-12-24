@@ -38,7 +38,7 @@ View the structure of your current document using the LSP "Document Symbols" com
     - **Helix**: `space` + `s`
 3.  Navigate through headers and sections
 
-This provides an outline view of your document, showing all headers in a hierarchical tree. You can quickly jump to any section.
+This provides an outline view of your document, showing every header in document order, nested by section at any depth. Each top-level section is a root of the tree, and content before the first header doesn't hide the headers that follow. You can quickly jump to any section.
 
 ## Backlinks (Find References)
 

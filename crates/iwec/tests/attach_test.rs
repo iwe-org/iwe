@@ -223,3 +223,71 @@ async fn attach_errors_when_to_missing() {
         .await;
     assert!(result.is_err());
 }
+
+#[tokio::test]
+async fn attach_templates_use_date_and_time_formats() {
+    let mut config = Configuration::default();
+    config.workspace.date_format = Some("%m".to_string());
+    config.workspace.time_format = Some("%Y".to_string());
+    config.markdown.date_format = Some("%m".to_string());
+    config.markdown.time_format = Some("%Y".to_string());
+    config.actions.insert(
+        "log".to_string(),
+        ActionDefinition::Attach(Attach {
+            title: "Log".to_string(),
+            key_template: "log-{{now}}-{{today}}".to_string(),
+            document_template: "# {{now}} {{today}}\n\n{{content}}\n".to_string(),
+        }),
+    );
+    let f =
+        crate::fixture::Fixture::with_documents_and_config(vec![("source", "# Source")], config)
+            .await;
+    let now = chrono::Local::now();
+    let year = now.format("%Y").to_string();
+    let month = now.format("%m").to_string();
+
+    let result = f
+        .call_tool(
+            "iwe_attach",
+            serde_json::json!({"to": ["log"], "key": "source"}),
+        )
+        .await;
+    let json = crate::fixture::Fixture::result_json(&result);
+
+    assert_eq!(
+        json["creates"],
+        serde_json::json!([{
+            "key": format!("log-{}-{}", year, month),
+            "content": format!("# {} {}\n\n[Source](source)\n", year, month),
+        }])
+    );
+}
+
+#[tokio::test]
+async fn list_attach_actions_sorted_by_name() {
+    let mut config = Configuration::default();
+    for name in ["gamma", "alpha", "beta"] {
+        config.actions.insert(
+            name.to_string(),
+            ActionDefinition::Attach(Attach {
+                title: name.to_uppercase(),
+                key_template: format!("{name}-target"),
+                document_template: "{{content}}".to_string(),
+            }),
+        );
+    }
+    let f = crate::fixture::Fixture::with_documents_and_config(vec![("1", "# Doc")], config).await;
+
+    let result = f
+        .call_tool("iwe_attach", serde_json::json!({"list": true}))
+        .await;
+
+    assert_eq!(
+        crate::fixture::Fixture::result_json(&result),
+        serde_json::json!([
+            {"name": "alpha", "title": "ALPHA", "target_key": "alpha-target"},
+            {"name": "beta", "title": "BETA", "target_key": "beta-target"},
+            {"name": "gamma", "title": "GAMMA", "target_key": "gamma-target"},
+        ])
+    );
+}

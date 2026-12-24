@@ -24,9 +24,9 @@ iwe attach --to <NAME> [--to <NAME> ...] -k <KEY>
 For each `--to <NAME>`:
 
 1. Look up `<NAME>` in `[actions]` of `.iwe/config.toml`. The action must be of type `attach`.
-2. Render the action's `key_template` to compute the target document key (e.g. `daily/{{today}}` becomes `daily/2026-04-25`).
-3. If the target document doesn't exist yet, it is created with the action's `title` as the H1 and the new block reference as the body.
-4. If the target exists, the new block reference is appended.
+2. Render the action's `key_template` to compute the target document key (e.g. `daily/{{today}}` becomes `daily/2026-04-25`). `{{today}}` uses `workspace.date_format` (default `%Y-%m-%d`) and `{{now}}` uses `workspace.time_format`, falling back to `workspace.date_format`; both use `workspace.locale`. In `document_template`, `{{today}}` and `{{now}}` use the active format's (`markdown` or `djot`) `date_format`, `time_format` and `locale`.
+3. If the target document doesn't exist yet, it is created from the action's `document_template`, with the new block reference as `{{content}}`.
+4. If the target exists, the new block reference is inserted after the target's top-level content, before its first subsection.
 5. If the source is **already attached** in the target, that target is silently skipped — no error, no warning, no duplicate write.
 
 The reference text on the new block is the source document's title.
@@ -40,7 +40,14 @@ Define an attach action in `.iwe/config.toml`:
 type = "attach"
 title = "{{today}}"
 key_template = "daily/{{today}}"
+document_template = """
+# {{today}}
+
+{{content}}
+"""
 ```
+
+`document_template` is required; the config fails to load without it.
 
 ## Examples
 

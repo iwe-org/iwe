@@ -1076,11 +1076,11 @@ fn references_with_distance() {
     assert_parse(
         indoc! {"
             filter:
-              $references: { match: { $key: people/dmytro }, maxDistance: 1 }
+              $references: { match: { $key: people/alex }, maxDistance: 1 }
         "},
         OperationKind::Find,
         find(filter(references(ReferenceAnchor::with_max(
-            "people/dmytro",
+            "people/alex",
             1,
         )))),
     );

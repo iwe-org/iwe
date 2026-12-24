@@ -4,7 +4,7 @@ IWE offers actions for context-aware transformations on your notes. These action
 
 ## List to Sections
 
-Convert a list into a series of headers/sections. Each list item becomes a section header with its nested content preserved.
+Convert the top-level list around the cursor into a series of headers/sections. Each top-level list item becomes a section header at the level of the neighbouring sections; its nested items stay a list under the new header.
 
 ### Example
 
@@ -27,13 +27,12 @@ Convert a list into a series of headers/sections. Each list item becomes a secti
 
 ## Project A
 
-Details about project A
-
-More info
+- Details about project A
+- More info
 
 ## Project B
 
-Details about project B
+- Details about project B
 ```
 
 ### When to Use
@@ -42,13 +41,13 @@ Details about project B
 - Expanding outline notes into full sections
 - Promoting list items to top-level content
 
-## Sections to List
+## Section to List
 
-Convert a series of headers back into a list. This is the reverse of "List to Sections".
+Wrap the section under the cursor into a single-item list. The section header becomes the list item; the section's paragraphs stay paragraphs inside that item. Other sections are not changed.
 
 ### Example
 
-**Before:**
+**Before** (cursor on `## Project A`):
 
 ``` markdown
 # Topics
@@ -68,15 +67,18 @@ Details about project B
 # Topics
 
 - Project A
-  - Details about project A
-- Project B
-  - Details about project B
+
+  Details about project A
+
+## Project B
+
+Details about project B
 ```
 
 ### When to Use
 
-- Condensing detailed sections into an overview
-- Creating summary lists from expanded content
+- Condensing a detailed section into a list item
+- Moving a section into an outline
 - Reorganizing document structure
 
 ## Change List Type
@@ -109,7 +111,14 @@ Toggle between bullet lists and ordered (numbered) lists.
 
 ## Sort List Items
 
-Sort list items alphabetically or by other criteria.
+Sort list items alphabetically. Sorting is a configured action; set `reverse = true` to sort Z-A. The action is not offered when the list is already in the configured order.
+
+``` toml
+[actions.sort]
+type = "sort"
+title = "Sort A-Z"
+reverse = false
+```
 
 ### Example
 

@@ -1,7 +1,7 @@
 use diwe::config::{Configuration, MarkdownOptions, Patterns, SchemaBinding, WorkspaceOptions};
 use indoc::indoc;
 use serde_json::json;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::fs::{create_dir_all, write};
 use std::process::Command;
 use tempfile::TempDir;
@@ -190,7 +190,7 @@ fn validate_without_schemas_prints_only_the_summary() {
     let temp_dir = TempDir::new().expect("Failed to create temp directory");
     let temp_path = temp_dir.path();
     create_dir_all(temp_path.join(".iwe")).unwrap();
-    write_config(temp_path, HashMap::new());
+    write_config(temp_path, BTreeMap::new());
     write(temp_path.join("other.md"), "# Body\n").unwrap();
 
     let output = run_validate(&temp_dir, &[]);
@@ -322,7 +322,7 @@ fn setup_explicit_schema() -> TempDir {
     create_dir_all(temp_path.join(".iwe")).unwrap();
     create_dir_all(temp_path.join("docs")).unwrap();
 
-    write_config(temp_path, HashMap::new());
+    write_config(temp_path, BTreeMap::new());
 
     write(
         temp_path.join("myschema.yaml"),
@@ -438,7 +438,7 @@ fn setup_two_schemas() -> TempDir {
     create_dir_all(temp_path.join(".iwe/schemas")).unwrap();
     create_dir_all(temp_path.join("docs")).unwrap();
 
-    let mut schemas = HashMap::new();
+    let mut schemas = BTreeMap::new();
     schemas.insert(
         "alpha".to_string(),
         SchemaBinding {
@@ -469,8 +469,8 @@ fn setup_two_schemas() -> TempDir {
     temp_dir
 }
 
-fn binding(name: &str, pattern: &str) -> HashMap<String, SchemaBinding> {
-    let mut schemas = HashMap::new();
+fn binding(name: &str, pattern: &str) -> BTreeMap<String, SchemaBinding> {
+    let mut schemas = BTreeMap::new();
     schemas.insert(
         name.to_string(),
         SchemaBinding {
@@ -480,7 +480,7 @@ fn binding(name: &str, pattern: &str) -> HashMap<String, SchemaBinding> {
     schemas
 }
 
-fn write_config(path: &std::path::Path, schemas: HashMap<String, SchemaBinding>) {
+fn write_config(path: &std::path::Path, schemas: BTreeMap<String, SchemaBinding>) {
     let config = Configuration {
         workspace: WorkspaceOptions {
             path: "".to_string(),

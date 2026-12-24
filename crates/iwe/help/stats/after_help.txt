@@ -6,10 +6,9 @@ MARKDOWN (default, -f markdown):
 
 CSV (-f csv):
   Per-document statistics with columns:
-  key, title, sections, paragraphs, lines, words, included_by_count,
-  referenced_by_count, incoming_edges_count, includes_count,
-  references_count, total_edges_count, bullet_lists, ordered_lists,
-  code_blocks, tables, quotes
+  key, title, sections, paragraphs, lines, words, includedByCount,
+  referencedByCount, incomingEdgesCount, includesCount, referencesCount,
+  totalEdgesCount, bulletLists, orderedLists, codeBlocks, tables, quotes
 
 JSON (-f json):
   Aggregate graph statistics serialized as JSON.

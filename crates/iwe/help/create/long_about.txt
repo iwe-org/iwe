@@ -1,7 +1,7 @@
 Create a document in one of two explicit modes.
 
-Content mode (the default) writes the document you pass, byte for byte: frontmatter
-first, then the markdown, normally starting with the title heading. The key is
+Content mode (the default) writes the document you pass: frontmatter first, then
+the markdown, normally starting with the title heading. The markdown is normalized. The key is
 required -- it is the document's identity.
 
 Template mode (--template NAME) composes the document from a named template in the

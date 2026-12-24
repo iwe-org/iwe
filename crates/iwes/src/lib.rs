@@ -20,6 +20,7 @@ pub struct ServerParams {
     pub state: Option<HashMap<String, String>>,
     pub sequential_ids: Option<bool>,
     pub client_name: Option<String>,
+    pub hierarchical_document_symbols: bool,
     pub configuration: Configuration,
     pub base_path: String,
     #[serde(skip)]
@@ -51,6 +52,7 @@ pub fn main_loop(connection: Connection, params: ServerParams) -> Result<()> {
                 state: new_from_hashmap(state),
                 sequential_ids: Some(true),
                 lsp_client: client,
+                hierarchical_document_symbols: params.hierarchical_document_symbols,
                 configuration: params.configuration,
                 override_now: params.override_now,
             },
@@ -66,6 +68,7 @@ pub fn main_loop(connection: Connection, params: ServerParams) -> Result<()> {
                 ),
                 sequential_ids: None,
                 lsp_client: client,
+                hierarchical_document_symbols: params.hierarchical_document_symbols,
                 configuration: params.configuration,
                 override_now: params.override_now,
             },

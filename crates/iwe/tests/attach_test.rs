@@ -1,3 +1,4 @@
+use chrono::Local;
 use diwe::config::{ActionDefinition, Attach, Configuration, MarkdownOptions, WorkspaceOptions};
 use indoc::indoc;
 use std::fs::{create_dir_all, read_to_string, write};
@@ -175,6 +176,83 @@ fn attach_refuses_to_overwrite_an_unindexed_target() {
     );
 }
 
+#[test]
+fn attach_key_template_uses_workspace_date_format() {
+    let config = Configuration {
+        workspace: WorkspaceOptions {
+            date_format: Some("%Y/%m".to_string()),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let temp_dir = setup_workspace_with_config(
+        config,
+        vec![("{{today}}", "monthly", "# Title\n\n{{content}}\n")],
+        vec![("source", "# Source\n")],
+        vec![],
+    );
+    let temp_path = temp_dir.path();
+    let expected_key = Local::now().format("%Y/%m").to_string();
+
+    let list = run_attach(temp_path, &["--list"]);
+    assert_eq!(
+        String::from_utf8_lossy(&list.stdout),
+        format!("monthly\tTitle\t{}\n", expected_key)
+    );
+
+    let output = run_attach(temp_path, &["--to", "monthly", "-k", "source"]);
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        format!("Attached 'source' to '{}' as [Source]\n", expected_key)
+    );
+    assert_eq!(
+        read_to_string(temp_path.join(format!("{}.md", expected_key))).unwrap(),
+        "# Title\n\n[Source](../source)\n"
+    );
+}
+
+#[test]
+fn attach_now_uses_time_format() {
+    let config = Configuration {
+        workspace: WorkspaceOptions {
+            date_format: Some("%m".to_string()),
+            time_format: Some("%Y".to_string()),
+            ..Default::default()
+        },
+        markdown: MarkdownOptions {
+            date_format: Some("%m".to_string()),
+            time_format: Some("%Y".to_string()),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let temp_dir = setup_workspace_with_config(
+        config,
+        vec![(
+            "log-{{now}}-{{today}}",
+            "log",
+            "# {{now}} {{today}}\n\n{{content}}\n",
+        )],
+        vec![("source", "# Source\n")],
+        vec![],
+    );
+    let temp_path = temp_dir.path();
+    let now = Local::now();
+    let year = now.format("%Y").to_string();
+    let month = now.format("%m").to_string();
+
+    let output = run_attach(temp_path, &["--to", "log", "-k", "source"]);
+    assert!(
+        output.status.success(),
+        "attach should succeed: stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        read_to_string(temp_path.join(format!("log-{}-{}.md", year, month))).unwrap(),
+        format!("# {} {}\n\n[Source](source)\n", year, month)
+    );
+}
+
 fn setup_workspace(
     actions: Vec<(&str, &str, &str)>,
     sources: Vec<(&str, &str)>,
@@ -189,10 +267,7 @@ fn setup_workspace_with_extension(
     sources: Vec<(&str, &str)>,
     targets: Vec<(&str, &str)>,
 ) -> TempDir {
-    let temp_dir = TempDir::new().expect("Failed to create temp directory");
-    let temp_path = temp_dir.path();
-
-    let mut config = Configuration {
+    let config = Configuration {
         workspace: WorkspaceOptions {
             path: "".to_string(),
             ..Default::default()
@@ -203,6 +278,18 @@ fn setup_workspace_with_extension(
         },
         ..Default::default()
     };
+    setup_workspace_with_config(config, actions, sources, targets)
+}
+
+fn setup_workspace_with_config(
+    mut config: Configuration,
+    actions: Vec<(&str, &str, &str)>,
+    sources: Vec<(&str, &str)>,
+    targets: Vec<(&str, &str)>,
+) -> TempDir {
+    let temp_dir = TempDir::new().expect("Failed to create temp directory");
+    let temp_path = temp_dir.path();
+
     for (key_template, action_name, document_template) in actions {
         config.actions.insert(
             action_name.to_string(),
@@ -238,4 +325,53 @@ fn run_attach(work_dir: &std::path::Path, args: &[&str]) -> std::process::Output
     }
 
     command.output().expect("Failed to execute iwe attach")
+}
+
+#[test]
+fn attach_list_prints_actions_sorted_by_name() {
+    let temp_dir = TempDir::new().expect("Failed to create temp directory");
+    let temp_path = temp_dir.path();
+    create_dir_all(temp_path.join(".iwe")).expect("Failed to create .iwe directory");
+    write(
+        temp_path.join(".iwe").join("config.toml"),
+        indoc! {r#"
+            [markdown]
+            refs_extension = ""
+
+            [actions.gamma]
+            type = "attach"
+            title = "Gamma"
+            key_template = "gamma-target"
+            document_template = "{{content}}"
+
+            [actions.alpha]
+            type = "attach"
+            title = "Alpha"
+            key_template = "alpha-target"
+            document_template = "{{content}}"
+
+            [actions.delta]
+            type = "sort"
+            title = "Delta"
+
+            [actions.beta]
+            type = "attach"
+            title = "Beta"
+            key_template = "beta-target"
+            document_template = "{{content}}"
+        "#},
+    )
+    .expect("Should write config");
+
+    let output = run_attach(temp_path, &["--list"]);
+
+    assert!(
+        output.status.success(),
+        "attach --list should succeed: stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "alpha\tAlpha\talpha-target\nbeta\tBeta\tbeta-target\ngamma\tGamma\tgamma-target\n"
+    );
 }

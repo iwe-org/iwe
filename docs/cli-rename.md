@@ -65,12 +65,14 @@ Print affected document keys for scripting:
 
 ``` bash
 $ iwe rename old-document new-document -f keys
-old-document
 new-document
 index
 overview
 related-topic
+old-document
 ```
+
+The new key comes first, then every document whose references were rewritten, then the old key.
 
 ### Quiet Mode (`--quiet`)
 

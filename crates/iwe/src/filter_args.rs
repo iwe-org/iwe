@@ -101,10 +101,7 @@ pub struct FilterArgs {
     #[clap(long = "refs-from", hide = true)]
     pub refs_from: Option<String>,
 
-    #[clap(
-        long,
-        help = "Only match root documents (those with no incoming inclusion edges)."
-    )]
+    #[clap(long, hide = true)]
     pub roots: bool,
 
     #[clap(

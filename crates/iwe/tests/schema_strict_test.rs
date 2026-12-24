@@ -1,6 +1,6 @@
 use diwe::config::{Configuration, MarkdownOptions, Patterns, SchemaBinding, WorkspaceOptions};
 use indoc::indoc;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::fs::{create_dir_all, read_to_string, write};
 use std::path::Path;
 use std::process::{Command, Output};
@@ -335,8 +335,8 @@ fn setup() -> TempDir {
     temp
 }
 
-fn binding(name: &str, pattern: &str) -> HashMap<String, SchemaBinding> {
-    let mut schemas = HashMap::new();
+fn binding(name: &str, pattern: &str) -> BTreeMap<String, SchemaBinding> {
+    let mut schemas = BTreeMap::new();
     schemas.insert(
         name.to_string(),
         SchemaBinding {
@@ -346,7 +346,7 @@ fn binding(name: &str, pattern: &str) -> HashMap<String, SchemaBinding> {
     schemas
 }
 
-fn write_config(path: &Path, schemas: HashMap<String, SchemaBinding>) {
+fn write_config(path: &Path, schemas: BTreeMap<String, SchemaBinding>) {
     let config = Configuration {
         workspace: WorkspaceOptions {
             path: "".to_string(),

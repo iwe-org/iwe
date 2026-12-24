@@ -15,7 +15,7 @@ iwe tree [OPTIONS]
 | `-f, --format <FORMAT>`         | `markdown` | Output format: `markdown`, `keys`, `json`, `yaml`.                                   |
 | `-d, --depth <DEPTH>`           | `4`        | Maximum depth to traverse.                                                           |
 | `--project <EXPR>`              | -          | Projection for `json` / `yaml` nodes: same grammar as [`iwe find`](cli-find.md).     |
-| `--add-fields <EXPR>`           | -          | Additive projection: extends each node's default fields. Same grammar as `--project`. |
+| `--add-fields <EXPR>`           | -          | Additive projection: adds the four edge arrays, every frontmatter field and the given fields to each node. Same grammar as `--project`. |
 | `--filter <EXPR>`               | -          | Inline YAML filter expression. See [Query Language](query-language.md).              |
 | `-k, --key <KEY>`               | -          | Start tree from specific document(s); repeatable. Unknown keys are an error.                                    |
 | `--includes <KEY[:DEPTH]>`      | -          | `$includes` anchor. Repeatable; anchors are ANDed.                                   |
@@ -73,7 +73,7 @@ Nested JSON array structure:
 ]
 ```
 
-`children` is always present (empty array on leaves). `--project` / `--add-fields` accept the same grammar as [`iwe find`](cli-find.md) — frontmatter fields, `$`-selectors, and block-addressed sources — and the projected fields are emitted alongside `key`, `title`, `children` per node. Markdown and keys output ignore projection.
+`children` is always present (empty array on leaves). `--project` / `--add-fields` accept the same grammar as [`iwe find`](cli-find.md) — frontmatter fields, `$`-selectors, and block-addressed sources — and the projected fields are emitted alongside `key`, `title`, `children` per node. `--add-fields` also brings in the find defaults: the edge arrays `references`, `includes`, `referencedBy`, `includedBy` and every frontmatter field. Markdown and keys output ignore projection.
 
 ``` bash
 iwe tree --project pillar,status -f json
@@ -154,7 +154,8 @@ The following flags pre-date the query language and remain accepted for backward
 | Deprecated         | Use instead                                                                 |
 | ------------------ | --------------------------------------------------------------------------- |
 | `--in KEY[:N]`     | `--included-by KEY[:N]`                                                     |
-| `--in-any K1 K2`   | `--filter '$or: [{ $includedBy: K1 }, { $includedBy: K2 }]'`                |
+| `--in-any K1 --in-any K2` | `--filter '$or: [{ $includedBy: K1 }, { $includedBy: K2 }]'`                |
 | `--not-in KEY`     | `--filter '$nor: [{ $includedBy: KEY }]'`                                   |
 | `--refs-to KEY`    | `--references KEY` (legacy semantics: ORs `$includes` and `$references`)    |
 | `--refs-from KEY`  | `--referenced-by KEY` (legacy semantics: ORs `$includedBy` and `$referencedBy`) |
+| `--roots`          | `--filter '$includedBy: { $size: 0 }'`                                      |

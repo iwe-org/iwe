@@ -42,7 +42,7 @@ On success the absolute path of the created file is printed. `--if-exists skip` 
 
 ## Content mode
 
-`--content` is the **complete document**: the YAML frontmatter block first (when there is one), then the markdown, normally starting with the title heading. The bytes are written to disk as given — nothing is added, nothing is moved.
+`--content` is the **complete document**: the YAML frontmatter block first (when there is one), then the markdown, normally starting with the title heading. The markdown body is normalized before it is written (the same formatting `iwe normalize` applies); the frontmatter is kept as given.
 
 ``` bash
 iwe create people/ada --content '---
@@ -139,6 +139,8 @@ body: |
 `--set FIELD=VALUE` sets one frontmatter field, written **above** the rendered document. This is metadata prepended to the render, as distinct from the variable flags, which feed the render. Unlike `--var`, `--set` values *are* parsed as YAML — variables are render text, frontmatter is data.
 
 There is deliberately no bulk frontmatter flag. Per-field flags (`--set`, `--var`) are the CLI's way of naming one thing; bulk structured input only comes in the format-named forms (`--vars-yaml`, `--vars-json`), and frontmatter has no such pair — `iwe update --set` doesn't either. A whole mapping is repeated `--set`.
+
+A field name starting with `$` is rejected with exit code 2 and nothing is written, as with `iwe update --set`. Names starting with `_`, `.`, `#` or `@` are written as given.
 
 ``` bash
 iwe create people/ada --template default \

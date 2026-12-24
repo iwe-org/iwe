@@ -21,7 +21,7 @@ Configure link actions in your `.iwe/config.toml`:
 type = "link"
 title = "Link word"
 key_template = "{{id}}"           # Template for the new note's key
-link_type = "Markdown"            # Optional: "Markdown" or "WikiLink"
+link_type = "markdown"            # Optional: "markdown" or "wiki"
 ```
 
 ### Configuration Options
@@ -29,8 +29,8 @@ link_type = "Markdown"            # Optional: "Markdown" or "WikiLink"
 - **title**: The name displayed in your editor's code action menu
 - **key_template**: Template for generating the new note's key (supports template variables)
 - **link_type**: Optional link format
-  - `"Markdown"`: Creates `[text](key)` style links (default)
-  - `"WikiLink"`: Creates `[[key]]` style links
+  - `"markdown"`: Creates `[text](key)` style links (default)
+  - `"wiki"`: Creates `[[key]]` style links
 
 ## Common Use Cases
 
@@ -93,7 +93,7 @@ Use WikiLink style instead of Markdown:
 type = "link"
 title = "Link word (wiki)"
 key_template = "{{id}}"
-link_type = "WikiLink"
+link_type = "wiki"
 ```
 
 **Example:**
@@ -127,12 +127,22 @@ The link action supports two modes:
 
 ## Template Variables
 
-Link actions support several template variables:
+Link actions support the same template variables as [extract](feature-extract.md):
 
 - **{{id}}**: Auto-generated unique numeric ID
 - **{{slug}}**: Slugified version of the text (lowercase, hyphens instead of spaces)
 - **{{title}}**: Sanitized version of the text (safe for filenames)
-- **{{today}}**: Current date formatted using your configured date format from `workspace.date_format` (default: `"%Y-%m-%d"`)
+- **{{today}}**: Current date formatted using your configured date format from `workspace.date_format` (default: `"%Y-%m-%d"`) and `workspace.locale`
+- **{{parent.title}}**: Title of the section that contains the text, or the source document title when the text is outside any section
+- **{{parent.slug}}**: Slugified version of `{{parent.title}}`
+- **{{parent.key}}**: Directory of the source document
+- **{{source.key}}**: Full key of the source document
+- **{{source.file}}**: Filename portion of the source document key
+- **{{source.title}}**: Title (first header) of the source document
+- **{{source.slug}}**: Slugified version of the source document title
+- **{{source.path}}**: Directory path of the source document
+
+The rendered key is resolved relative to the source document's directory, as with extract, so `key_template = "{{slug}}"` creates the note next to the document you link from. `{{source.path}}` already names that directory, so starting the template with it repeats the folder.
 
 ## Key Collision Handling
 

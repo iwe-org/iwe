@@ -4,10 +4,13 @@ attach actions defined in `.iwe/config.toml`.
 For each --to <NAME>:
 1. Look up <NAME> in [actions]; the action must be of type `attach`.
 2. Render the action's key_template to compute the target key
-   (e.g. `daily/{{today}}` becomes `daily/2026-04-25`).
-3. If the target document doesn't exist yet, create it with the action's
-   `title` as the H1 and the new block reference as the body.
-4. If the target exists, append the new block reference.
+   (e.g. `daily/{{today}}` becomes `daily/2026-04-25`). {{today}} uses
+   workspace.date_format and {{now}} uses workspace.time_format (falling
+   back to date_format), both localized with workspace.locale.
+3. If the target document doesn't exist yet, create it from the action's
+   `document_template`, with the new block reference as {{content}}.
+4. If the target exists, insert the new block reference after its top-level
+   content, before its first subsection.
 5. If the source is already attached in the target, that target is silently
    skipped — no error, no warning, no duplicate write.
 

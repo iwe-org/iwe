@@ -42,7 +42,7 @@ trigger_characters = ["[", "^"]
 
 ### Markdown Settings
 
-- `refs_extension`: File extension for markdown references (default: empty, uses `.md`)
+- `refs_extension`: File extension written inside markdown links (default: empty, links are written without an extension)
 - `refs_path`: How the path inside a regular markdown link (`[…](…)`) is written (default: `"relative"`). One of `"relative"` or `"absolute"`: `"relative"` writes each link relative to the linking document's directory, and `"absolute"` writes every link as a root-absolute path from the workspace root (`/dir/note.md`). Affects normalization, formatting, and link completion. Resolution is unaffected — a link with a leading `/` always resolves from the workspace root regardless of this setting, and a `#section` fragment is dropped before the target key is computed. See [Keys and Cross-References](keys.md) for details.
 - `refs_text`: How the text of a regular markdown link (`[text](…)`) is written when documents are written (default: `"preserve"`). One of `"preserve"` or `"normalize"`: `"preserve"` keeps the link text exactly as typed, and `"normalize"` rewrites each link's text to the linked document's title (its frontmatter title when configured, otherwise its first header). Affects normalization and formatting; wiki links are unaffected. See [Keys and Cross-References](keys.md) for details.
 - `date_format`: Date format for markdown content display and the `{{today}}` variable (default: `"%b %d, %Y"`, e.g., "Jan 15, 2024")
@@ -85,6 +85,7 @@ list_token = "-"
 - `date_format`: Date format for file key generation and the `{{today}}` variable (default: `"%Y-%m-%d"`, e.g., "2024-01-15")
 - `time_format`: Format for the `{{now}}` variable in file key generation (default: falls back to `date_format`). Use this to include time components in keys, e.g., `"%Y-%m-%d-%H%M"` for sortable keys with time.
 - `locale`: Locale for date formatting and for sorting (default: auto-detected from system). Affects day and month names when using `%A`, `%B`, etc., and picks the language rules used to order titles and other text in query `sort`, the sort action and completion.
+- `default_template`: Name of the `[templates]` entry `iwe new` uses when no `--template` is given (default: `"default"`)
 - `frontmatter_document_title`: YAML frontmatter field to use as document title (default: none, uses first header)
 
 ### Completion Settings
@@ -94,6 +95,28 @@ list_token = "-"
   - `"wiki"`: Creates `[[key]]` style WikiLinks
 - `min_prefix_length`: Minimum number of characters typed before completions appear (default: `0`). Measured against the search query after any leading `[` or `[[` is stripped. Raise to `3` (or higher) to suppress the popup until the user has typed a few characters.
 - `trigger_characters`: Characters that open the completion popup (default: `["[", "^"]`). Typing any listed character makes the editor request completions from the LSP server. Word characters trigger completion via editor heuristics regardless of this list.
+
+### Search Settings
+
+``` toml
+[search]
+language = "english"
+```
+
+- `language`: Stemmer language for BM25 full-text search (default: `"english"`). One of `arabic`, `danish`, `dutch`, `english`, `french`, `german`, `greek`, `hungarian`, `italian`, `norwegian`, `portuguese`, `romanian`, `russian`, `spanish`, `swedish`, `tamil`, `turkish`; any other value falls back to English.
+
+### Source Format
+
+``` toml
+format = "djot"
+
+[djot]
+refs_extension = ""
+date_format = "%b %d, %Y"
+```
+
+- `format` (top level): Source format of the workspace documents, `"markdown"` (default, `.md` files) or `"djot"` (`.dj` files).
+- `[djot]`: Settings used when `format = "djot"`. Accepts the same fields as `[markdown]`, including `[djot.formatting]`, except `wiki_link_path`.
 
 ### Date Format Patterns
 
@@ -178,6 +201,21 @@ Will use "My Custom Title" as the document title instead of "Header (ignored for
 - Document titles in search results and workspace symbols
 
 If the configured frontmatter field is missing or the document has no frontmatter, IWE falls back to using the first header as the title.
+
+## Templates
+
+Document templates for `iwe create --template NAME` and `iwe new --template NAME`:
+
+``` toml
+[templates.journal]
+key_template = "journal/{{today}}"
+document_template = "# {{today}}\n\n{{content}}"
+```
+
+- `key_template`: Template that derives the document key.
+- `document_template`: Template for the initial document content.
+
+When no `default` template is configured, a built-in one is used (`key_template = "{{slug}}"`, `document_template = "# {{title}}\n\n{{content}}"`). Run `iwe docs config` for the full list of template variables.
 
 ## Commands
 
@@ -316,15 +354,43 @@ Attach action parameters:
 
 - `type`: Must be `"attach"`
 - `title`: Display name in editor code actions
-- `key_template`: Template for target file key (supports `{{today}}` variable)
-- `document_template`: Template for new document content (supports `{{today}}` and `{{content}}` variables)
+- `key_template`: Template for target file key (supports `{{today}}` and `{{now}}` variables)
+- `document_template`: Template for new document content (supports `{{today}}`, `{{now}}` and `{{content}}` variables)
+
+### Other Action Types
+
+Every action has a `type` and a `title` (the name shown in the editor). Besides `transform` and `attach`, these types are accepted:
+
+- `sort`: Sort the list under the cursor. Optional `reverse` (bool).
+- `inline`: Inline the referenced document at the cursor. `inline_type` is `"section"` or `"quote"`; optional `keep_target` (bool) keeps the referenced document instead of deleting it.
+- `extract`: Extract the section under the cursor into a new document and leave a link behind. `key_template` derives the new key; optional `link_type` is `"markdown"` or `"wiki"`.
+- `extract_all`: Extract every subsection of the section under the cursor. Same fields as `extract`.
+- `link`: Turn the text under the cursor into a link to a new document. Same fields as `extract`.
+
+``` toml
+[actions.sort_desc]
+type = "sort"
+title = "Sort Z-A"
+reverse = true
+
+[actions.inline_quote]
+type = "inline"
+title = "Inline quote"
+inline_type = "quote"
+
+[actions.extract]
+type = "extract"
+title = "Extract"
+link_type = "markdown"
+key_template = "{{id}}"
+```
 
 ### Template Variables
 
 **Attach Actions** support:
 
-- `{{today}}`: Current date formatted using `workspace.date_format` (for keys) or `markdown.date_format` (for content). Intended for date-only formatting.
-- `{{now}}`: Current date/time formatted using `workspace.time_format` (for keys) or `markdown.time_format` (for content). Falls back to `date_format` if `time_format` is not set. Intended for date+time formatting.
+- `{{today}}`: Current date formatted using `workspace.date_format` and `workspace.locale` (for keys) or the active format's `date_format` and `locale` — `markdown` or `djot` (for content). Intended for date-only formatting.
+- `{{now}}`: Current date/time formatted using `workspace.time_format` (for keys) or the active format's `time_format` (for content). Falls back to the matching `date_format` if `time_format` is not set. Intended for date+time formatting.
 - `{{content}}`: The content being attached
 
 **Transform Actions** support:
@@ -448,8 +514,9 @@ If you're upgrading from a configuration using the old `[models]` section, IWE w
 2.  Renames `model` field to `command` in transform actions
 3.  Renames `prompt_template` field to `input_template` in transform actions
 4.  Removes the `context` field from transform actions
+5.  Renames a `[library]` section to `[workspace]`
 
-After migration, you'll need to manually update the `run` field in each command to specify the actual CLI command to execute.
+The migration writes `run = ""` for each command and adds no other command fields. After migration, update the `run` field in each command to the actual CLI command to execute, and add `timeout_seconds` if the default of 120 does not suit it.
 
 **Before (version 2):**
 
@@ -474,13 +541,14 @@ context = "Document"
 ``` toml
 version = 4
 
-[commands.default]
-run = "claude -p"  # Update this to your preferred CLI command
-timeout_seconds = 120
-
 [actions.rewrite]
 type = "transform"
 title = "Rewrite"
 command = "default"
 input_template = "..."
+
+[commands]
+
+[commands.default]
+run = ""
 ```

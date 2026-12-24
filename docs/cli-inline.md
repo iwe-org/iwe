@@ -107,6 +107,8 @@ After:
 ``` markdown
 # My Document
 
+> # Quote Source
+>
 > Content from the quote source document...
 ```
 
@@ -167,13 +169,13 @@ Would update 2 additional document(s)
 
 ### Keys Output (`-f keys`)
 
-Print affected document keys:
+Print affected document keys: the source and every other document whose references were rewritten, then the deleted target:
 
 ``` bash
 $ iwe inline my-document --block 1 -f keys
 my-document
-introduction
 other-referencing-doc
+introduction
 ```
 
 ## Examples
@@ -239,12 +241,10 @@ iwe inline index --reference "shared-doc" -f keys --dry-run
 
 ### Scripting
 
-Use with other commands:
+Inline every reference in a document. Each inline shifts the numbers of the links after it, so go from the last block to the first:
 
 ``` bash
-# Inline all references in a document
-iwe inline my-doc --list | while read line; do
-  NUM=$(echo "$line" | cut -d: -f1)
+iwe inline my-doc --list | cut -d: -f1 | sort -rn | while read NUM; do
   iwe inline my-doc --block "$NUM" --quiet
 done
 ```

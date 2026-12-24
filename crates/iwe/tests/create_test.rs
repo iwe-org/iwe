@@ -4,7 +4,7 @@ use diwe::config::{
 use indoc::indoc;
 use iwe::new::{DocumentCreator, IfExists, PreparedDocument};
 use liwe::model::Key;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::fs::{create_dir_all, read_to_string, write};
 use std::io::Write;
 use std::path::Path;
@@ -475,7 +475,7 @@ fn setup_with_schema() -> TempDir {
     let temp = TempDir::new().expect("tempdir");
     create_dir_all(temp.path().join(".iwe/schemas")).unwrap();
     create_dir_all(temp.path().join("docs")).unwrap();
-    let mut schemas = HashMap::new();
+    let mut schemas = BTreeMap::new();
     schemas.insert(
         "person".to_string(),
         SchemaBinding {
@@ -1593,5 +1593,60 @@ fn content_mode_parses_djot_in_a_djot_workspace() {
     assert_eq!(
         read_to_string(temp.path().join("doc.dj")).unwrap(),
         document
+    );
+}
+
+#[test]
+fn template_mode_rejects_a_dollar_prefixed_set_field() {
+    let temp = setup();
+    let output = run(
+        temp.path(),
+        &[
+            "doc",
+            "--template",
+            "default",
+            "--var",
+            "title=Title",
+            "--set",
+            "type=note",
+            "--set",
+            "$field=1",
+        ],
+    );
+
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(
+        stderr_of(&output),
+        "error: invalid path segment in '$field': segment starts with '$'\n"
+    );
+    assert!(!temp.path().join("doc.md").exists());
+}
+
+#[test]
+fn template_mode_keeps_set_fields_with_other_prefixes() {
+    let temp = setup();
+    let output = run(
+        temp.path(),
+        &[
+            "doc",
+            "--template",
+            "default",
+            "--var",
+            "title=Title",
+            "--set",
+            "_a=1",
+            "--set",
+            "@b=2",
+            "--set",
+            ".c=3",
+            "--set",
+            "#d=4",
+        ],
+    );
+
+    assert!(output.status.success());
+    assert_eq!(
+        read_to_string(temp.path().join("doc.md")).unwrap(),
+        "---\n_a: 1\n'@b': 2\n.c: 3\n'#d': 4\n---\n\n# Title\n"
     );
 }

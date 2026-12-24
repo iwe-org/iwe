@@ -54,7 +54,7 @@ EXAMPLES:
   iwe find --lexical rust --filter 'status: draft'     # BM25 AND status==draft
   iwe find --included-by projects/alpha:5              # descendants within 5 levels
   iwe find --included-by projects/alpha:0              # all descendants (unbounded)
-  iwe find --references people/dmytro                  # docs that reference dmytro
+  iwe find --references people/alex                  # docs that reference alex
   iwe find --filter 'priority: { $gt: 3 }' --sort modified_at:-1
-  iwe find --project title,status -f json              # only two fields
+  iwe find --project 'title=$title,status' -f json     # only two fields
   iwe find --add-fields 'body=$content' -f json        # default projection + body

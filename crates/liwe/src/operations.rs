@@ -22,5 +22,6 @@ pub use select::{
     InclusionRef, SectionRef, SelectError, references, sections, select_reference, select_section,
 };
 pub use util::{
-    KeyFormatContext, format_target_key, heading_anchor, heading_anchors, string_to_slug,
+    KeyFormatContext, ensure_unique_key, format_target_key, heading_anchor, heading_anchors,
+    render_key_template, string_to_slug,
 };

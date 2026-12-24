@@ -6,7 +6,8 @@ and an absent field takes its default. `iwe init` creates the marker with a
 starter config. `.iwe/schemas/` holds document schemas and `.iwe/claude/` the
 Claude Code memory integration's own state; neither is part of the graph.
 
-A complete configuration with every field at its default (unless noted):
+A complete configuration. Fields that have a default show it; the fields
+listed after the example have no default value and show an example instead:
 
 ```toml
 version = 4
@@ -73,6 +74,17 @@ input_template = "{{context}}"
 [schemas.note]
 match = "notes/**"
 ```
+
+Example values, not defaults: `markdown.time_format` and
+`workspace.time_format` (unset — fall back to `date_format`),
+`markdown.locale` and `workspace.locale` (unset — system locale),
+`ordered_list_content_indent` and `bullet_list_content_indent` (unset —
+content aligns one space after the marker), `wrap_column` (unset — no
+wrapping), `frontmatter_document_title` (unset — the first header is the
+title), and the `[commands]`, `[actions]` and `[schemas]` entries (none by
+default). `default_template` falls back to `"default"`, and
+`[templates.default]` shows the built-in template used when no
+`default` template is configured.
 
 ## Top level
 
@@ -155,7 +167,8 @@ values fall back to defaults.
   Separate from `markdown.locale`, so keys and content can use different
   languages.
 - `default_template`: template `iwe new` uses when no template name is
-  given. `iwe create --template NAME` always names its own.
+  given (default `"default"`). `iwe create --template NAME` always names
+  its own.
 - `frontmatter_document_title`: frontmatter field to use as the document
   title (default: none — the first header is the title). Affects link text,
   completion, and search results; falls back to the first header when the
@@ -241,7 +254,11 @@ type.
 - `attach`: link the content under the cursor into another document,
   creating it from a template when missing. Fields: `key_template`,
   `document_template`. Template variables: `{{today}}`, `{{now}}`,
-  `{{content}}`.
+  `{{content}}`. In `key_template`, `{{today}}` and `{{now}}` use
+  `workspace.date_format` and `workspace.time_format`; in
+  `document_template` they use the active format's (`markdown` or `djot`)
+  `date_format` and `time_format`. `{{now}}` falls back to `date_format`
+  when `time_format` is unset.
 - `sort`: sort the list under the cursor. Field: `reverse` (optional bool).
 - `inline`: inline the referenced document at the cursor. Fields:
   `inline_type` (`"section"` or `"quote"`), `keep_target` (optional bool —
@@ -258,7 +275,9 @@ The `extract`, `extract_all`, and `link` key templates support `{{title}}`,
 `{{slug}}`, `{{today}}`, `{{id}}`, plus `{{parent.title}}`,
 `{{parent.slug}}`, `{{parent.key}}` and `{{source.key}}`,
 `{{source.title}}`, `{{source.slug}}`, `{{source.path}}`,
-`{{source.file}}`.
+`{{source.file}}`. All three resolve the rendered key relative to the
+source document's directory, so the new document lands next to the source.
+For `link`, `{{parent.title}}` is the section that contains the text.
 
 ```toml
 [actions.today]

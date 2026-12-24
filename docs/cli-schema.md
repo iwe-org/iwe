@@ -21,7 +21,10 @@ iwe schema validate [OPTIONS]
 | `--included-by <KEY[:DEPTH]>`   | `$includedBy` anchor. Repeatable; anchors are ANDed.                    | none       |
 | `--references <KEY[:DIST]>`     | `$references` anchor. Repeatable; anchors are ANDed.                    | none       |
 | `--referenced-by <KEY[:DIST]>`  | `$referencedBy` anchor. Repeatable; anchors are ANDed.                  | none       |
-| `--roots`                       | Only documents with no incoming inclusion edges                         | false      |
+| `--max-depth <N>`               | Default depth for inclusion anchor flags without a colon-suffix. `0` = unbounded. | 1          |
+| `--max-distance <N>`            | Default distance for reference anchor flags without a colon-suffix. `0` = unbounded. | 1          |
+
+The deprecated `--roots` flag still works and prints `warning: --roots is deprecated; use --filter '$includedBy: { $size: 0 }'` to stderr; use that filter instead.
 
 The `--project` and `--add-fields` flags accepted by `find` and `tree` do not apply here -- schema operates on raw frontmatter.
 
@@ -115,8 +118,18 @@ iwe schema validate [OPTIONS]
 | `--schema-file <PATH>`  | Validate against this schema file directly, ignoring the `[schemas]` bindings. | none    |
 | `--filter <EXPR>`       | Inline YAML filter to scope which documents are validated. | none    |
 | `-k, --key <KEY>`       | Match by document key. Repeatable.                         | none    |
+| `--explain`             | Print the binding trace — which section or block bound to which schema entry — instead of validating. | false   |
 
-The same structural anchor flags as `iwe schema` (`--includes`, `--included-by`, `--references`, `--referenced-by`, `--roots`) also apply; with no selector, every document is checked.
+The same structural anchor flags as `iwe schema` (`--includes`, `--included-by`, `--references`, `--referenced-by`, `--max-depth`, `--max-distance`) also apply; with no selector, every document is checked.
+
+`--explain` prints, for each selected document and bound schema, the document's sections and blocks with the schema entry each one binds to:
+
+``` text
+notes/intro  [schema: note]
+# Intro  ->  sections[0]
+  # Tasks  ->  sections[1]
+    paragraph "x"  ->  additional
+```
 
 `--schema-file` runs an ad-hoc check: the selected documents are validated against that one file rather than the schemas bound to them in config, so a schema can be tried against a document without wiring up a `[schemas]` binding. Pair it with `-k` to check a single document — `iwe schema validate -k notes/intro --schema-file draft.yaml`. In `json` output the report's `schema` field is the file's stem (`draft.yaml` → `draft`).
 
@@ -125,12 +138,13 @@ The same structural anchor flags as `iwe schema` (`--includes`, `--included-by`,
 `text` (default) reports one line per violation, `<key> › <breadcrumb>: <message>`, with an indented `hint:` line when the schema supplies one:
 
 ``` text
-notes/intro: required section 'Summary' missing
+notes/intro › frontmatter › status: "draft" is not one of "active" or "done"
+notes/intro › Intro: required section "Summary" is missing
   hint: every note opens with a summary
-notes/intro › Tasks: header is 18 tokens (limit 12)
+notes/intro › Intro › Tasks and follow-ups: header is 4 tokens, greater than the maximum of 3
 ```
 
-`json` emits an array of `{ key, schema, violations }` objects, one per `(document, matching schema)` pair with violations. Each violation carries `breadcrumb`, `message`, `hint`, `schemaPath` (a JSON Pointer into the schema file), and `keyword`:
+`json` emits an array of `{ key, schema, violations }` objects, one per `(document, matching schema)` pair with violations. Each violation carries `breadcrumb`, `message`, `hint` (`null` when the schema supplies no `description`), `schemaPath` (a JSON Pointer into the schema file), and `keyword`:
 
 ``` json
 [
@@ -139,10 +153,17 @@ notes/intro › Tasks: header is 18 tokens (limit 12)
     "schema": "note",
     "violations": [
       {
-        "breadcrumb": [],
-        "message": "required section 'Summary' missing",
+        "breadcrumb": ["frontmatter", "status"],
+        "message": "\"draft\" is not one of \"active\" or \"done\"",
+        "hint": null,
+        "schemaPath": "/frontmatter/properties/status/enum",
+        "keyword": "enum"
+      },
+      {
+        "breadcrumb": ["Intro"],
+        "message": "required section \"Summary\" is missing",
         "hint": "every note opens with a summary",
-        "schemaPath": "/sections/0/minContains",
+        "schemaPath": "/sections/0/sections/0/minContains",
         "keyword": "minContains"
       }
     ]

@@ -312,6 +312,48 @@ fn filter_size_zero_selects_roots() {
     assert_eq!(stdout, "root\n");
 }
 
+const ROOTS_WARNING: &str =
+    "warning: --roots is deprecated; use --filter '$includedBy: { $size: 0 }'\n";
+
+#[test]
+fn roots_flag_warns_and_matches_size_zero_filter() {
+    let dir = setup_chain();
+    for (subcmd, args, expected) in [
+        ("find", vec!["-f", "keys"], "root\n"),
+        ("retrieve", vec!["-f", "keys"], "root\n"),
+        ("tree", vec!["-f", "keys"], "root\n\tmid\n\t\tleaf\n"),
+        ("count", vec![], "1\n"),
+    ] {
+        let mut roots_args = vec!["--roots"];
+        roots_args.extend(&args);
+        let (stdout, stderr, ok) = run(dir.path(), subcmd, &roots_args);
+        assert!(ok, "{subcmd} --roots failed: {stderr}");
+        assert_eq!(stdout, expected, "{subcmd} --roots");
+        assert_eq!(stderr, ROOTS_WARNING, "{subcmd} --roots");
+
+        let mut filter_args = vec!["--filter", "$includedBy: { $size: 0 }"];
+        filter_args.extend(&args);
+        let (stdout, stderr, ok) = run(dir.path(), subcmd, &filter_args);
+        assert!(ok, "{subcmd} --filter failed: {stderr}");
+        assert_eq!(stdout, expected, "{subcmd} --filter");
+        assert_eq!(stderr, "", "{subcmd} --filter");
+    }
+}
+
+#[test]
+fn roots_flag_is_hidden_from_help() {
+    let dir = setup_chain();
+    for subcmd in ["find", "count", "tree", "retrieve", "export"] {
+        let (stdout, _, ok) = run(dir.path(), subcmd, &["--help"]);
+        assert!(ok);
+        let flags: Vec<&str> = stdout
+            .split_whitespace()
+            .filter(|word| word.starts_with("--"))
+            .collect();
+        assert!(!flags.contains(&"--roots"), "{subcmd} --help lists --roots");
+    }
+}
+
 #[test]
 fn filter_includes_size_zero_selects_leaves() {
     let dir = setup_chain();

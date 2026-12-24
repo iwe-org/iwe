@@ -1,11 +1,13 @@
+use chrono::{DateTime, Local};
 use indoc::indoc;
-use liwe::locale::is_valid_date_format;
+use liwe::locale::{get_locale, is_valid_date_format};
 use log::debug;
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     env,
     fs::read_to_string,
     path::{Path, PathBuf},
+    time::SystemTime,
 };
 use toml_edit::{DocumentMut, Item, value};
 
@@ -95,13 +97,13 @@ pub struct Configuration {
     #[serde(default)]
     pub search: SearchOptions,
     #[serde(default)]
-    pub commands: HashMap<String, Command>,
+    pub commands: BTreeMap<String, Command>,
     #[serde(default)]
-    pub actions: HashMap<String, ActionDefinition>,
+    pub actions: BTreeMap<String, ActionDefinition>,
     #[serde(default)]
-    pub templates: HashMap<String, NoteTemplate>,
+    pub templates: BTreeMap<String, NoteTemplate>,
     #[serde(default)]
-    pub schemas: HashMap<String, SchemaBinding>,
+    pub schemas: BTreeMap<String, SchemaBinding>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Deserialize, Serialize)]
@@ -236,11 +238,59 @@ impl Default for Configuration {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct TemplateDates {
+    pub key_today: String,
+    pub key_now: String,
+    pub content_today: String,
+    pub content_now: String,
+}
+
+const DEFAULT_CONTENT_DATE_FORMAT: &str = "%b %d, %Y";
+
 impl Configuration {
     pub fn format_options(&self) -> FormatOptions {
         match self.format {
             Format::Markdown => FormatOptions::Markdown(self.markdown.clone()),
             Format::Djot => FormatOptions::Djot(self.djot.clone()),
+        }
+    }
+
+    pub fn template_dates(&self, now: SystemTime) -> TemplateDates {
+        let now: DateTime<Local> = now.into();
+        let format_options = self.format_options();
+
+        let key_date_format = self
+            .workspace
+            .date_format
+            .as_deref()
+            .unwrap_or(DEFAULT_KEY_DATE_FORMAT);
+        let key_time_format = self
+            .workspace
+            .time_format
+            .as_deref()
+            .unwrap_or(key_date_format);
+        let content_date_format = format_options
+            .date_format()
+            .unwrap_or(DEFAULT_CONTENT_DATE_FORMAT);
+        let content_time_format = format_options.time_format().unwrap_or(content_date_format);
+
+        let key_locale = get_locale(self.workspace.locale.as_deref());
+        let content_locale = get_locale(format_options.locale());
+
+        TemplateDates {
+            key_today: now
+                .format_localized(key_date_format, key_locale)
+                .to_string(),
+            key_now: now
+                .format_localized(key_time_format, key_locale)
+                .to_string(),
+            content_today: now
+                .format_localized(content_date_format, content_locale)
+                .to_string(),
+            content_now: now
+                .format_localized(content_time_format, content_locale)
+                .to_string(),
         }
     }
 

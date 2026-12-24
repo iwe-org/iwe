@@ -32,7 +32,7 @@ iwe find --lexical <QUERY> [OPTIONS]
 | `--blocks <PRED>`               | Locate blocks: adds a `blocks` field listing each block matching the inline block predicate. | none       |
 | `--matches <PATTERN>`           | Grep over blocks: restricts results to documents whose content matches the Rust regex `PATTERN` and adds a `matches` field with the matching lines. | none       |
 | `--sort <field:DIR[:COLLATION]>` | Sort by frontmatter field. `DIR` is `1` (asc) or `-1` (desc). `COLLATION` is `binary` for codepoint order or a BCP-47 locale tag such as `sv-SE`; default is the workspace locale, and a language without its own collation data uses the root rules. | none       |
-| `-l, --limit <N>`               | Maximum number of results (`0` = unlimited).                                                 | unlimited  |
+| `-l, --limit <N>`               | Maximum number of results (`0` = unlimited). Prints a truncation `warning:` to stderr when results are cut. | unlimited  |
 | `--max-tokens <N>`              | Cap total projected `$content` tokens across all results (`0` = unlimited).                  | unlimited  |
 | `--max-document-tokens <N>`          | Cap projected `$content` tokens per result, head-truncating with a marker (`0` = unlimited). | unlimited  |
 | `-f, --format <FMT>`            | Output format: `markdown`, `keys`, `json`, `yaml`.                                           | `markdown` |
@@ -84,11 +84,11 @@ iwe find --included-by projects/alpha:5
 # Every descendant (unbounded — depth `0` is the unbounded sentinel)
 iwe find --included-by projects/alpha:0
 
-# Anchors are ANDed: documents under both alpha and dmytro
-iwe find --included-by projects/alpha --included-by people/dmytro
+# Anchors are ANDed: documents under both alpha and alex
+iwe find --included-by projects/alpha --included-by people/alex
 
-# Per-anchor depth: alpha within 3 levels, dmytro direct only
-iwe find --included-by projects/alpha:3 --included-by people/dmytro:1
+# Per-anchor depth: alpha within 3 levels, alex direct only
+iwe find --included-by projects/alpha:3 --included-by people/alex:1
 
 # Session default for un-suffixed anchors
 iwe find --max-depth 5 --included-by projects/alpha --included-by research/q2
@@ -155,7 +155,7 @@ In JSON / YAML, a narrowed `$content` field is a string (empty when no block mat
 4. **Limit** — applied last.
 5. **Project** — `--project` / `--add-fields` shape each result: frontmatter fields, system fields (`$key`, `$content`, edge selectors), or block-addressed sources.
 
-Without a text query, results are sorted by incoming-reference popularity. With `--fuzzy`, they are sorted by fuzzy match score; with `--lexical`, by BM25 relevance.
+Without a text query or `--sort`, results are sorted by popularity: the number of incoming inclusion links and inline references. With `--fuzzy`, they are sorted by fuzzy match score; with `--lexical`, by BM25 relevance.
 
 ## Output formats
 
@@ -217,7 +217,7 @@ One key per line; suitable for piping.
 ]
 ```
 
-The top-level value is a bare array of result objects. Each object carries the system fields `key`, `title`, the four edge fields `references`, `includes`, `referencedBy` and `includedBy`, and every user-frontmatter field merged at the top level. Edge entries are `EdgeRef { key, title, sectionPath }`.
+The top-level value is a bare array of result objects. Each object carries the system fields `key`, `title`, the four edge fields `references`, `includes`, `referencedBy` and `includedBy`, and every user-frontmatter field merged at the top level. Edge entries are `EdgeRef { key, title, sectionPath }`. The merge is flat, so a frontmatter `title` field replaces the document title, in the markdown index as well as in JSON and YAML.
 
 `--project 'title=$title,status'` projects only those fields into each result, in the listed order. A bare name projects the frontmatter field of that name; system fields need a `$`-selector, so bare `title` reads the frontmatter `title` and is `null` for documents whose title comes from their first header — use `title=$title` (or `$title`) for the document title.
 
@@ -241,7 +241,7 @@ iwe find --lexical "session token"
 iwe find --fuzzy auth --filter 'status: draft'
 
 # Roots — documents with no incoming inclusion edges
-iwe find --filter '$nor: [{ $includedBy: { match: {} } }]'
+iwe find --filter '$includedBy: { $size: 0 }'
 
 # Limit
 iwe find --limit 10
@@ -270,15 +270,15 @@ The following flags pre-date the query language and remain accepted for backward
 | ------------------ | --------------------------------------------------------------------------- |
 | bare positional `QUERY` | `--fuzzy QUERY` (or `--lexical QUERY` for full-text)                   |
 | `--in KEY[:N]`     | `--included-by KEY[:N]`                                                     |
-| `--in-any K1 K2`   | `--filter '$or: [{ $includedBy: K1 }, { $includedBy: K2 }]'`                |
+| `--in-any K1 --in-any K2` | `--filter '$or: [{ $includedBy: K1 }, { $includedBy: K2 }]'`                |
 | `--not-in KEY`     | `--filter '$nor: [{ $includedBy: KEY }]'`                                   |
 | `--refs-to KEY`    | `--references KEY` (legacy semantics: ORs `$includes` and `$references`)    |
 | `--refs-from KEY`  | `--referenced-by KEY` (legacy semantics: ORs `$includedBy` and `$referencedBy`) |
-| `--roots`          | `--filter '$nor: [{ $includedBy: { match: {} } }]'`                         |
+| `--roots`          | `--filter '$includedBy: { $size: 0 }'`                                      |
 
 ## Technical notes
 
 - All filter flags AND together at the top level. To compose with OR or NOR, wrap inside `--filter`.
 - The colon-suffix on an anchor flag (`KEY:N`) overrides `--max-depth` / `--max-distance` for that anchor only. `0` is the unbounded sentinel.
 - Combining `-k KEY` with a `--filter` whose top level also contains `$key` is a parse-time error. Use `-k a -k b` for multi-key match (lowers to `$key: { $in: [a, b] }`), or write the OR inside `--filter`.
-- Both [Inclusion Links](inclusion-links.md) and inline references count toward `incoming_refs`.
+- Popularity order counts incoming edges of both kinds: [Inclusion Links](inclusion-links.md) and inline references. Ties are broken by document key.

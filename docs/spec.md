@@ -294,7 +294,7 @@ Two values are equal when they are the same YAML type and deeply equal:
 - **Arrays** — same length, element-wise deep equality, in order.
 - **Mappings** — same key set, value-wise deep equality.
 
-Cross-type comparisons are **always false** — there is no implicit coercion. `1` (number) does not equal `"1"` (string). `true` does not equal `"true"`. A YAML date does not equal a string of the same shape.
+Cross-type comparisons are **always false** — there is no implicit coercion. `1` (number) does not equal `"1"` (string). `true` does not equal `"true"`. A YAML date and a quoted string of the same shape are equal, because dates are stored as strings.
 
 #### Array membership exception
 
@@ -344,7 +344,7 @@ Filter values are parsed by the YAML resolver before they reach the language. Th
 
 | Filter source | Parses as | Document stores | Match? |
 |---|---|---|---|
-| `modified_at: 2026-01-01` | date scalar | string `"2026-01-01"` | no — date vs string is cross-group, always false |
+| `modified_at: 2026-01-01` | date scalar | string `"2026-01-01"` | yes — dates are compared as strings, so the two are equal |
 | `priority: "3"` | string `"3"` | integer `3` | no — string vs number |
 | `active: "true"` | string `"true"` | boolean `true` | no — string vs boolean |
 
@@ -413,7 +413,7 @@ $nor:
 `$not` is **field-level only** and wraps a single operator expression on the field:
 
 ```yaml
-priority: { $not: { $gt: 5 } }                   # priority is not > 5 (and is present)
+priority: { $not: { $gt: 5 } }                   # priority is not > 5, or priority is missing
 priority: { $not: { $gt: 5, $lt: 10 } }          # NOT (5 < priority < 10)
 ```
 
@@ -526,9 +526,10 @@ Accepted type names:
 | `null` | Explicit null value. |
 | `array` | Sequences (any length, any element type). |
 | `object` | Mappings. |
-| `date` | YAML date scalars (e.g. `2026-04-26`). |
-| `datetime` | YAML timestamp scalars (e.g. `2026-04-26T10:30:00Z`). |
+| `date` | Strings shaped like an ISO date (e.g. `2026-04-26`), quoted or not. |
+| `datetime` | Strings shaped like an ISO timestamp (e.g. `2026-04-26T10:30:00Z`), quoted or not. |
 
+- `date` and `datetime` are matched by the shape of the string, so a date-shaped value matches both `string` and `date`.
 - A field with explicit null matches `$type: "null"` and no other type.
 - Missing field does not match any `$type`. Use `$exists: false` for absence.
 - The list form is OR over types: `$type: [string, number]` matches if the value is either.
@@ -661,7 +662,7 @@ A **walk** is a BFS traversal from the anchor set over the operator's edge type,
 
 `$includes` and `$includedBy` walk only inclusion edges. `$references` and `$referencedBy` walk only reference edges.
 
-Walks only reach documents that exist in the workspace. A reference edge counts only for a link to a document (a `.md` or `.dj` file, or a path with no file extension); links to other local files such as `schema.yaml` or `image.png` are not edges. A link whose target document does not exist is skipped, so `$referencedBy` never returns a key that has no document. An anchor key that names no document, such as `$referencedBy: missing`, selects an empty anchor set, and the operator matches nothing.
+Walks only reach documents that exist in the workspace. A reference edge counts only for a link to a document (a `.md` or `.dj` file, or a path with no file extension); links to other local files such as `schema.yaml` or `image.png` are not edges. A link whose target document does not exist is skipped, so `$referencedBy` never returns a key that has no document. An anchor key that names no document, such as `$referencedBy: missing`, selects an empty anchor set, and the operator matches nothing. The `$references` projection source (§6.1) is different: it lists every outbound reference link, so a link to a missing document still appears as an `EdgeRef` whose `title` is the target key.
 
 #### 5.2.1 Argument shape
 
@@ -910,9 +911,9 @@ filter:
 ```
 
 ```yaml
-# Documents anywhere under alpha — full form, maxDepth omitted → unbounded
+# Documents anywhere under alpha — full form, maxDepth: 0 → unbounded
 filter:
-  $includedBy: { match: { $key: projects/alpha } }
+  $includedBy: { match: { $key: projects/alpha }, maxDepth: 0 }
 ```
 
 ```yaml
@@ -991,7 +992,7 @@ Implementation requirements:
 - **Empty anchor set** — a `match` filter that selects no documents (e.g. `match: { $key: typo }` against a corpus with no such key, or `match: { status: nonsense }`) contributes no anchors; the relational predicate matches nothing. Typos and stale references narrow the result rather than failing the operation.
 - **Disconnected graph** — walks operate per connected component; a walk anchored at K matches only documents reachable from K within bounds.
 - **Anchor exclusion** — a walk never matches a document in its anchor set. Use filter-level `$or` with `$key` (or with another predicate) to include the anchor set in the result.
-- **Default walk depth** — scalar-key shorthand fixes `maxDepth: 1` / `maxDistance: 1` (direct edges only). The full mapping form treats omitted `maxDepth` / `maxDistance` as unbounded; omitted `minDepth` / `minDistance` always default to 1.
+- **Default walk depth** — scalar-key shorthand fixes `maxDepth: 1` / `maxDistance: 1` (direct edges only). The full mapping form also defaults omitted `maxDepth` / `maxDistance` to 1; set them to `0` for an unbounded walk. Omitted `minDepth` / `minDistance` always default to 1.
 - **Operators inside `$nor`** — `$nor: [{ $includedBy: { match: { $key: K }, maxDepth: 5 } }]` matches documents that are *not* descendants of K within 5 levels.
 
 ## 5A. Search stage (find only)
@@ -1117,7 +1118,7 @@ fm:
 
 #### 6.2.2 Default projection
 
-When the operation document omits `project`, the command applies the **default projection** below. `find` and `retrieve` share the same default:
+When the operation document omits `project`, the command applies the **default projection** below. `retrieve` uses the same field set, plus `content` and a nested `frontmatter` object (§13.4.3):
 
 ```yaml
 project:
@@ -1129,7 +1130,7 @@ project:
   includedBy: $includedBy
 ```
 
-The four edge fields cover both inclusion directions (`includes` / `includedBy`) and both reference directions (`references` / `referencedBy`). User frontmatter is **not** wrapped under a `frontmatter:` key in the default — it is flat-merged at the top level of the result per §13.2.3. Callers who want the whole frontmatter map under a single key can project it explicitly with `addFields: { fm: $frontmatter }` or `project: { ..., frontmatter: $frontmatter }`.
+The four edge fields cover both inclusion directions (`includes` / `includedBy`) and both reference directions (`references` / `referencedBy`). In `find`, user frontmatter is **not** wrapped under a `frontmatter:` key in the default — it is flat-merged at the top level of the result per §13.2.3 (`retrieve` nests it, §13.4.3). Callers who want the whole frontmatter map under a single key can project it explicitly with `addFields: { fm: $frontmatter }` or `project: { ..., frontmatter: $frontmatter }`.
 
 `count` returns an integer and has no projection.
 
@@ -1243,16 +1244,16 @@ Each element is a projected document per §6.2.1. The shapes `FindResult` and `D
 
 #### 6.4.1 Cross-command convergence
 
-Once projection is unified, `find` and `retrieve` differ only in **selection vocabulary**: `find` accepts text queries (`--fuzzy`, `--lexical`); `retrieve` accepts `-k KEY` (and graph-walk flags like `--expand-includes`, `--expand-included-by`, `--expand-references`). Default projection is the same on both (§6.2.2), and the wire shape is the same flat array.
+Once projection is unified, `find` and `retrieve` differ only in **selection vocabulary**: `find` accepts text queries (`--fuzzy`, `--lexical`); `retrieve` accepts `-k KEY` (and graph-walk flags like `--expand-includes`, `--expand-included-by`, `--expand-references`). Both emit the §6.2.2 field set as a flat array; `retrieve` adds `content` and nests user frontmatter under `frontmatter` (§13.4.3).
 
-`retrieve` deliberately exposes no projection flags — every shaped read is `find`'s (`find -k KEY --project ...`). Under the shared default projection, `find` and `retrieve` produce the same per-document shape — and the same outer shape — for the same key set.
+`retrieve` deliberately exposes no projection flags — every shaped read is `find`'s (`find -k KEY --project ...`). `find` flat-merges user frontmatter and omits the body unless `$content` is projected; `retrieve` always carries `content` and nests the frontmatter.
 
 ### 6.5 Markdown rendering under projection
 
 With explicit projection:
 
-- **`find` markdown:** emits a compact index — one `- [title](key)` line per result — unless the projection includes a `$content`-shaped field. When `$content` is projected, the whole invocation switches to one four-backtick fenced `markdown #<key>` block per result: the frontmatter inside the block contains the projected fields under their **output names**, with two omissions — `key` is hoisted to the fence info string (never duplicated inside frontmatter), and the `$content` field is rendered as the body rather than inside frontmatter. In index mode, edge fields render as `<-`/`->` arrows and other non-edge fields as ` · name: value` annotations.
-- **`retrieve` markdown:** the frontmatter block contains only the fields the projection requested, under their **output names**. Omitting a `$content` projection emits the frontmatter block with no body.
+- **`find` markdown:** emits a compact index — one `- [title](key)` line per result — unless the projection includes a `$content`-shaped field. When `$content` is projected, the whole invocation switches to one four-backtick fenced `markdown #<key>` block per result: the frontmatter inside the block contains the projected fields under their **output names**, with two omissions — `key` is hoisted to the fence info string (never duplicated inside frontmatter), and the `$content` field is rendered as the body rather than inside frontmatter. In index mode, fields whose output name is `includedBy` or `referencedBy` render as `<-` arrows, fields named `includes` or `references` as `->` arrows, and every other field — including an edge source projected under a different name — as a ` · name: value` annotation.
+- **`retrieve` markdown:** `retrieve` takes no projection; its frontmatter block always has the fixed shape described in §13.3.4.
 
 The cross-format invariant in §13.1.1 still applies — markdown MUST NOT contradict JSON/YAML, but MAY abbreviate or omit fields for readability.
 
@@ -1475,19 +1476,19 @@ The resulting filter document is parsed by the same builder that handles full op
 
 #### 12.2.2 Anchor depth syntax
 
-Inclusion anchors (`--includes`, `--included-by`) accept `KEY[:DEPTH]` where DEPTH is a non-negative integer that becomes `maxDepth`. Reference anchors (`--references`, `--referenced-by`) use the same `KEY[:DIST]` syntax, lowered to `maxDistance`. **DEPTH / DIST `0` is the unbounded sentinel** — see below.
+Inclusion anchors (`--includes`, `--included-by`) accept `KEY[:DEPTH]` where DEPTH is an integer from 0 to 255 that becomes `maxDepth`. Reference anchors (`--references`, `--referenced-by`) use the same `KEY[:DIST]` syntax, lowered to `maxDistance`. **DEPTH / DIST `0` is the unbounded sentinel** — see below.
 
 **Default values.** The CLI carries two session-level defaults, both starting at 1:
 
 - `--max-depth N` — applied to inclusion anchor flags (`--includes`, `--included-by`) that omit a per-flag value.
 - `--max-distance N` — applied to reference anchor flags (`--references`, `--referenced-by`) that omit a per-flag value.
 
-`0` is the **unbounded sentinel** for both flags and the colon-suffix: passing `--max-depth 0`, `--max-distance 0`, or `KEY:0` lowers to the full form with `maxDepth` / `maxDistance` omitted (the language's "unbounded" form, §5.2.3). This mirrors `limit: 0` in the language (§8). Positive integers behave as today.
+`0` is the **unbounded sentinel** for both flags and the colon-suffix: passing `--max-depth 0`, `--max-distance 0`, or `KEY:0` lowers to the full form with `maxDepth: 0` / `maxDistance: 0` (the language's unbounded sentinel, §5.2.3). This mirrors `limit: 0` in the language (§8). Positive integers behave as today.
 
 A colon-suffix on a single anchor (`--includes KEY:5`) overrides the session default for that anchor only. The lowered shape depends on the effective depth:
 
 - When the effective depth is 1 (the default, with no `--max-depth` / `--max-distance` and no colon-suffix, or an explicit `:1`), a bare `--includes KEY` lowers to **scalar shorthand** `$includes: KEY` — the language defines this as `{ match: { $key: KEY }, maxDepth: 1 }` (§5.2.1).
-- When the effective depth is `0` (unbounded sentinel), the lowering is the full form **without** a `maxDepth` key: `$includes: { match: { $key: KEY } }`.
+- When the effective depth is `0` (unbounded sentinel), the lowering is the full form with `maxDepth: 0`: `$includes: { match: { $key: KEY }, maxDepth: 0 }`.
 - When the effective depth is any other positive integer N, a bare `--includes KEY` lowers to the **full form** `$includes: { match: { $key: KEY }, maxDepth: N }`. The session default appears explicitly in the lowered document; scalar shorthand is reserved for the depth-1 case.
 - A per-flag colon-suffix always wins over the session default.
 
@@ -1522,19 +1523,19 @@ Lowering examples with `--max-depth 3 --max-distance 2`:
 Lowering examples with the `0` (unbounded) sentinel:
 
 ```
---includes roadmap/q2:0        →   $includes: { match: { $key: roadmap/q2 } }
-                                   (full form, maxDepth omitted → unbounded)
+--includes roadmap/q2:0        →   $includes: { match: { $key: roadmap/q2 }, maxDepth: 0 }
+                                   (full form, maxDepth: 0 → unbounded)
 
 --max-depth 0 --includes roadmap/q2
-                               →   $includes: { match: { $key: roadmap/q2 } }
+                               →   $includes: { match: { $key: roadmap/q2 }, maxDepth: 0 }
                                    (session default 0 → unbounded)
 
 --max-depth 0 --includes roadmap/q2:3
                                →   $includes: { match: { $key: roadmap/q2 }, maxDepth: 3 }
                                    (per-flag colon wins over the session default)
 
---references people/alice:0    →   $references: { match: { $key: people/alice } }
-                                   (full form, maxDistance omitted → unbounded)
+--references people/alice:0    →   $references: { match: { $key: people/alice }, maxDistance: 0 }
+                                   (full form, maxDistance: 0 → unbounded)
 ```
 
 For range bounds (`minDepth` / `maxDepth`, `minDistance` / `maxDistance`), anchoring by frontmatter predicate (`match: { status: draft }`), or any combination not expressible as a single keyed anchor, use `--filter` directly.
@@ -1585,7 +1586,7 @@ The argument is parsed as YAML first; if it is a mapping, it is used as the proj
 
 `--project` and `--add-fields` are mutually exclusive on a single invocation. Passing both is a CLI parse error, mirroring the document-level rule in §6.3.
 
-`--sort` accepts exactly one `field:DIR` pair, matching the single sort key rule (§7).
+`--sort` accepts exactly one `field:DIR` or `field:DIR:COLLATION` value, matching the single sort key rule (§7). The value is split at its last colon (or last two colons for the collation form), and everything before that is the field path, so a comma list such as `--sort 'a:1,b:1'` is not rejected: it sorts ascending by a single field named `a:1,b`.
 
 **Shell quoting.** The `$`-prefix in source selectors triggers shell variable expansion in unquoted form. Quote `--project` and `--add-fields` arguments with single quotes: `--add-fields 'body=$content,parents=$includedBy'` or `--add-fields 'body: $content'`. Bash, zsh, fish, and PowerShell all preserve `$` inside single quotes.
 
@@ -1615,6 +1616,7 @@ A bare flag means depth `1`; an explicit value is an integer depth with **`0` = 
 | `--max-documents N` | Cap the document count **after** expansion, trimming periphery documents first (`0` = unlimited). |
 | `-b, --backlinks` | Populate `referencedBy` on each `DocumentOutput` (default true). Edge-list toggle, not expansion. |
 | `--children` | Populate `includes` on each `DocumentOutput`. Edge-list toggle, not expansion. |
+| `--frontmatter [true\|false]` | Include each document's frontmatter in the output (default true). `--frontmatter false` drops it. |
 | `-e, --exclude KEY` | Repeatable. Skip these keys when assembling the result. |
 | `--filter`, `--includes`, `--included-by`, `--references`, `--referenced-by`, `--max-depth`, `--max-distance` | Same selection-side filter flags documented in §12.2; restrict the candidate set. With a search flag, search runs **within** these candidates, so listed `-k` keys that do not match the query drop from the output. |
 
@@ -1680,6 +1682,7 @@ These flags predate the language and remain accepted on the commands they origin
 | `--not-in KEY` | `$nor: [{ $includedBy: KEY }]` (scalar shorthand) |
 | `--refs-to KEY` | `$or: [{ $includes: KEY }, { $references: KEY }]` (scalar shorthand; legacy mixed-edge) |
 | `--refs-from KEY` | `$or: [{ $includedBy: KEY }, { $referencedBy: KEY }]` (scalar shorthand; legacy mixed-edge) |
+| `--roots` | `$includedBy: { $size: 0 }` |
 | `--keys` (on `delete`, `rename`, `extract`, `inline`) | `-f keys` |
 | `-d, --depth N` (on `retrieve`) | `--expand-includes N` (legacy `0` = off, not unbounded) |
 | `-c, --context N` (on `retrieve`) | `--expand-included-by N` (legacy `0` = off) |
@@ -1830,7 +1833,7 @@ Used for every inclusion or reference edge surfaced in structured output: `inclu
 
 #### 13.2.3 User frontmatter merging
 
-`find` and `tree` flatten user frontmatter into each result/node alongside system fields (`key`, `title`, etc.) — there is no nested `frontmatter` object. Every frontmatter field is merged, whatever its first character (§2.3). On collision between a user frontmatter field named `key` or `title` and the corresponding system field, the user frontmatter value wins (§6.2.2). For the four edge fields (`references`, `includes`, `referencedBy`, `includedBy`), the structural value is authoritative even on name collision.
+`find` flattens user frontmatter into each result alongside system fields (`key`, `title`, etc.) — there is no nested `frontmatter` object. `tree` emits only `key`, `title` and `children` by default; `tree --add-fields` flat-merges user frontmatter the same way. Every frontmatter field is merged, whatever its first character (§2.3). On collision between a user frontmatter field named `key` or `title` and the corresponding system field, the user frontmatter value wins (§6.2.2). For the four edge fields (`references`, `includes`, `referencedBy`, `includedBy`), the structural value is authoritative even on name collision.
 
 `--project f1,f2,...` restricts the result to the listed fields, in the listed order; a bare name projects the frontmatter field of that name and a system field needs its `$`-selector (`title=$title`, `$key`). Without `--project`, every system field plus every user frontmatter field is flat-merged into the result. With `--project`, no flat-merge happens — only the listed fields appear, each resolved from the source on its right-hand side. `--add-fields` flat-merges like the default; the `key`/`title` precedence rule above applies to it as well.
 
@@ -1845,7 +1848,7 @@ Commands that accept `-f markdown` or `-f keys`:
 | `iwe find` | ✓ | ✓ | `markdown` |
 | `iwe retrieve` | ✓ | ✓ | `markdown` |
 | `iwe tree` | ✓ | ✓ | `markdown` |
-| `iwe stats` (aggregate) | ✓ | — | `markdown` |
+| `iwe stats` (aggregate and `-k`) | ✓ | — | `markdown` |
 | `iwe delete`, `rename`, `extract`, `inline` | ✓ | ✓ | `markdown` |
 
 Markdown is a human surface and may omit detail (e.g. counts, edge metadata) for readability — but it MUST NOT contradict the structured form for the same query. `keys` is a strict projection: one key per line, no header, no trailing blank.
@@ -1863,9 +1866,9 @@ User frontmatter inside markdown documents is emitted as the document carries it
 
 **Markdown:** `find` markdown is a compact index — one `- [title](key)` line per result, meant to be scanned. No header line. No `(showing M)` / `for "Q"` annotation — counts and query metadata live in `-f json|yaml`. Result order matches the find result order (filter / sort / limit applied upstream).
 
-Each line is `- [title](key)`, where the link text falls back to the key string when `title` is not projected. Non-empty edge fields render after the link as arrows keyed on direction — incoming (`includedBy`, `referencedBy`) as `<- [Title](key)`, outgoing (`includes`, `references`) as `-> [Title](key)`, multiple targets comma-joined after one arrow, empty edges omitted. Other non-edge fields render as ` · name: value`; arrays of scalars join with `, `, and richer values fall back to compact inline YAML.
+Each line is `- [title](key)`, where the link text falls back to the key string when `title` is not projected. Non-empty edge fields render after the link as arrows keyed on direction — incoming (`includedBy`, `referencedBy`) as `<- [Title](key)`, outgoing (`includes`, `references`) as `-> [Title](key)`, multiple targets comma-joined after one arrow, empty edges omitted. Arrows are chosen by output name: only these four names render as arrows, so an edge source projected under another name (`parents=$includedBy`) renders as ` · parents: [...]`. Other fields render as ` · name: value`; arrays of scalars join with `, `, and richer values fall back to compact inline YAML.
 
-Projecting a `$content`-shaped field switches the whole invocation to the fenced-block form that `retrieve` emits (byte-identical for the matched key set): each result is a four-backtick fenced block with info string `markdown #<key>`, body and frontmatter as defined in §13.3.4. This is the only way `find` markdown emits document bodies — see §6.5.
+Projecting a `$content`-shaped field switches the whole invocation to a fenced-block form like the one `retrieve` emits: each result is a four-backtick fenced block with info string `markdown #<key>` and the `$content` field as the body. The frontmatter inside the block is the projected result, not the §13.3.4 shape: user frontmatter is flat-merged rather than nested under `frontmatter:`, and edge fields follow the projection rather than the `retrieve` flags. Empty values are omitted. This is the only way `find` markdown emits document bodies — see §6.5.
 
 When the result set is empty, stdout is empty.
 
@@ -1875,7 +1878,7 @@ When the result set is empty, stdout is empty.
 
 **Markdown:** Each returned document is wrapped in a **four-backtick fenced code block** with the info string `markdown #<key>`. Inside the fence:
 
-1. A YAML frontmatter block — flat, no wrapper key. The structure mirrors the JSON `DocumentOutput` shape (§13.4.3), minus the fields lifted out: `key` lives in the fence info string, and the body lives below the frontmatter, not as a `content:` field.
+1. A YAML frontmatter block. The structure mirrors the JSON `DocumentOutput` shape (§13.4.3), minus the fields lifted out: `key` lives in the fence info string, and the body lives below the frontmatter, not as a `content:` field. The document's own frontmatter is nested under a `frontmatter:` key.
 2. A blank line.
 3. The rendered markdown content.
 
@@ -1887,24 +1890,27 @@ Frontmatter fields (rendered in this order):
 |---|---|---|---|
 | fence info | `key` | always | `DocumentOutput.key` |
 | frontmatter | `title` | always | `DocumentOutput.title` |
+| frontmatter | `frontmatter` | omit when the document has none or `--frontmatter false` | the document's frontmatter mapping |
 | frontmatter | `references` | omit when empty | `EdgeRef` list |
 | frontmatter | `includes` | omit when empty | `EdgeRef` list |
 | frontmatter | `referencedBy` | omit when empty | `EdgeRef` list |
 | frontmatter | `includedBy` | omit when empty | `EdgeRef` list |
 
-The order matches the unified default projection (§6.2.2). When `find` markdown is in fenced-block form (a `$content`-shaped field is projected), it produces byte-identical frontmatter to `retrieve -f markdown` for the same key; otherwise `find` renders the compact index (§13.3.3).
+`references` is populated only with `--expand-references`, and `includes` only with `--children`. When `find` markdown is in fenced-block form (a `$content`-shaped field is projected), its frontmatter is the projected result (§13.3.3), so it differs from `retrieve -f markdown` whenever the document has frontmatter or edges that one command emits and the other does not.
 
-`EdgeRef` inside frontmatter omits `sectionPath` when empty. There is no `document:` wrapper map; the frontmatter is always flat. Field naming matches JSON (no `parents` / `back-links` aliases).
+`EdgeRef` inside frontmatter omits `sectionPath` when empty. There is no `document:` wrapper map. Field naming matches JSON (no `parents` / `back-links` aliases).
 
 `````
 ````markdown #child
 ---
 title: Child Document
+frontmatter:
+  status: draft
 includedBy:
-  - key: parent
-    title: Parent Document
-    sectionPath:
-      - Overview
+- key: parent
+  title: Parent Document
+  sectionPath:
+  - Overview
 ---
 
 # Child Document
@@ -1959,7 +1965,7 @@ ai-memory
 
 #### 13.3.6 `iwe stats` (markdown)
 
-Aggregate `markdown` is a human-readable report of corpus-level statistics. Per-document stats (`-k KEY`) does not produce markdown — see §13.4.5 for the per-doc shape.
+Aggregate `markdown` is a human-readable report of corpus-level statistics. Per-document stats (`-k KEY`) renders markdown as a `# <title>` heading followed by a bullet list of the document's counts (`- **Key:** <key>`, `- **Sections:** N`, …) — see §13.4.5 for the per-doc fields.
 
 #### 13.3.7 Mutation commands (markdown / keys)
 
@@ -2074,10 +2080,11 @@ The top-level value is an **array** of `DocumentOutput` — no envelope.
 DocumentOutput:
   key:           string
   title:         string
+  frontmatter:   mapping        # the document's frontmatter; omitted when it has none or with --frontmatter false
   content:       string         # rendered markdown body only — source-file YAML frontmatter is always stripped
-  references:    [EdgeRef]      # always present; populated when --links; [] otherwise
+  references:    [EdgeRef]      # always present; populated when --expand-references; [] otherwise
   includes:      [EdgeRef]      # always present; populated when --children; [] otherwise
-  referencedBy:  [EdgeRef]      # always present; populated when --backlinks; [] otherwise
+  referencedBy:  [EdgeRef]      # always present; populated unless --backlinks false; [] otherwise
   includedBy:    [EdgeRef]      # always present; [] when none
 ```
 
@@ -2088,6 +2095,9 @@ DocumentOutput:
   {
     "key": "test-doc",
     "title": "Test Document",
+    "frontmatter": {
+      "status": "draft"
+    },
     "content": "# Test Document\n\nContent here.\n",
     "references": [],
     "includes": [],
@@ -2102,6 +2112,8 @@ DocumentOutput:
 ```yaml
 - key: test-doc
   title: Test Document
+  frontmatter:
+    status: draft
   content: |
     # Test Document
 
@@ -2123,7 +2135,7 @@ TreeNode:
   children: [TreeNode]   # always present in spec; [] when leaf
 ```
 
-Each `TreeNode` is a flat mapping with the same projection semantics as a `FindResult` (§13.4.2). Without `--project`, only the system fields (`key`, `title`, `children`) are emitted. With `--project`, the listed user frontmatter fields are added as siblings of `key` and `title`, in projection order; `children` is always present regardless of projection so the tree shape remains traversable.
+Each `TreeNode` is a flat mapping. Without `--project` or `--add-fields`, only the system fields (`key`, `title`, `children`) are emitted — no frontmatter and no edge arrays. With `--project`, the listed fields are added as siblings of `key` and `title`, in projection order; a listed frontmatter field the document lacks is emitted as `null`. With `--add-fields`, the node carries the four edge arrays (`references`, `includes`, `referencedBy`, `includedBy`), the listed fields and all user frontmatter, flat-merged. `children` is always present regardless of projection so the tree shape remains traversable.
 
 **JSON:**
 
@@ -2160,7 +2172,7 @@ Two modes: aggregate (no `-k`) and per-document (`-k KEY`).
 
 **Aggregate** — `json` and `yaml` serialize the `GraphStatistics` struct directly. Aggregate `markdown` is in §13.3.6; aggregate `csv` is in §13.5.3.
 
-**Per-document** — `-k KEY` emits a single object/document. With `-f yaml`, YAML; with `-f json`, JSON. Per-doc format is restricted to `json|yaml`.
+**Per-document** — `-k KEY` emits a single record. All four formats apply: `markdown` (default, §13.3.6), `json` and `yaml` (a single object), and `csv` (a header row plus one row, §13.5.3).
 
 ### 13.5 Other formats
 
@@ -2182,7 +2194,7 @@ This spec does not pin the internal DOT grammar. Consumers should pass the outpu
 
 Aggregate mode (no `-k`) emits one row per document with `GraphStatistics::export_csv` headers.
 
-Per-document mode (`-k KEY`) does not produce csv — it falls through to JSON in the current implementation; §13.4.5 proposes restricting per-doc output to `json|yaml` at parse time.
+Per-document mode (`-k KEY`) emits the same header row followed by the single document's row.
 
 #### 13.5.4 Mutation commands — prose status
 
@@ -2230,7 +2242,7 @@ The flags below gate which structural sources are populated (per the conditional
 | Flag | Effect on shape |
 |---|---|
 | `--project EXPR` | JSON/YAML only: each `TreeNode` carries the projected fields alongside the system fields (`key`, `title`, `children`). `EXPR` takes the full `--project` grammar (§12.3.2) — frontmatter fields, `$`-selectors, block sources. `children` is always present regardless of projection. With no `--project`: only system fields. `markdown` and `keys` ignore projection. |
-| `--add-fields EXPR` | Same grammar; extends each node's default fields instead of replacing. Mutually exclusive with `--project`. |
+| `--add-fields EXPR` | Same grammar; extends each node with the four edge arrays, the listed fields and all user frontmatter, flat-merged (§13.4.4). Mutually exclusive with `--project`. |
 
 #### 13.6.4 Mutation commands
 
@@ -2375,7 +2387,7 @@ type_name ::=
 field_path ::= segment ("." segment)*              # dotted shorthand
 segment    ::= identifier                          # §2.3
                                                    # non-empty; no whitespace; no control chars; no `.`;
-                                                   # first char not in $, _, ., #, @
+                                                   # first char is not `$`
 ```
 
 A nested mapping (`author: { name: ... }`) is equivalent to the dotted form (`author.name: ...`). Field names containing a literal `.` are not addressable.
@@ -2462,7 +2474,8 @@ source ::=
 
 include_marker  ::= 1 | true | null                # all three mean "include frontmatter[outputName]";
                                                    # type-strict: integer 1, bool true, or YAML null
-                                                   # 0, false, "1", "true", "null", 1.0 → parse-time error
+                                                   # 0, false, 1.0 → parse-time error
+                                                   # "1", "true", "null" are strings, read as dotted_path
 
 pseudo_field    ::= "key" | "title" | "titleSlug" | "content" | "frontmatter"
                   | "includedBy" | "includes" | "referencedBy" | "references"
@@ -2569,7 +2582,7 @@ expect_val       ::= non_neg_int | { min?: non_neg_int, max?: non_neg_int }
 ```
 key         ::= string                             # document key (relative path without .md)
 identifier  ::= YAML name; non-empty; no whitespace; no control chars; no `.`;
-                first char not in $, _, ., #, @
+                first char is not `$`
 value       ::= scalar | array | mapping | null
 scalar      ::= string | number | boolean | date | datetime
 array       ::= [value, ...]

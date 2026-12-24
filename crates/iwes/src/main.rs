@@ -148,6 +148,12 @@ fn main() -> Result<(), Box<dyn Error + Sync + Send>> {
 
     let server_params = ServerParams {
         client_name: initialize_params.client_info.map(|it| it.name),
+        hierarchical_document_symbols: initialize_params
+            .capabilities
+            .text_document
+            .and_then(|it| it.document_symbol)
+            .and_then(|it| it.hierarchical_document_symbol_support)
+            .unwrap_or(false),
         configuration: configuration.clone(),
         base_path: workspace_path.to_string_lossy().to_string(),
         ..Default::default()

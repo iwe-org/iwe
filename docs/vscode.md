@@ -92,7 +92,7 @@ All IWE features are also available via the Command Palette (`Ctrl+Shift+P` / `C
 
 1.  Place cursor on a header line (e.g., `## Section Title`)
 2.  Press `Ctrl+.` / `Cmd+.` to open Quick Actions
-3.  Select "Extract section"
+3.  Select "Extract"
 4.  VS Code will create a new file and replace the section with a link
 
 ### Following Links
@@ -110,10 +110,10 @@ All IWE features are also available via the Command Palette (`Ctrl+Shift+P` / `C
 
 ### Text Transform Actions
 
-1.  Select text you want to modify
+1.  Place the cursor on the paragraph, list or header you want to modify
 2.  Press `Ctrl+.` / `Cmd+.`
 3.  Choose from available transform actions (if configured)
-4.  The selected text will be processed and replaced
+4.  The block around the cursor (the whole top-level list inside a list, the whole section on a header) is processed and replaced; a selection only matters for the line it starts on
 
 ### Global Search
 
@@ -152,14 +152,12 @@ For global IWE configuration, edit your VS Code user settings:
 ### Auto-Complete
 
 - **Link Completion**: Type `[` and get suggestions for existing documents
-- **Smart Suggestions**: Context-aware completions based on document structure
-- **Snippet Support**: Quick insertion of common markdown patterns
+- **Footnote Completion**: Type `[^` and get the footnote labels defined in the document
 
 ### Visual Enhancements
 
 - **Inlay Hints**: See parent document references and link counts
-- **Syntax Highlighting**: Enhanced markdown highlighting with IWE-specific elements
-- **Error Detection**: Real-time validation of links and structure
+- **Hover Preview**: See the content of a linked note without opening it
 
 ### File Management
 
@@ -190,7 +188,7 @@ Enable debug logging:
 
 1.  Set environment variable: `IWE_DEBUG=true`
 2.  Restart VS Code
-3.  Check the IWE log file in your workspace directory
+3.  Check `iwe.log` in the directory the server was started in (normally the workspace root)
 4.  Include logs when reporting issues
 
 ### Getting Help

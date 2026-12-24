@@ -6,10 +6,10 @@ Note: Enable [Inlay Hints](feature-inlay-hints.md) to see the action results imm
 
 ## How It Works
 
-When you place your cursor on an [Inclusion Links](inclusion-links.md) and trigger a code action, IWE can:
+When you place your cursor on an [inclusion link](inclusion-links.md) or on an inline link inside a paragraph and trigger a code action, IWE can:
 
 1.  **Create or open** a target file based on your configuration
-2.  **Append** inclusion link under cursor to the target file
+2.  **Add** an inclusion link to the linked document to the target file
 
 The target file is determined by templates you configure, allowing for dynamic file creation based on dates or static collection files.
 
@@ -29,9 +29,9 @@ document_template = "# Daily Note - {{today}}\n\n{{content}}\n\n"
 
 **Workflow:**
 
-1.  While reading or writing, place cursor on any content
+1.  While reading or writing, place cursor on a link to a note
 2.  Trigger code action and select "Add to Daily Note"
-3.  Content gets appended to `daily/2024-01-15.md` (or created if doesn't exist)
+3.  An inclusion link to the note is added to `daily/2024-01-15.md` (or the file is created if it doesn't exist)
 4.  Continue your work knowing the important bits are captured
 
 ### Inbox System
@@ -49,7 +49,7 @@ document_template = "# Inbox\n\n{{content}}\n\n"
 **Workflow:**
 
 1.  Come across something interesting while working
-2.  Place cursor on the content and select "Send to Inbox"
+2.  Place cursor on a link to it and select "Send to Inbox"
 3.  All collected items accumulate in a single `inbox.md` file
 4.  Review and organize your inbox regularly
 
@@ -74,23 +74,28 @@ document_template = "# Meeting Notes - {{today}}\n\n{{content}}\n\n"
 ## File Creation Behavior
 
 - **New files**: If the target file doesn't exist, it's created with the `document_template` content
-- **Existing files**: Content is appended to the end of existing files
-- **Duplicate prevention**: If the exact same inclusion link already exists in the target file, the code action will not be suggested
+- **Existing files**: The inclusion link is added to the first section, after its content and before its first subheader; if the file has no header, it is appended to the end
+- **Duplicate prevention**: If the target file already has an inclusion link to the same document, the code action will not be suggested
 
 ## Template Variables
 
-Attach actions support two template variables:
+Attach actions support these template variables:
 
 - `{{today}}`: Current date formatted using your configured date format
-  - In `key_template`: Uses `workspace.date_format` (default: `"%Y-%m-%d"`)
-  - In `document_template`: Uses `markdown.date_format` (default: `"%b %d, %Y"`)
-- `{{content}}`: The actual content being attached
+  - In `key_template`: Uses `workspace.date_format` (default: `"%Y-%m-%d"`) and `workspace.locale`
+  - In `document_template`: Uses the active format's options — `markdown.date_format` or `djot.date_format` (default: `"%b %d, %Y"`) and `markdown.locale` or `djot.locale`
+- `{{now}}`: Current date and time
+  - In `key_template`: Uses `workspace.time_format`, falling back to `workspace.date_format`
+  - In `document_template`: Uses `markdown.time_format` or `djot.time_format`, falling back to the matching `date_format`
+- `{{content}}`: The actual content being attached (only in `document_template`)
+
+The same rules apply in the editor code action, `iwe attach`, and the MCP `iwe_attach` tool.
 
 ## Editor Integration
 
 The attach code action appears in your editor's code action menu (usually triggered by Ctrl+. or Cmd+.) when:
 
-1.  Your cursor is positioned on an inclusion link
+1.  Your cursor is positioned on an inclusion link or an inline link to an existing document
 2.  You have attach actions configured in your `.iwe/config.toml`
 
 ## Best Practices

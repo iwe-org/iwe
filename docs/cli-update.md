@@ -5,7 +5,7 @@ Modify existing documents. `update` has two mutually-exclusive modes:
 - **Body-overwrite** — replace the full markdown content of one document.
 - **Mutation** — apply frontmatter operators (`$set` / `$unset`) and block operators (`$replace`, `$replaceText`, `$insertBefore`, `$insertAfter`, `$append`, `$delete`) to one or many documents matched by a filter.
 
-Combining body flags with mutation flags in one invocation is a parse-time error.
+Combining body flags with mutation flags in one invocation is an error: `update` exits 1 before writing anything.
 
 ## Usage
 
@@ -24,7 +24,7 @@ iwe update --filter "EXPR" --replace-text "{ <selector>, to: ... }"
 
 | Flag                       | Description                                                                                                  | Mode               |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------ |
-| `-k, --key <KEY>`          | Document key. Required for body-overwrite. Optional in mutation mode (combined with `--filter` via AND). Unknown keys are an error.     | both               |
+| `-k, --key <KEY>`          | Document key. Repeatable in mutation mode: one key matches with `$eq`, two or more with `$in`. Body-overwrite requires exactly one. Optional in mutation mode (combined with `--filter` via AND). Unknown keys are an error. | both               |
 | `-c, --content <STR>`      | The complete document. Use `-` to read from stdin. Replaces the existing frontmatter block when it carries one of its own. | body-overwrite     |
 | `--filter <EXPR>`          | Inline YAML filter. Required if `-k` omitted in mutation mode.                                               | mutation           |
 | `--set <FIELD=VALUE>`      | `$set` assignment. `VALUE` is parsed as a YAML scalar. Repeatable.                                           | mutation           |
@@ -42,7 +42,7 @@ iwe update --filter "EXPR" --replace-text "{ <selector>, to: ... }"
 
 ## Body-overwrite mode
 
-`update -k KEY -c CONTENT` overwrites the document at `<KEY>` with the provided content. The graph is not mutated by `update` itself; the file change is picked up on the next read. Use [`iwe normalize`](cli-normalize.md) afterward if you want to canonicalize the output.
+`update -k KEY -c CONTENT` overwrites the document at `<KEY>` with the provided content. The markdown body is normalized before it is written, the same way [`iwe normalize`](cli-normalize.md) formats it. The graph is not mutated by `update` itself; the file change is picked up on the next read.
 
 ``` bash
 # Replace a doc with a fixed string

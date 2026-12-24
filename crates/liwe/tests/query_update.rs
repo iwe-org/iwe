@@ -83,7 +83,7 @@ fn set_dotted_path_persists_nested_structure() {
         update_op(
             eq("status", "draft"),
             Update::new(vec![
-                UpdateOperator::set("author.name", "dmytro"),
+                UpdateOperator::set("author.name", "alex"),
                 UpdateOperator::set("author.email", "d@example.com"),
             ]),
         ),
@@ -91,7 +91,7 @@ fn set_dotted_path_persists_nested_structure() {
             ---
             status: draft
             author:
-              name: dmytro
+              name: alex
               email: d@example.com
             ---
 

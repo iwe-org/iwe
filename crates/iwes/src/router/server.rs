@@ -41,6 +41,7 @@ pub struct Server {
     base_path: BasePath,
     graph: Graph,
     lsp_client: LspClient,
+    hierarchical_document_symbols: bool,
     configuration: Configuration,
     search_index: SearchIndex,
     search_index_dirty: bool,
@@ -69,6 +70,7 @@ impl Server {
             base_path: BasePath::from_path(&config.base_path, config.configuration.format),
             graph,
             lsp_client: config.lsp_client,
+            hierarchical_document_symbols: config.hierarchical_document_symbols,
             configuration: config.configuration,
             search_index: SearchIndex::new(),
             search_index_dirty: true,
@@ -625,43 +627,62 @@ impl Server {
         vec![]
     }
 
-    pub fn handle_document_symbols(&self, params: DocumentSymbolParams) -> Vec<SymbolInformation> {
-        let key = params.text_document.uri.to_key(&self.base_path);
-        let Some(id) = self
+    pub fn handle_document_symbols(&self, params: DocumentSymbolParams) -> DocumentSymbolResponse {
+        let uri = params.text_document.uri;
+        let key = uri.to_key(&self.base_path);
+        let symbols = self
             .graph
             .maybe_key(&key)
-            .and_then(|key_node| key_node.to_child().and_then(|child| child.id()))
-        else {
-            return vec![];
-        };
+            .map(|pointer| self.section_symbols(&pointer.collect_tree()))
+            .unwrap_or_default();
 
-        let Some(id2) = self
-            .graph
-            .maybe_key(&key)
-            .and_then(|key_node| key_node.id())
-        else {
-            return vec![];
-        };
+        if self.hierarchical_document_symbols {
+            DocumentSymbolResponse::Nested(symbols)
+        } else {
+            let mut flat = Vec::new();
+            flatten_document_symbols(&symbols, None, &uri, &mut flat);
+            DocumentSymbolResponse::Flat(flat)
+        }
+    }
 
-        let paths = self.graph.paths();
-
-        paths
+    fn section_symbols(&self, tree: &Tree) -> Vec<DocumentSymbol> {
+        tree.children
             .iter()
-            .filter(|p| p.contains(id) || p.contains(id2))
-            .filter(|p| p.ids().len() > 1)
-            .sorted_by(|a, b| {
-                for (x, y) in a.ids().iter().zip(b.ids().iter()) {
-                    if x != y {
-                        return y.cmp(x);
-                    }
-                }
-                b.ids().len().cmp(&a.ids().len())
-            })
-            .map(|p| p.drop_first())
-            .filter(|p| p.ids().len() < 4)
-            .filter_map(|p| p.to_nested_symbol(&self.graph, &self.base_path))
-            .filter(|p| !p.name.is_empty())
+            .filter(|child| child.is_section())
+            .flat_map(|child| self.section_symbol(child))
             .collect_vec()
+    }
+
+    #[allow(deprecated)]
+    fn section_symbol(&self, tree: &Tree) -> Vec<DocumentSymbol> {
+        let children = self.section_symbols(tree);
+        let name = match &tree.node {
+            Node::Section(_, inlines) => inlines.iter().map(|i| i.plain_text()).join(""),
+            _ => String::new(),
+        };
+        let Some(header) = self.graph.node_line_range(tree.id) else {
+            return children;
+        };
+        if name.trim().is_empty() {
+            return children;
+        }
+        let end = self.section_end_line(tree, header.end);
+        vec![DocumentSymbol {
+            name: name.trim().to_string(),
+            detail: None,
+            kind: SymbolKind::OBJECT,
+            tags: None,
+            deprecated: None,
+            range: Range::new(
+                Position::new(header.start as u32, 0),
+                Position::new(end as u32, 0),
+            ),
+            selection_range: Range::new(
+                Position::new(header.start as u32, 0),
+                Position::new(header.end as u32, 0),
+            ),
+            children: Some(children),
+        }]
     }
 
     pub fn handle_prepare_rename(
@@ -1164,6 +1185,31 @@ impl Server {
     }
 }
 
+#[allow(deprecated)]
+fn flatten_document_symbols(
+    symbols: &[DocumentSymbol],
+    container_name: Option<&str>,
+    uri: &Uri,
+    flat: &mut Vec<SymbolInformation>,
+) {
+    for symbol in symbols {
+        flat.push(SymbolInformation {
+            name: symbol.name.clone(),
+            kind: symbol.kind,
+            tags: None,
+            deprecated: None,
+            location: Location::new(uri.clone(), symbol.range),
+            container_name: container_name.map(str::to_string),
+        });
+        flatten_document_symbols(
+            symbol.children.as_deref().unwrap_or_default(),
+            Some(&symbol.name),
+            uri,
+            flat,
+        );
+    }
+}
+
 impl ActionContext for &Server {
     fn key_of(&self, node_id: NodeId) -> Key {
         (&self.graph).node(node_id).node_key()
@@ -1280,6 +1326,7 @@ mod fs_sync_tests {
             sequential_ids: Some(true),
             configuration: Configuration::default(),
             lsp_client: LspClient::Unknown,
+            hierarchical_document_symbols: true,
             override_now: None,
         })
     }
@@ -1404,6 +1451,7 @@ mod fs_sync_tests {
             sequential_ids: Some(true),
             configuration: Configuration::default(),
             lsp_client: LspClient::Unknown,
+            hierarchical_document_symbols: true,
             override_now: None,
         })
     }

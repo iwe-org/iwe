@@ -93,7 +93,7 @@ When filter or anchor flags are provided, `retrieve` reads the documents that ma
 iwe retrieve --included-by projects/alpha:0
 
 # Sub-documents of two anchors (intersection)
-iwe retrieve --included-by projects/alpha --included-by people/dmytro
+iwe retrieve --included-by projects/alpha --included-by people/alex
 
 # Restrict explicit keys to those inside an anchor's subtree
 iwe retrieve -k x -k y -k z --included-by projects/alpha
@@ -132,7 +132,7 @@ Controls how deep to follow children (sub-documents):
 Controls how many levels of parent documents to include:
 
 - **omitted**: No parent context documents included (the default)
-- **`--expand-included-by 1`**: Direct parents of the seed and of its immediate sub-documents
+- **`--expand-included-by 1`**: Direct parents of the seed. Parents of its sub-documents are added only together with `--expand-includes` (see below)
 - **`--expand-included-by 0`**: Every ancestor (unbounded)
 
 ### Sub-document Parent Context
@@ -147,17 +147,32 @@ Consider a `button` component embedded in two different projects. When you retri
 iwe retrieve -k mobile-app --expand-includes 1 --expand-included-by 1
 ```
 
-The output for the `button` sub-document shows its other parents:
+In the body of `mobile-app`, the inclusion link line for `button` lists its other parents:
 
 ``` markdown
-# Button
+# Mobile App
 
 [Button](button) <- [Web Dashboard](web-dashboard)
-
-A reusable button component.
 ```
 
-The `<-` notation lists other documents where `button` is embedded. Since we're already viewing `button` from within `mobile-app`, only `web-dashboard` is shown — revealing that this component is shared across projects.
+The `<-` notation lists the other documents where `button` is embedded. Since the link sits inside `mobile-app`, only `web-dashboard` is shown — revealing that this component is shared across projects. The `button` block itself lists every parent in the `includedBy` field of its frontmatter:
+
+`````` markdown
+````markdown #button
+---
+title: Button
+includedBy:
+- key: mobile-app
+  title: Mobile App
+- key: web-dashboard
+  title: Web Dashboard
+---
+
+# Button
+
+A reusable button component.
+````
+``````
 
 **Result includes:**
 
@@ -192,20 +207,34 @@ With `--expand-references 1`, `related-topic` would be included in the output. D
 
 ## Overview
 
-[child](child)   <- Inclusion link creates parent-child relationship
+[child](child)
 ```
 
-The child document shows: `**Parent documents:** [Parent Document](parent) > Overview`
+The link on its own line makes `parent` a parent of `child`. The child's block lists it under `includedBy` in its frontmatter, with the section path:
+
+``` yaml
+includedBy:
+- key: parent
+  title: Parent Document
+  sectionPath:
+  - Overview
+```
 
 **Back Links** - Inline references (links within text):
 
 ``` markdown
 # Some Document
 
-See [target](target) for more details.   <- Inline reference creates backlink
+See [target](target) for more details.
 ```
 
-The target document shows: `**Back links:** [Some Document](some-document)`
+The link inside the paragraph is an inline reference. The target's block lists the source under `referencedBy`:
+
+``` yaml
+referencedBy:
+- key: some-document
+  title: Some Document
+```
 
 ## Output Format
 
@@ -237,9 +266,8 @@ Each document in the result set includes:
 
 - a YAML header with `title`, the document's own frontmatter under `frontmatter` (when it has any and `--frontmatter false` is not given), and the non-empty edge lists
 - Document content with original headers preserved
-- Two empty lines after each document for easy parsing
 
-Multiple documents are separated by their frontmatter delimiters (`---`), no horizontal rules.
+Each document is its own fenced block; blocks are separated by one blank line, with no horizontal rules.
 
 ### Keys Format (`-f keys`)
 
@@ -262,6 +290,7 @@ One key per line, suitable for piping to other commands or building exclude list
       "status": "draft"
     },
     "content": "# My Document\n\nContent here...",
+    "references": [],
     "includedBy": [
       {
         "key": "index",
@@ -281,9 +310,9 @@ One key per line, suitable for piping to other commands or building exclude list
 ]
 ```
 
-The top-level value is a bare array of document objects. Each carries `key`, `title`, `content`, and three edge arrays — `includedBy`, `includes`, `referencedBy` — using the same `EdgeRef { key, title, sectionPath }` shape. Empty arrays are emitted explicitly.
+The top-level value is a bare array of document objects. Each carries `key`, `title`, `content`, and four edge arrays — `references`, `includes`, `referencedBy`, `includedBy` — using the same `EdgeRef { key, title, sectionPath }` shape. Empty arrays are emitted explicitly. `frontmatter` holds the document's own frontmatter and is omitted when the document has none (or with `--frontmatter false`).
 
-`includes` is populated only when `--children` is passed.
+`includes` is populated only when `--children` is passed, and `references` only with `--expand-references`.
 
 ## Examples
 
@@ -373,7 +402,7 @@ Use the `keys` format to chain retrieval operations and exclude already-fetched 
 KEYS_A=$(iwe retrieve -k topic-a -f keys)
 
 # Retrieve for topic-b, excluding keys from topic-a
-iwe retrieve -k topic-b -e $KEYS_A
+iwe retrieve -k topic-b $(printf -- '-e %s ' $KEYS_A)
 
 # Or using command substitution with xargs
 iwe retrieve -k topic-b $(iwe retrieve -k topic-a -f keys | xargs -I {} echo "-e {}")
@@ -389,10 +418,11 @@ The following flags pre-date the query language and remain accepted as hidden al
 | `-c, --context N`  | `--expand-included-by N` (legacy `0` = off)                                 |
 | `-l, --links`      | `--expand-references 1`                                                     |
 | `--in KEY[:N]`     | `--included-by KEY[:N]`                                                     |
-| `--in-any K1 K2`   | `--filter '$or: [{ $includedBy: K1 }, { $includedBy: K2 }]'`                |
+| `--in-any K1 --in-any K2` | `--filter '$or: [{ $includedBy: K1 }, { $includedBy: K2 }]'`                |
 | `--not-in KEY`     | `--filter '$nor: [{ $includedBy: KEY }]'`                                   |
 | `--refs-to KEY`    | `--references KEY` (legacy semantics: ORs `$includes` and `$references`)    |
 | `--refs-from KEY`  | `--referenced-by KEY` (legacy semantics: ORs `$includedBy` and `$referencedBy`) |
+| `--roots`          | `--filter '$includedBy: { $size: 0 }'`                                      |
 
 `-d` / `-c` / `-l` keep their legacy **`0` = off** meaning — they never expressed unbounded, whereas the `--expand-*` flags treat `0` as the unbounded sentinel. Passing a legacy alias together with the `--expand-*` flag for the same direction (e.g. `-d` and `--expand-includes`) is an error.
 
@@ -401,6 +431,6 @@ The following flags pre-date the query language and remain accepted as hidden al
 - Documents use YAML frontmatter for metadata, content follows with original formatting
 - Empty `includedBy` or `referencedBy` fields are omitted from markdown frontmatter (JSON/YAML output always emits them as `[]`)
 - Original document headers are preserved (no level shifting)
-- Two empty lines separate documents for easier parsing
+- Each document is its own fenced block; one blank line separates blocks
 - Duplicate documents are automatically filtered out
 - Sub-document parent context only includes parents of direct (first-level) sub-documents, not nested ones

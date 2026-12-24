@@ -9,7 +9,7 @@ IWE supports organizing your markdown files in subdirectories while maintaining 
 IWE recursively scans the configured workspace path and all its subdirectories:
 
 - **Includes**: All `.md` files in any subdirectory level
-- **Excludes**: Hidden files and directories (starting with `.`)
+- **Excludes**: Hidden files and directories (starting with `.`), files matched by `.gitignore` or `.ignore` (applied even outside a git repository), and symlinked files and directories
 - **File Keys**: Include the relative path from workspace root
 
 ### File Path Resolution

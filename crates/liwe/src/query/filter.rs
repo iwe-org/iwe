@@ -490,8 +490,8 @@ mod tests {
     }
 
     #[test]
-    fn drafts_not_by_dmytro() {
-        let f = and(vec![eq("status", "draft"), ne("author", "dmytro")]);
+    fn drafts_not_by_alex() {
+        let f = and(vec![eq("status", "draft"), ne("author", "alex")]);
         check(
             &f,
             &doc(vec![("status", "draft".into()), ("author", "alice".into())]),
@@ -499,10 +499,7 @@ mod tests {
         );
         check(
             &f,
-            &doc(vec![
-                ("status", "draft".into()),
-                ("author", "dmytro".into()),
-            ]),
+            &doc(vec![("status", "draft".into()), ("author", "alex".into())]),
             false,
         );
 
@@ -617,13 +614,13 @@ mod tests {
     #[test]
     fn nested_intermediate_non_mapping_makes_leaf_missing() {
         check(
-            &eq("author.name", "dmytro"),
-            &doc(vec![("author", "dmytro".into())]),
+            &eq("author.name", "alex"),
+            &doc(vec![("author", "alex".into())]),
             false,
         );
         check(
             &exists("author.name", false),
-            &doc(vec![("author", "dmytro".into())]),
+            &doc(vec![("author", "alex".into())]),
             true,
         );
     }
@@ -632,10 +629,10 @@ mod tests {
     fn dotted_equivalent_to_nested() {
         let nested_filter = Filter::Field {
             path: FieldPath(vec!["author".to_string(), "name".to_string()]),
-            op: FieldOp::Eq(Value::String("dmytro".into())),
+            op: FieldOp::Eq(Value::String("alex".into())),
         };
-        let dotted_filter = eq("author.name", "dmytro");
-        let d = doc(vec![("author", nested(vec![("name", "dmytro".into())]))]);
+        let dotted_filter = eq("author.name", "alex");
+        let d = doc(vec![("author", nested(vec![("name", "alex".into())]))]);
         assert_eq!(
             matches_doc(&nested_filter, &d),
             matches_doc(&dotted_filter, &d)

@@ -32,9 +32,12 @@ KEYS (-f keys):
 JSON (-f json):
   Flat array of document objects:
 
-    [{"key": "...", "title": "...", "content": "...",
-      "includedBy": [...], "includes": [...],
-      "referencedBy": [...]}]
+    [{"key": "...", "title": "...", "frontmatter": {...},
+      "content": "...", "references": [...], "includes": [...],
+      "referencedBy": [...], "includedBy": [...]}]
+
+  frontmatter is omitted when the document has none. The edge arrays
+  are always present.
 
 YAML (-f yaml):
   Same shape as JSON, rendered as YAML.

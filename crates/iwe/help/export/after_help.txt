@@ -10,19 +10,26 @@ DOT OUTPUT FORMAT:
       1 -> 2
     }
 
+  Edges are inclusion links, from the including document to the included
+  one. Inline references do not produce edges.
+
   With --include-headers, sections become plain-shaped nodes grouped in
-  colored subgraphs per document:
+  colored subgraphs per document, and each inclusion link also gets a
+  dashed edge from the including document to the included one:
 
     digraph G {
       rankdir=LR
       1[label="Document Title",shape=note,style=filled]
-      2[label="Section",shape=plain]
+      2[label="Other Document",shape=note,style=filled]
+      3[label="Section",shape=plain]
       subgraph cluster_0 {
         style=filled
-        fillcolor="#fff9de"
-        2
+        fillcolor="#f7f9fa"
+        3
       }
-      2 -> 1 [arrowhead="empty",style="dashed"]
+      1 -> 2 [arrowhead="empty",style="dashed"]
+      2 -> 3
+      1 -> 2
     }
 
 FILTER FLAGS (narrow the exported set):

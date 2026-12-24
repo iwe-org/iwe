@@ -1846,7 +1846,7 @@ mod tests {
     #[test]
     fn filter_mixed_dollar_and_bare_rejected() {
         let err = parse_err(
-            "filter:\n  author:\n    $eq: dmytro\n    name: dmytro\n",
+            "filter:\n  author:\n    $eq: alex\n    name: alex\n",
             OperationKind::Find,
         );
         assert!(matches!(err, ParseError::MixedDollarAndBare { .. }));
@@ -1923,7 +1923,7 @@ mod tests {
 
     #[test]
     fn filter_dotted_key_resolves_to_segments() {
-        let op = parse("filter:\n  author.name: dmytro\n", OperationKind::Find).unwrap();
+        let op = parse("filter:\n  author.name: alex\n", OperationKind::Find).unwrap();
         if let Operation::Find(find) = op {
             let f = find.filter.unwrap();
             if let Filter::Field { path, .. } = f {

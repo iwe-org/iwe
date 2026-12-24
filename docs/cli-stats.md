@@ -15,6 +15,7 @@ iwe stats similarity [-t <THRESHOLD>]
   - `markdown`: Human-readable formatted statistics
   - `csv`: Machine-readable CSV format with per-document statistics
   - `json`: JSON output
+  - `yaml`: same shape as JSON, rendered as YAML
 - `-k, --key <KEY>`: Document key for per-document statistics, printed in the format chosen with `-f`. Omit for aggregate graph statistics.
 
 ## Subcommands
@@ -41,11 +42,11 @@ The stats command provides detailed analytics across multiple dimensions:
 
 ### Reference Statistics
 
-- Inclusion links (embedded documents)
-- Inline references (wiki-links)
+- Block references: inclusion links (embedded documents)
+- Inline references: links inside text, markdown links and wiki links alike
 - Total references count
-- Orphaned documents (no incoming references)
-- Leaf documents (no outgoing references)
+- Orphaned documents (no incoming references; `index` pages are never counted)
+- Leaf documents (no outgoing inclusion links)
 - Top 10 most referenced documents
 
 ### Lines Statistics

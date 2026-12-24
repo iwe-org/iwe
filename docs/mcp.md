@@ -151,7 +151,7 @@ Output is seeds first (relevance order), then expansion. Keys in `exclude` are l
 
 `iwe_extract` takes `new_key` to name the extracted document (it fails if that document exists) and `action` to use a configured extract action's `key_template` and `link_type`. Without either, the key is the slug of the section title.
 
-All write and refactoring tools support a `dry_run` parameter to preview changes before applying them. Schema validation still runs under `dry_run`, so a preview is rejected exactly when the real call would be.
+`iwe_delete`, `iwe_query` (`update` / `delete`), `iwe_rename`, `iwe_extract`, `iwe_inline`, and `iwe_attach` take a `dry_run` parameter to preview changes before applying them; `iwe_create`, `iwe_update`, and `iwe_normalize` have no `dry_run` and always write. Schema validation still runs under `dry_run`, so a preview is rejected exactly when the real call would be.
 
 ### Selector parameters
 

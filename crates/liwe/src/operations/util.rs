@@ -65,13 +65,25 @@ pub fn format_target_key<C: GraphContext>(
     graph_ctx: C,
     now: SystemTime,
 ) -> Key {
+    let relative_key = render_key_template(key_template, key_date_format, locale, fmt_ctx, now);
+    let base_key = Key::combine(&fmt_ctx.source_key.parent(), &relative_key);
+    ensure_unique_key(base_key, graph_ctx)
+}
+
+pub fn render_key_template(
+    key_template: &str,
+    key_date_format: &str,
+    locale: Locale,
+    fmt_ctx: &KeyFormatContext,
+    now: SystemTime,
+) -> String {
     let now: DateTime<Local> = now.into();
     let formatted_date = now.format_localized(key_date_format, locale).to_string();
 
     let slug = string_to_slug(&fmt_ctx.title);
     let source_title = fmt_ctx.source_title.clone().unwrap_or_default();
 
-    let relative_key = Environment::new()
+    Environment::new()
         .template_from_str(key_template)
         .expect("correct template")
         .render(context! {
@@ -92,13 +104,10 @@ pub fn format_target_key<C: GraphContext>(
                 path => fmt_ctx.source_key.path().unwrap_or_default(),
             }
         })
-        .expect("template to work");
-
-    let base_key = Key::combine(&fmt_ctx.source_key.parent(), &relative_key);
-    ensure_unique_key(base_key, graph_ctx)
+        .expect("template to work")
 }
 
-fn ensure_unique_key<C: GraphContext>(base_key: Key, ctx: C) -> Key {
+pub fn ensure_unique_key<C: GraphContext>(base_key: Key, ctx: C) -> Key {
     let mut candidate_key = base_key.clone();
     let mut counter = 1;
 

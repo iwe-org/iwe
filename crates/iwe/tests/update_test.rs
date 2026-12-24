@@ -374,6 +374,23 @@ fn body_dry_run_reports_changed_content() {
 }
 
 #[test]
+fn body_overwrite_with_filter_is_refused_without_writing() {
+    let original = "---\nstatus: draft\n---\n# Doc\n";
+    let temp = setup(vec![("d", original)]);
+    let output = run_update(
+        temp.path(),
+        &["-k", "d", "-c", "# Other\n", "--filter", "status: draft"],
+    );
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr),
+        "error: --content cannot be combined with mutation flags\n"
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "");
+    assert_eq!(read_to_string(temp.path().join("d.md")).unwrap(), original);
+}
+
+#[test]
 fn document_expect_violation_aborts_without_writing() {
     let a = "# Alpha\n\nkeep\n";
     let b = "# Beta\n\nkeep\n";

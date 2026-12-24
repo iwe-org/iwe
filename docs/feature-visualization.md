@@ -146,7 +146,9 @@ iwe export -f dot --key meetings --include-headers
 iwe export -f dot --key architecture --depth 2
 ```
 
-### By Content Depth
+### By Depth
+
+`--depth` limits how many levels of inclusion links are followed from each starting document: `1` shows the document and the documents it directly includes, `N` follows N levels, and `0` (the default) is unlimited. With `--key`, the documents that directly include the selected ones are shown too.
 
 ``` bash
 # Show only immediate relationships

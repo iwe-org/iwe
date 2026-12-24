@@ -2,9 +2,11 @@
 
 Creates a new document from a title — the quick-capture form of document creation. The title is the positional argument, `-c` or piped stdin fills the template's content slot, and `workspace.default_template` picks the template when `-t` is not given.
 
-For composing from named templates with typed variables, or for writing a complete document verbatim, see [`iwe create`](cli-create.md). The commands overlap but differ: `iwe create` requires an explicit template name (it never reads `workspace.default_template`), takes no positional title, and its template mode never reads stdin.
+For composing from named templates with typed variables, or for writing a complete document, see [`iwe create`](cli-create.md). The commands overlap but differ: `iwe create` requires an explicit template name (it never reads `workspace.default_template`), takes no positional title, its template mode never reads stdin, and it normalizes the markdown before writing while `iwe new` writes the rendered template as is.
 
-| `iwe new`                          | `iwe create` equivalent                             |
+The table lists the closest `iwe create` form of each `iwe new` call. The output matches when the rendered document is already normalized, and the first row only holds when `workspace.default_template` is unset.
+
+| `iwe new`                          | Closest `iwe create` form                           |
 | ---------------------------------- | --------------------------------------------------- |
 | `iwe new "My Note"`                | `iwe create --template default --var title="My Note"` |
 | `iwe new "Sync" -t meeting`        | `iwe create -t meeting --var title="Sync"`            |

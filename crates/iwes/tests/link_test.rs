@@ -267,16 +267,16 @@ fn link_word_with_collision() {
 }
 
 #[test]
-fn link_word_from_subdirectory_writes_relative_path() {
+fn link_word_from_subdirectory_creates_note_next_to_source() {
     let mut files = std::collections::HashMap::new();
     files.insert("d/1".to_string(), "# test\n\nword here\n".to_string());
 
     Fixture::with_options_and_client(files, link_config(), "", None).code_action(
         uri_from("d/1").to_code_action_params(2, "custom.link"),
         vec![
-            uri(2).to_create_file(),
-            uri(2).to_edit("# word\n"),
-            uri_from("d/1").to_edit("# test\n\n[word](../2) here\n"),
+            uri_from("d/2").to_create_file(),
+            uri_from("d/2").to_edit("# word\n"),
+            uri_from("d/1").to_edit("# test\n\n[word](2) here\n"),
         ]
         .to_workspace_edit()
         .to_code_action("Link word", "custom.link"),
@@ -284,7 +284,7 @@ fn link_word_from_subdirectory_writes_relative_path() {
 }
 
 #[test]
-fn link_word_from_subdirectory_writes_absolute_path() {
+fn link_word_from_subdirectory_writes_absolute_path_next_to_source() {
     let mut files = std::collections::HashMap::new();
     files.insert("d/1".to_string(), "# test\n\nword here\n".to_string());
 
@@ -294,9 +294,9 @@ fn link_word_from_subdirectory_writes_absolute_path() {
     Fixture::with_options_and_client(files, config, "", None).code_action(
         uri_from("d/1").to_code_action_params(2, "custom.link"),
         vec![
-            uri(2).to_create_file(),
-            uri(2).to_edit("# word\n"),
-            uri_from("d/1").to_edit("# test\n\n[word](/2) here\n"),
+            uri_from("d/2").to_create_file(),
+            uri_from("d/2").to_edit("# word\n"),
+            uri_from("d/1").to_edit("# test\n\n[word](/d/2) here\n"),
         ]
         .to_workspace_edit()
         .to_code_action("Link word", "custom.link"),
@@ -673,4 +673,82 @@ fn create_link_config(key_template: &str, link_type: Option<LinkType>) -> Config
 
 fn link_config() -> Configuration {
     create_link_config("{{id}}", None)
+}
+
+#[test]
+fn link_word_with_source_and_parent_template() {
+    let mut files = std::collections::HashMap::new();
+    files.insert(
+        "d/1".to_string(),
+        "# test\n\n## section\n\nword here\n".to_string(),
+    );
+
+    Fixture::with_options_and_client(
+        files,
+        create_link_config("{{parent.title}}-{{title}}", None),
+        "",
+        None,
+    )
+    .code_action(
+        uri_from("d/1").to_code_action_params(4, "custom.link"),
+        vec![
+            uri_from("d/section-word").to_create_file(),
+            uri_from("d/section-word").to_edit("# word\n"),
+            uri_from("d/1").to_edit("# test\n\n## section\n\n[word](section-word) here\n"),
+        ]
+        .to_workspace_edit()
+        .to_code_action("Link word", "custom.link"),
+    );
+}
+
+#[test]
+fn link_word_in_nested_list_uses_innermost_section_as_parent() {
+    Fixture::with_config(
+        indoc! {"
+            # Top Title
+
+            ## Inner Title
+
+            - word here
+            "},
+        create_link_config("{{source.slug}}/{{parent.slug}}-{{slug}}", None),
+    )
+    .code_action(
+        uri(1).to_code_action_params_at_position(4, 2, "custom.link"),
+        vec![
+            uri_from("top-title/inner-title-word").to_create_file(),
+            uri_from("top-title/inner-title-word").to_edit("# word\n"),
+            uri(1).to_edit(indoc! {"
+                # Top Title
+
+                ## Inner Title
+
+                - [word](top-title/inner-title-word) here
+                "}),
+        ]
+        .to_workspace_edit()
+        .to_code_action("Link word", "custom.link"),
+    );
+}
+
+#[test]
+fn link_word_with_source_path_template_from_root_document() {
+    Fixture::with_config(
+        indoc! {"
+            # test
+
+            word here
+            "},
+        create_link_config("{{source.path}}/{{slug}}", None),
+    )
+    .code_action(
+        uri(1).to_code_action_params(2, "custom.link"),
+        vec![
+            uri_from("word").to_create_file(),
+            uri_from("word").to_edit("# word\n"),
+            uri(1).to_edit("# test\n\n[word](word) here\n"),
+        ]
+        .to_workspace_edit()
+        .to_code_action("Link word", "custom.link"),
+    );
 }

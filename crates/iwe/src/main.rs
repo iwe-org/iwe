@@ -9,6 +9,7 @@ use std::env;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command as ProcessCommand;
+use std::time::SystemTime;
 
 use clap::{Args, CommandFactory, Parser, Subcommand};
 use clap_complete::generate;
@@ -18,7 +19,7 @@ mod help;
 use itertools::Itertools;
 
 use diwe::config::{
-    ActionDefinition, Configuration, IWE_MARKER, InlineType, LinkType, load_config,
+    ActionDefinition, Configuration, IWE_MARKER, InlineType, LinkType, TemplateDates, load_config,
 };
 use diwe::fs::{key_escapes_workspace, workspace_document_path, write_file_if_changed};
 use diwe::schema::{
@@ -2503,10 +2504,15 @@ fn parse_document_frontmatter(set: &[String]) -> Option<Frontmatter> {
 
     let mut mapping = Frontmatter::new();
     for assign in set {
-        let (field, value) = parse_set_assignment(assign).unwrap_or_else(|e| {
-            eprintln!("error: {}", e);
-            std::process::exit(2);
-        });
+        let (field, value) = parse_set_assignment(assign)
+            .and_then(|(field, value)| {
+                check_path_segments(std::slice::from_ref(&field)).map_err(|e| e.to_string())?;
+                Ok((field, value))
+            })
+            .unwrap_or_else(|e| {
+                eprintln!("error: {}", e);
+                std::process::exit(2);
+            });
         mapping.insert(Value::String(field), value);
     }
 
@@ -2948,6 +2954,7 @@ fn apply_roots(base: Option<Filter>, roots: bool, graph: &Graph) -> Option<Filte
     if !roots {
         return base;
     }
+    eprintln!("warning: --roots is deprecated; use --filter '$includedBy: {{ $size: 0 }}'");
     let roots_filter = Filter::Key(liwe::query::KeyOp::In(graph.root_keys()));
     Some(match base {
         Some(f) => Filter::And(vec![f, roots_filter]),
@@ -3360,9 +3367,11 @@ fn delete_command(args: Delete) {
         std::process::exit(2);
     });
 
+    let keys_mode = args.format == MutationFormat::Keys || args.keys_legacy;
+
     if targets.is_empty() {
-        if !args.quiet {
-            eprintln!("No documents matched");
+        if !args.quiet && !keys_mode {
+            println!("No documents matched");
         }
         return;
     }
@@ -3375,8 +3384,6 @@ fn delete_command(args: Delete) {
     if args.strict {
         gate_pending(&config, &pending_from_changes(&combined));
     }
-
-    let keys_mode = args.format == MutationFormat::Keys || args.keys_legacy;
 
     if keys_mode {
         for key in combined.affected_keys() {
@@ -3417,8 +3424,13 @@ fn delete_command(args: Delete) {
 }
 
 fn resolve_delete_targets(args: &Delete, graph: &Graph) -> Vec<Key> {
+    let key = args.key.as_ref().or(args.key_flag.as_ref());
+    if key.is_none() && args.filter.is_none() {
+        eprintln!("Error: provide a KEY (positional or -k) or --filter");
+        std::process::exit(1);
+    }
     let mut targets: Vec<Key> = Vec::new();
-    if let Some(k) = args.key.as_ref().or(args.key_flag.as_ref()) {
+    if let Some(k) = key {
         targets.push(graph.resolve_existing_key(k));
     }
     if let Some(expr) = &args.filter {
@@ -3428,10 +3440,6 @@ fn resolve_delete_targets(args: &Delete, graph: &Graph) -> Vec<Key> {
         });
         let matched = liwe::query::evaluate(&filter, graph);
         targets.extend(matched);
-    }
-    if targets.is_empty() {
-        eprintln!("Error: provide a KEY (positional or -k) or --filter");
-        std::process::exit(1);
     }
     targets.sort();
     targets.dedup();
@@ -3453,13 +3461,19 @@ fn get_extract_config(
         std::process::exit(1);
     }
 
-    for action in config.actions.values() {
-        if let ActionDefinition::Extract(extract) = action {
-            return (extract.key_template.clone(), extract.link_type.clone());
-        }
-    }
+    let default_extract = config
+        .actions
+        .iter()
+        .filter_map(|(name, action)| match action {
+            ActionDefinition::Extract(extract) => Some((name, extract)),
+            _ => None,
+        })
+        .min_by_key(|(name, _)| *name);
 
-    ("{{slug}}".to_string(), Some(LinkType::Markdown))
+    match default_extract {
+        Some((_, extract)) => (extract.key_template.clone(), extract.link_type.clone()),
+        None => ("{{slug}}".to_string(), Some(LinkType::Markdown)),
+    }
 }
 
 fn get_inline_config(
@@ -3582,7 +3596,7 @@ fn extract_command(args: Extract) {
             &source_key,
             section_id,
             &extract_config,
-            std::time::SystemTime::now(),
+            SystemTime::now(),
         ),
     };
 
@@ -3857,7 +3871,7 @@ fn update_command(args: Update) {
     let mutation_mode =
         !args.set.is_empty() || !args.unset.is_empty() || !args.block_edits().is_empty();
 
-    if body_mode && mutation_mode {
+    if body_mode && (mutation_mode || args.filter.is_some()) {
         eprintln!("error: --content cannot be combined with mutation flags");
         std::process::exit(1);
     }
@@ -4253,11 +4267,12 @@ fn parse_set_assignment(s: &str) -> Result<(String, serde_yaml::Value), String> 
 #[tracing::instrument(level = "debug")]
 fn attach_command(args: Attach) {
     let config = get_configuration();
+    let dates = config.template_dates(SystemTime::now());
 
     if args.list {
         for (name, action) in &config.actions {
             if let ActionDefinition::Attach(a) = action {
-                let target = match render_key_template(&a.key_template) {
+                let target = match render_attach_key(&a.key_template, &dates) {
                     Ok(target) => target,
                     Err(e) => {
                         eprintln!("Error: action '{}': {}", name, e);
@@ -4304,7 +4319,7 @@ fn attach_command(args: Attach) {
             }
         };
 
-        let target_key_str = match render_key_template(&attach.key_template) {
+        let target_key_str = match render_attach_key(&attach.key_template, &dates) {
             Ok(target) => target,
             Err(e) => {
                 eprintln!("Error: action '{}': {}", action_name, e);
@@ -4318,7 +4333,7 @@ fn attach_command(args: Attach) {
                 AttachTarget::AlreadyAttached => continue,
                 AttachTarget::Update(content) => (content, false),
                 AttachTarget::Create(body) => {
-                    match render_document_template(&attach.document_template, &body, &config) {
+                    match render_attach_document(&attach.document_template, &body, &dates) {
                         Ok(content) => (content, true),
                         Err(e) => {
                             eprintln!("Error: action '{}': {}", action_name, e);
@@ -4369,41 +4384,30 @@ fn attach_command(args: Attach) {
     }
 }
 
-fn render_key_template(template: &str) -> Result<String, String> {
-    use chrono::Local;
+fn render_attach_key(template: &str, dates: &TemplateDates) -> Result<String, String> {
     use minijinja::{Environment, context};
-    let now = Local::now();
-    let formatted = now.format("%Y-%m-%d").to_string();
     Environment::new()
         .template_from_str(template)
         .map_err(|e| format!("invalid key template: {}", e))?
         .render(context! {
-            today => &formatted,
-            now => &formatted,
+            today => &dates.key_today,
+            now => &dates.key_now,
         })
         .map_err(|e| format!("key template rendering failed: {}", e))
 }
 
-fn render_document_template(
+fn render_attach_document(
     template: &str,
     content: &str,
-    config: &Configuration,
+    dates: &TemplateDates,
 ) -> Result<String, String> {
-    use chrono::Local;
     use minijinja::{Environment, context};
-    let now = Local::now();
-    let date_format = config
-        .markdown
-        .date_format
-        .as_deref()
-        .unwrap_or("%b %d, %Y");
-    let formatted = now.format(date_format).to_string();
     Environment::new()
         .template_from_str(template)
         .map_err(|e| format!("invalid document template: {}", e))?
         .render(context! {
-            today => &formatted,
-            now => &formatted,
+            today => &dates.content_today,
+            now => &dates.content_now,
             content => content,
         })
         .map_err(|e| format!("document template rendering failed: {}", e))

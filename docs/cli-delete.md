@@ -10,7 +10,7 @@ iwe delete --filter "EXPR" [OPTIONS]
 iwe delete <KEY> --filter "EXPR" [OPTIONS]
 ```
 
-Either a positional `KEY` or `--filter` is required. When both are given, the union is deleted.
+Either a key (positional `KEY` or `-k`) or `--filter` is required. When both are given, the union is deleted.
 
 ## Arguments
 
@@ -22,6 +22,7 @@ Either a positional `KEY` or `--filter` is required. When both are given, the un
 
 | Flag                 | Description                                                                                  | Default    |
 | -------------------- | -------------------------------------------------------------------------------------------- | ---------- |
+| `-k, --key <KEY>`    | Document key to delete; same as the positional `KEY`. Given at most once.                    | none       |
 | `--filter <EXPR>`    | Inline YAML filter expression. See [Query Language](query-language.md).                      | none       |
 | `--expect <ARG>`     | Document-level guard: assert the number of matched documents. `ARG` is `N` or `{ min: M, max: N }`. | none  |
 | `--strict`           | Require the `--expect` guard. Aborts before deleting if it is missing, or if a document rewritten by link cleanup would fail its bound schema. `--dry-run` is exempt from the guard requirement only. | false  |
@@ -43,7 +44,7 @@ iwe delete --filter 'status: draft' --strict --expect '{ max: 5 }'
 
 ## How it works
 
-1. **Resolve the target set** — positional `KEY` and `--filter` matches are unioned, deduplicated, and sorted.
+1. **Resolve the target set** — positional `KEY` and `--filter` matches are unioned, deduplicated, and sorted. A filter that matches nothing is not an error: after the `--expect` guard is checked against `0`, `delete` prints `No documents matched` (nothing with `-f keys` or `--quiet`), writes nothing, and exits 0.
 2. **Delete the document files** — every target is removed from the filesystem.
 3. **Remove inclusion links** — [Inclusion Links](inclusion-links.md) pointing at any deleted document are dropped.
 4. **Convert inline references** — inline links to deleted documents become plain text (link text is preserved).
@@ -117,13 +118,13 @@ Would update 2 document(s)
 
 ### Keys (`-f keys`)
 
-Print affected document keys (the deleted target plus every doc whose references were rewritten):
+Print affected document keys: every doc whose references were rewritten, then the deleted target:
 
 ``` bash
 $ iwe delete my-document -f keys
-my-document
 index
 overview
+my-document
 ```
 
 Suitable for scripting. `--dry-run` combines with `-f keys` to preview affected keys.
@@ -204,11 +205,14 @@ iwe delete --filter '$key: { $in: [a, b, c] }'
 
 ## Error handling
 
-The command fails (exit code 1) when:
+The command exits with code 2 when:
 
-- Neither a positional `KEY` nor `--filter` is provided.
 - The `--filter` expression cannot be parsed.
 - The `--expect` guard is violated, or `--strict` is given without `--expect`.
+
+It exits with code 1 when:
+
+- Neither a key nor `--filter` is provided.
 - A target document does not exist.
 - Filesystem permissions prevent writing.
 

@@ -37,19 +37,22 @@ The `extract` command creates a new document from an existing section:
 
 1.  **Select a section** - Use `--list` to see available sections, then select with `--section` or `--block`
 2.  **Create new document** - The section content is moved to a new document
-3.  **Add inclusion link** - The original section is replaced with a link to the new document
+3.  **Add inclusion link** - The section is removed from the source and an inclusion link to the new document is added to its parent, before the parent's first subsection
 4.  **Adjust headers** - The extracted section becomes the top heading of the new document; headings below it keep their distance from it
 
 ## Workflow
+
+The examples on this page assume an extract action with `key_template = "{{slug}}"` (see [Configuration](#configuration)), so the new key is derived from the section title. The stock config written by `iwe init` uses `key_template = "{{id}}"`, which gives a random 8-character key such as `stuzqbdm` instead.
 
 ### Step 1: List Available Sections
 
 ``` bash
 $ iwe extract my-document --list
-1: Introduction
-2: Getting Started
-3: Configuration
-4: Advanced Topics
+1: My Document
+2: Introduction
+3: Getting Started
+4: Configuration
+5: Advanced Topics
 ```
 
 ### Step 2: Extract by Title or Block Number
@@ -61,7 +64,7 @@ Extracting section 'Configuration' to 'configuration'
 Done
 
 # By block number (unambiguous)
-$ iwe extract my-document --block 3
+$ iwe extract my-document --block 4
 Extracting section 'Configuration' to 'configuration'
 Done
 ```
@@ -75,7 +78,7 @@ The `--action` flag uses extraction settings from `.iwe/config.toml`:
 extract = { type = "extract", title = "Extract", key_template = "{{slug}}", link_type = "markdown" }
 ```
 
-Without `--action`, the command uses the first `extract` action found in config, or defaults to:
+Without `--action`, the command uses the `extract` action from config. When several `extract` actions are configured, it uses the one whose name sorts first. With no `extract` action, it defaults to:
 
 - `key_template = "{{slug}}"` - URL-friendly version of the section title
 - `link_type = "markdown"` - Standard markdown links
@@ -120,12 +123,12 @@ Would update 'my-document'
 
 ### Keys Output (`-f keys`)
 
-Print affected document keys:
+Print affected document keys: the new document first, then the source:
 
 ``` bash
-$ iwe extract my-document --block 2 -f keys
-my-document
+$ iwe extract my-document --block 3 -f keys
 getting-started
+my-document
 ```
 
 ## Examples
@@ -187,7 +190,7 @@ Use with other commands:
 
 ``` bash
 # Extract and get the new document key
-NEW_KEY=$(iwe extract doc --section "API" -f keys | tail -1)
+NEW_KEY=$(iwe extract doc --section "API" -f keys | head -1)
 echo "Created: $NEW_KEY"
 ```
 
@@ -213,6 +216,6 @@ When the generated key already exists, IWE automatically appends numeric suffixe
 ## Technical Notes
 
 - The extracted heading becomes H1 in the new document (an H2 in the source becomes H1), and headings below it keep their distance from it
-- The original section is replaced with an inclusion link
+- The section is removed from the source; the inclusion link goes into its parent, before the parent's first subsection
 - The command uses the same extraction logic as the LSP code action
 - Directory structure is preserved based on the source document location
