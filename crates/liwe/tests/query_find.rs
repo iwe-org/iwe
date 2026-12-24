@@ -131,7 +131,7 @@ fn find_projection_drops_unprojected_fields() {
         indoc! {"
             ---
             title: Foo
-            author: dmytro
+            author: alex
             status: draft
             ---
             # A

@@ -84,11 +84,11 @@ iwe find --included-by projects/alpha:5
 # Every descendant (unbounded — depth `0` is the unbounded sentinel)
 iwe find --included-by projects/alpha:0
 
-# Anchors are ANDed: documents under both alpha and dmytro
-iwe find --included-by projects/alpha --included-by people/dmytro
+# Anchors are ANDed: documents under both alpha and alex
+iwe find --included-by projects/alpha --included-by people/alex
 
-# Per-anchor depth: alpha within 3 levels, dmytro direct only
-iwe find --included-by projects/alpha:3 --included-by people/dmytro:1
+# Per-anchor depth: alpha within 3 levels, alex direct only
+iwe find --included-by projects/alpha:3 --included-by people/alex:1
 
 # Session default for un-suffixed anchors
 iwe find --max-depth 5 --included-by projects/alpha --included-by research/q2

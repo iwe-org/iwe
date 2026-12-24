@@ -93,7 +93,7 @@ When filter or anchor flags are provided, `retrieve` reads the documents that ma
 iwe retrieve --included-by projects/alpha:0
 
 # Sub-documents of two anchors (intersection)
-iwe retrieve --included-by projects/alpha --included-by people/dmytro
+iwe retrieve --included-by projects/alpha --included-by people/alex
 
 # Restrict explicit keys to those inside an anchor's subtree
 iwe retrieve -k x -k y -k z --included-by projects/alpha
