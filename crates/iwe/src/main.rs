@@ -2504,10 +2504,15 @@ fn parse_document_frontmatter(set: &[String]) -> Option<Frontmatter> {
 
     let mut mapping = Frontmatter::new();
     for assign in set {
-        let (field, value) = parse_set_assignment(assign).unwrap_or_else(|e| {
-            eprintln!("error: {}", e);
-            std::process::exit(2);
-        });
+        let (field, value) = parse_set_assignment(assign)
+            .and_then(|(field, value)| {
+                check_path_segments(std::slice::from_ref(&field)).map_err(|e| e.to_string())?;
+                Ok((field, value))
+            })
+            .unwrap_or_else(|e| {
+                eprintln!("error: {}", e);
+                std::process::exit(2);
+            });
         mapping.insert(Value::String(field), value);
     }
 

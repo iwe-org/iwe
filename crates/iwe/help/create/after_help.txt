@@ -68,7 +68,8 @@ body: |
   document. Repeat it as needed; fields are applied in command-line order and the
   last one for a field wins. Unlike --var, VALUE is parsed as YAML -- variables
   are render text, frontmatter is data. There is no bulk frontmatter flag; write
-  a mapping as repeated --set.
+  a mapping as repeated --set. A field starting with $ is an error (exit 2,
+  nothing written); fields starting with _ . # or @ are written as given.
 
 TEMPLATE VARIABLES:
 

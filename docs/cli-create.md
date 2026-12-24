@@ -140,6 +140,8 @@ body: |
 
 There is deliberately no bulk frontmatter flag. Per-field flags (`--set`, `--var`) are the CLI's way of naming one thing; bulk structured input only comes in the format-named forms (`--vars-yaml`, `--vars-json`), and frontmatter has no such pair — `iwe update --set` doesn't either. A whole mapping is repeated `--set`.
 
+A field name starting with `$` is rejected with exit code 2 and nothing is written, as with `iwe update --set`. Names starting with `_`, `.`, `#` or `@` are written as given.
+
 ``` bash
 iwe create people/ada --template default \
   --var title="Ada Lovelace" \
