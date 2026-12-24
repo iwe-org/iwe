@@ -14,8 +14,8 @@ iwe stats similarity [-t <THRESHOLD>]
 - `-f, --format <FORMAT>`: Output format (default: `markdown`)
   - `markdown`: Human-readable formatted statistics
   - `csv`: Machine-readable CSV format with per-document statistics
-  - `json`: JSON output (aggregate stats only; ignored when `-k` is given — per-key stats always serialize as JSON)
-- `-k, --key <KEY>`: Document key for per-document statistics (always JSON output). Omit for aggregate graph statistics.
+  - `json`: JSON output
+- `-k, --key <KEY>`: Document key for per-document statistics, printed in the format chosen with `-f`. Omit for aggregate graph statistics.
 
 ## Subcommands
 

@@ -62,7 +62,10 @@ match = ["journal/*", "meetings/**"]
 The entry name is the schema name — `[schemas.note]` resolves to
 `.iwe/schemas/note.yaml`. `match` is a glob, or a list of globs, matched
 against the document key: `*` stays within a path segment, `**` crosses
-segments, and a leading `/` is optional. Binding is order-free — a document
+segments, and a leading `/` is optional. A `!` prefix negates a pattern,
+gitignore-style: the last matching pattern in the list decides, so
+`["notes/**", "!notes/index"]` binds everything under `notes/` except
+`notes/index`. Binding is order-free — a document
 is validated against **every** schema whose `match` hits, so overlapping
 bindings compose (as JSON Schema `allOf` does). A document matching no entry
 is unvalidated.
@@ -80,8 +83,8 @@ nothing. An empty schema (`{}`) passes every document.
 - **Token counts.** The same counting as the retrieve budgets, over rendered
   text, frontmatter excluded.
 - **The frontmatter mapping.** `{}` when the page has no frontmatter.
-  Reserved-prefix fields (`_`, `$`, `.`, `#`, `@`) are invisible to the
-  schema, mirroring the query engine. YAML dates and datetimes are presented
+  Every field is visible to the schema, whatever its first character.
+  YAML dates and datetimes are presented
   to the validator as ISO-8601 / RFC 3339 strings.
 
 ## 3. Document schema

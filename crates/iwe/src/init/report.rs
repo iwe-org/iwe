@@ -74,6 +74,9 @@ pub fn summary_line(evidence: &Evidence) -> String {
     } else {
         format!("in {}/", evidence.workspace_path)
     };
+    if evidence.scanned_files == 0 {
+        return format!("no notes {} yet — using the iwe defaults", location);
+    }
     parts.push(format!(
         "{} {}",
         counted(evidence.scanned_files, "file", "files"),
@@ -263,14 +266,18 @@ pub fn notes(evidence: &Evidence) -> Vec<String> {
     notes
 }
 
-pub fn epilogue(probes: &Probes) -> Vec<String> {
-    let mut lines = vec!["try: iwe normalize --dry-run · iwe find --fuzzy <query>".to_string()];
+pub fn epilogue(evidence: &Evidence, probes: &Probes) -> Vec<String> {
+    let empty = evidence.scanned_files == 0;
+    let mut lines = vec![match empty {
+        true => "try: iwe new <title>".to_string(),
+        false => "try: iwe find --fuzzy <query> · iwe stats".to_string(),
+    }];
 
     for editor in &probes.editors {
         lines.push(format!("editor: {}", editor.hint()));
     }
 
-    if probes.git_repository {
+    if probes.git_repository && !empty {
         if probes.git_clean {
             lines.push(
                 "your notes are under version control — iwe normalize is safe to try".to_string(),

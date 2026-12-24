@@ -2,7 +2,8 @@ Perform comprehensive document normalization across the workspace, or over
 named documents only.
 
 Operations performed:
-- Update link titles to match target document headers
+- Update link titles to match target document headers (only with
+  refs_text = "normalize"; off by default)
 - Keep header levels as written
 - Renumber ordered lists
 - Fix markdown formatting (newlines, indentation)
@@ -15,5 +16,5 @@ frontmatter is left exactly as written, and the result is byte-identical to
 what `iwe create` and `iwe update --content` produce — so a document
 normalized this way matches one written through the CLI. One difference: a
 named document is normalized on its own, without the rest of the workspace, so
-its link titles keep the text they were written with. Only the unscoped run
-refreshes them to match the target headers.
+its link titles keep the text they were written with. With refs_text =
+"normalize", only the unscoped run refreshes them to match the target headers.

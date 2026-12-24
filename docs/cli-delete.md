@@ -152,7 +152,7 @@ iwe delete --filter 'status: archived'
 iwe delete --filter 'status: archived' --dry-run
 
 # Delete every descendant of a hub (unbounded)
-iwe delete --filter '$includedBy: { match: { $key: archive/2024 } }'
+iwe delete --filter '$includedBy: { match: { $key: archive/2024 }, maxDepth: 0 }'
 
 # Affected keys for downstream processing
 iwe delete my-doc -f keys --dry-run

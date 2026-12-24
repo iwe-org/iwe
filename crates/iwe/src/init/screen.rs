@@ -33,10 +33,12 @@ pub fn run(
 
     if decisions.is_empty() {
         let _ = writeln!(output, "{}", summary_line(evidence));
-        let _ = writeln!(
-            output,
-            "detection matches the iwe defaults — nothing to choose"
-        );
+        if evidence.scanned_files > 0 {
+            let _ = writeln!(
+                output,
+                "detection matches the iwe defaults — nothing to choose"
+            );
+        }
     } else {
         draw(root, evidence, detected, defaults, &decisions, output);
 

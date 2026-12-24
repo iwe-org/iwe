@@ -46,7 +46,7 @@ iwe update --filter "EXPR" --replace-text "{ <selector>, to: ... }"
 
 ``` bash
 # Replace a doc with a fixed string
-iwe update -k notes/draft -c "# Draft\n\nNew content."
+iwe update -k notes/draft -c $'# Draft\n\nNew content.'
 
 # Pipe content from another command
 cat new-content.md | iwe update -k notes/draft -c -

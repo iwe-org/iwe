@@ -73,6 +73,19 @@ fn init_writes_a_parsable_config_in_an_empty_directory() {
 }
 
 #[test]
+fn init_suggests_creating_a_note_in_an_empty_directory() {
+    let temp = TempDir::new().expect("Failed to create temp directory");
+
+    let output = run_init(temp.path(), &[]);
+
+    assert_eq!(Some(0), output.status.code());
+    assert_eq!(
+        "no notes here yet — using the iwe defaults\ninitialized .iwe/config.toml\ntry: iwe new <title>\n",
+        stdout_of(&output)
+    );
+}
+
+#[test]
 fn init_exits_with_two_when_already_initialized() {
     let temp = TempDir::new().expect("Failed to create temp directory");
 

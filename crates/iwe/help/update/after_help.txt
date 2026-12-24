@@ -1,7 +1,7 @@
 EXAMPLES:
 
   # Content overwrite
-  iwe update -k notes/draft -c "# Draft\n\nNew content."
+  iwe update -k notes/draft -c $'# Draft\n\nNew content.'
   cat new-content.md | iwe update -k notes/draft -c -
 
   # Frontmatter mutation on a single document
@@ -48,7 +48,5 @@ NOTES:
     the body verbatim, while any block edit re-normalizes the body.
   - Frontmatter is re-serialized as YAML 1.2 after mutation, so quote
     styles may change on untouched fields.
-  - Mutation mode protects reserved frontmatter fields (names starting
-    with _, $, ., #, or @) from being set or unset.
   - Block operator selections must be disjoint; each operator appears at
     most once per invocation.

@@ -166,7 +166,7 @@ Core commands are routed above: `create`, `new`, `find`, `retrieve`, `count`, `t
 
 ## Complex IWE queries
 
-Filters are one inline YAML mapping. Plain fields mean equality. Use `$and`, `$or`, or `$not` only when one mapping cannot express the condition; `$in` for alternatives; comparisons for numeric/time bounds; `$exists` for presence; `$regex` for an actual pattern. Keep finite `maxDepth`/`maxDistance` in nested graph predicates.
+Filters are one inline YAML mapping. Plain fields mean equality. Use `$and`, `$or`, or `$nor` only when one mapping cannot express the condition; `$not` works only on a field (`field: { $not: { $op: … } }`), so negate a whole filter with `$nor`; `$in` for alternatives; comparisons for numeric/time bounds; `$exists` for presence. Keep finite `maxDepth`/`maxDistance` in nested graph predicates.
 
 Projection is `alias=source`: aliases are free; sources are not. Use only `$key`/`$title` or exact request/schema/prior-output frontmatter fields (bare); never derive sources from answer labels. If none is known, omit `--project`; on rejection remove its whole flag/value and retry once. `--project` replaces defaults; `--add-fields` retains them. Use `--blocks`/`--matches` for sections/lines; cap projected content. Carry selectors and inline expect into mutation. Prefer relationship flags for one anchor.
 

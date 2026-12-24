@@ -209,12 +209,15 @@ One key per line; suitable for piping.
   {
     "key": "authentication",
     "title": "User Authentication",
+    "references": [],
+    "includes": [],
+    "referencedBy": [],
     "includedBy": []
   }
 ]
 ```
 
-The top-level value is a bare array of result objects. Each object carries the system fields `key`, `title`, `includedBy`, and every user-frontmatter field merged at the top level. `includedBy` entries are `EdgeRef { key, title, sectionPath }`.
+The top-level value is a bare array of result objects. Each object carries the system fields `key`, `title`, the four edge fields `references`, `includes`, `referencedBy` and `includedBy`, and every user-frontmatter field merged at the top level. Edge entries are `EdgeRef { key, title, sectionPath }`.
 
 `--project 'title=$title,status'` projects only those fields into each result, in the listed order. A bare name projects the frontmatter field of that name; system fields need a `$`-selector, so bare `title` reads the frontmatter `title` and is `null` for documents whose title comes from their first header — use `title=$title` (or `$title`) for the document title.
 
