@@ -1,6 +1,7 @@
 OPERATIONS PERFORMED:
 
   - Link titles: Update link text to match target document headers
+    (only with refs_text = "normalize"; off by default)
   - Header levels: Kept as written
   - Ordered lists: Renumber sequential list items
   - Formatting: Standardize newlines, indentation, spacing

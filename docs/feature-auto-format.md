@@ -6,7 +6,7 @@ IWE provides auto-formatting through the LSP formatting feature. This typically 
 
 ### 1. Link Title Updates
 
-Link titles are automatically updated to match the header of the linked document.
+Link titles are updated to match the header of the linked document when `refs_text = "normalize"` is set in `.iwe/config.toml`. By default (`refs_text = "preserve"`) link text is kept as written.
 
 **Before:**
 
@@ -14,7 +14,7 @@ Link titles are automatically updated to match the header of the linked document
 See [old title](my-note) for details.
 ```
 
-**After** (if `my-note.md` has header "# My Updated Note"):
+**After** (with `refs_text = "normalize"`, if `my-note.md` has header "# My Updated Note"):
 
 ``` markdown
 See [My Updated Note](my-note) for details.
@@ -100,7 +100,7 @@ Trigger formatting manually:
 
 ## Configuration
 
-Link title updates, list renumbering, and whitespace cleanup are always part of formatting and cannot be toggled individually. The markdown syntax used in the formatted output is configurable in `.iwe/config.toml`.
+List renumbering and whitespace cleanup are always part of formatting and cannot be toggled individually. Link title updates are controlled by `refs_text` and are off by default. The markdown syntax used in the formatted output is configurable in `.iwe/config.toml`.
 
 ### Custom Formatting Tokens
 

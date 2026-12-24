@@ -202,10 +202,10 @@ These links:
 When retrieving content with depth:
 
 ``` bash
-iwe retrieve psychology --depth 2
+iwe retrieve -k psychology --expand-includes 2
 ```
 
-The `--depth` flag controls how many levels of inclusion links to expand. See [IWE Retrieve](cli-retrieve.md) for details.
+The `--expand-includes` flag controls how many levels of inclusion links to expand. See [IWE Retrieve](cli-retrieve.md) for details.
 
 - Inclusion links expand into full content
 - Inline links remain references only

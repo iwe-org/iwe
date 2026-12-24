@@ -247,7 +247,7 @@ pub fn init_workspace(root: &Path, options: &InitOptions) -> i32 {
     if !options.use_defaults && churn.total > 0 {
         println!("iwe normalize would rewrite {}", churn.render());
     }
-    for line in epilogue(&probes) {
+    for line in epilogue(&evidence, &probes) {
         println!("{}", line);
     }
 

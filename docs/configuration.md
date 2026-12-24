@@ -442,7 +442,7 @@ bindings.
 
 ## Migration from Version 2
 
-If you're upgrading from a configuration using the old `[models]` section, IWE will automatically migrate your configuration to version 3. The migration:
+If you're upgrading from a configuration using the old `[models]` section, IWE will automatically migrate your configuration to the current version (4). The migration:
 
 1.  Renames `[models]` section to `[commands]` with empty `run` values
 2.  Renames `model` field to `command` in transform actions
@@ -469,10 +469,10 @@ prompt_template = "..."
 context = "Document"
 ```
 
-**After (version 3):**
+**After (version 4):**
 
 ``` toml
-version = 3
+version = 4
 
 [commands.default]
 run = "claude -p"  # Update this to your preferred CLI command

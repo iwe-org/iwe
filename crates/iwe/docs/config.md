@@ -9,7 +9,7 @@ Claude Code memory integration's own state; neither is part of the graph.
 A complete configuration with every field at its default (unless noted):
 
 ```toml
-version = 3
+version = 4
 format = "markdown"
 
 [markdown]
@@ -76,7 +76,7 @@ match = "notes/**"
 
 ## Top level
 
-- `version`: config format version; current is `3`.
+- `version`: config format version; current is `4`.
 - `format`: source format for the workspace, `"markdown"` (default) or
   `"djot"`. With `"djot"`, a `[djot]` section mirrors `[markdown]` (same
   fields except `wiki_link_path`).
@@ -294,6 +294,9 @@ match = "people/**"
 
 [schemas.session]
 match = ["journal/*", "meetings/**"]
+
+[schemas.note]
+match = ["notes/**", "!notes/index"]
 ```
 
 - The entry name is the schema name: `[schemas.person]` resolves to
@@ -301,6 +304,10 @@ match = ["journal/*", "meetings/**"]
 - `match` globs follow gitignore/globset syntax: `*` stays within a path
   segment, `**` crosses segments; a leading `/` is optional — patterns are
   anchored at the workspace root.
+- A `!` prefix negates a pattern, gitignore-style: within one `match` list
+  patterns apply in order and the last matching one decides, so
+  `["notes/**", "!notes/index"]` binds everything under `notes/` except
+  `notes/index`. Escape a literal leading `!` as `\!`.
 - Binding is order-free: a document is validated against **every** schema
   whose `match` hits. A document matching no entry is unvalidated.
 

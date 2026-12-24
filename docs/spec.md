@@ -1034,7 +1034,7 @@ The motivation: `find` returns metadata and `retrieve` returns content. MongoDB-
 
 ### 6.1 Structural pseudo-field sources
 
-§2.3 reserves field names whose first character is `$`, `_`, `.`, `#`, or `@`. This section defines a concrete set of `$`-prefixed **pseudo-field source selectors** that are addressable as projection sources. They are not addressable in `sort` or `update`. On the filter side the single exception is `$content`, which doubles as the block-membership operator — it takes a block predicate and matches documents containing at least one matching block (grammar: §A.3; semantics: [Content membership](query-language.md#content--content-membership)).
+§2.3 reserves field names whose first character is `$`. This section defines a concrete set of `$`-prefixed **pseudo-field source selectors** that are addressable as projection sources. They are not addressable in `sort` or `update`. On the filter side the single exception is `$content`, which doubles as the block-membership operator — it takes a block predicate and matches documents containing at least one matching block (grammar: §A.3; semantics: [Content membership](query-language.md#content--content-membership)).
 
 The `$`-prefix is a **source-side marker**, not an output-side marker. It says "this name resolves against the engine, not against user frontmatter." Output names are always bare.
 
@@ -1830,7 +1830,7 @@ Used for every inclusion or reference edge surfaced in structured output: `inclu
 
 #### 13.2.3 User frontmatter merging
 
-`find` and `tree` flatten user frontmatter into each result/node alongside system fields (`key`, `title`, etc.) — there is no nested `frontmatter` object. Reserved-prefix entries (`_`, `$`, `.`, `#`, `@` per §2.3) are stripped before merging and MUST NOT appear in any output. On collision between a user frontmatter field named `key` or `title` and the corresponding system field, the user frontmatter value wins (§6.2.2). For the four edge fields (`references`, `includes`, `referencedBy`, `includedBy`), the structural value is authoritative even on name collision.
+`find` and `tree` flatten user frontmatter into each result/node alongside system fields (`key`, `title`, etc.) — there is no nested `frontmatter` object. Every frontmatter field is merged, whatever its first character (§2.3). On collision between a user frontmatter field named `key` or `title` and the corresponding system field, the user frontmatter value wins (§6.2.2). For the four edge fields (`references`, `includes`, `referencedBy`, `includedBy`), the structural value is authoritative even on name collision.
 
 `--project f1,f2,...` restricts the result to the listed fields, in the listed order; a bare name projects the frontmatter field of that name and a system field needs its `$`-selector (`title=$title`, `$key`). Without `--project`, every system field plus every user frontmatter field is flat-merged into the result. With `--project`, no flat-merge happens — only the listed fields appear, each resolved from the source on its right-hand side. `--add-fields` flat-merges like the default; the `key`/`title` precedence rule above applies to it as well.
 
@@ -2032,7 +2032,7 @@ FindResult:
   includedBy:    [EdgeRef]   # always present; [] when none
 ```
 
-Reserved-prefix entries are stripped from user frontmatter before merging and MUST NOT appear in output. On collision between a system field and a user frontmatter field of the same name, the user frontmatter value wins.
+Every user frontmatter field is merged, whatever its first character. On collision between a system field and a user frontmatter field of the same name, the user frontmatter value wins.
 
 **JSON** — without `--project`, system fields and the document's user frontmatter are flat-merged at the top level (`status`, `priority` below come from frontmatter):
 

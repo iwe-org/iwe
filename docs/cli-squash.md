@@ -42,8 +42,9 @@ Given this document structure:
 
 Introduction to the project.
 
-- [Goals](goals)
-- [Architecture](architecture)
+[Goals](goals)
+
+[Architecture](architecture)
 ```
 
 `goals.md`:
@@ -75,6 +76,8 @@ Our main objectives are:
 
 ...
 ```
+
+Only inclusion links, links that stand alone in their own paragraph, are expanded. Links inside list items or sentences stay as links.
 
 Note that linked document headers become sub-headers (# → ##) to preserve hierarchy.
 

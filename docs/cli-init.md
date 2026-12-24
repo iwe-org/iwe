@@ -24,7 +24,7 @@ The `.iwe/` directory marks the project root and stores configuration files.
 The generated `config.toml` contains:
 
 ``` toml
-version = 3
+version = 4
 
 [markdown]
 refs_extension = ""

@@ -106,9 +106,8 @@ iwe export | dot -Tsvg > graph.svg && open graph.svg
 | Depth | Behavior                                    |
 | ----- | ------------------------------------------- |
 | `0`   | Unlimited - include all reachable documents |
-| `1`   | Only the specified document                 |
-| `2`   | Document and its direct links               |
-| `3+`  | Document and N-1 levels of connections      |
+| `1`   | Document and its direct links               |
+| `N`   | Document and N levels of links              |
 
 
 ## With vs Without Headers

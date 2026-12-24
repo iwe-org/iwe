@@ -52,7 +52,7 @@ When no markdown files exist:
 
 When a document links to a non-existent file:
 
-- **Normalize**: Updates link title to empty string
+- **Normalize**: Keeps the link text as written
 - **Retrieve**: Skips missing references in expansion
 - **Squash**: Skips missing linked documents
 - **Export**: Excludes edges to missing documents
