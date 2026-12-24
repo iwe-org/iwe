@@ -6,6 +6,13 @@ CONFIGURATION:
     type = "attach"
     title = "{{today}}"
     key_template = "daily/{{today}}"
+    document_template = """
+    # {{today}}
+
+    {{content}}
+    """
+
+  document_template is required.
 
 EXAMPLES:
 

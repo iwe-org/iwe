@@ -207,7 +207,7 @@ These commands are read-only unless their stdout is redirected into a file. Do n
 - **I1 Initialization proposal:** `iwe init --dry-run --json`; add only already-supplied `--workspace`, `--link-format`, `--refs-extension`, `--format`, or `--date-format` choices.
 - **I2 Initialize:** `iwe init --auto <accepted-overrides>` applies detected conventions. Use `--defaults` only when static defaults are explicitly preferred.
 - **I3 Completions:** `iwe completions <bash|elvish|fish|nushell|powershell|zsh>` for an already-known shell.
-- **I4 Embedded reference:** `docs <query|config|schema|agent>` is the IWE subcommand route only when that reference itself is requested, never as routine task discovery.
+- **I4 Embedded reference:** `docs <query|config|schema|agent|query-schema>` is the IWE subcommand route only when that reference itself is requested, never as routine task discovery.
 - **I5 Exact command help after error:** after a command fails, first make one direct correction supported by stderr. If syntax remains unknown, call `iwe <command> --help` once and retry once. Never call global help proactively.
 
 Interactive `--edit`, cosmetic `--quiet`, routine `--verbose`, and global `--version` are intentionally excluded from autonomous data routes.

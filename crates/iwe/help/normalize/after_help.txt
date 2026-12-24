@@ -19,8 +19,8 @@ EXAMPLES:
   # Normalize several
   iwe normalize -k notes/meeting -k notes/retro
 
-  # Preview changes with verbose logging
-  RUST_LOG=debug iwe normalize --verbose 2
+  # Normalize with debug logging (files are still rewritten; there is no preview)
+  iwe normalize --verbose 2
 
 OUTPUT:
 

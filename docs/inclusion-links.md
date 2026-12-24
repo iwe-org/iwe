@@ -146,26 +146,26 @@ These descriptions aren't part of the child documents—they live in the parent,
 
 ### Flexible Level of Detail
 
-You can control how much information is visible. With `--depth 1`, you see only immediate children:
+You can control how much information is visible with `iwe tree --depth N`, which counts the starting document as level 1. With `--depth 2`, you see the document and its immediate children:
 
 ```
-# Psychology
-- Memory
-- Decision Making
-- Habit Formation
+- [Psychology](psychology)
+  - [Memory](memory)
+  - [Decision Making](decision-making)
+  - [Habit Formation](habit-formation)
 ```
 
-With `--depth 3`, the full subtree expands:
+With `--depth 4`, the full subtree expands:
 
 ```
-# Psychology
-- Memory
-  - Working Memory
-    - Capacity Limits
-    - Chunking Strategies
-  - Long-term Memory
-- Decision Making
-- Habit Formation
+- [Psychology](psychology)
+  - [Memory](memory)
+    - [Working Memory](working-memory)
+      - [Capacity Limits](capacity-limits)
+      - [Chunking Strategies](chunking-strategies)
+    - [Long-term Memory](long-term-memory)
+  - [Decision Making](decision-making)
+  - [Habit Formation](habit-formation)
 ```
 
 Use [Extract Actions](feature-extract.md) to move details into separate documents, or [Inline Notes](feature-inline.md) to expand linked content in place.

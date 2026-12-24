@@ -22,7 +22,7 @@ See [My Updated Note](my-note) for details.
 
 ### 2. Header Levels
 
-Header levels are kept as written. A document may start at `##` (for example when its title lives in frontmatter) or skip levels, and formatting leaves those headings unchanged:
+Header levels are kept as written by default. A document may start at `##` (for example when its title lives in frontmatter) or skip levels, and formatting leaves those headings unchanged:
 
 ``` markdown
 # Main Document
@@ -36,7 +36,7 @@ See [Header Levels](feature-normalization.md) for how nesting is derived from he
 
 ### 3. Ordered List Numbering
 
-Ordered lists are renumbered sequentially, regardless of the original numbers.
+Ordered lists are renumbered sequentially from the first item's number, regardless of the numbers on the other items. Set `increment_ordered_list_bullets = false` under `[markdown.formatting]` to repeat the first number on every item instead.
 
 **Before:**
 
@@ -56,15 +56,15 @@ Ordered lists are renumbered sequentially, regardless of the original numbers.
 
 ### 4. List Indentation and Spacing
 
-List structure is normalized with consistent indentation and proper newlines.
+List structure is normalized with consistent indentation, the configured list marker (`-` by default), and proper newlines.
 
 **Before:**
 
 ``` markdown
-- Item one
-    - Badly indented
-  - Inconsistent
--No space after marker
+* Item one
+    * Badly indented
+  * Inconsistent
+* Item two
 ```
 
 **After:**
@@ -73,7 +73,7 @@ List structure is normalized with consistent indentation and proper newlines.
 - Item one
   - Badly indented
   - Inconsistent
-- No space after marker
+- Item two
 ```
 
 ### 5. Whitespace Cleanup
@@ -100,7 +100,7 @@ Trigger formatting manually:
 
 ## Configuration
 
-List renumbering and whitespace cleanup are always part of formatting and cannot be toggled individually. Link title updates are controlled by `refs_text` and are off by default. The markdown syntax used in the formatted output is configurable in `.iwe/config.toml`.
+Whitespace cleanup is always part of formatting. List renumbering can be turned off with `increment_ordered_list_bullets = false` under `[markdown.formatting]`. Link title updates are controlled by `refs_text` and are off by default. The markdown syntax used in the formatted output is configurable in `.iwe/config.toml`.
 
 ### Custom Formatting Tokens
 

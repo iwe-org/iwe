@@ -42,7 +42,7 @@ On success the absolute path of the created file is printed. `--if-exists skip` 
 
 ## Content mode
 
-`--content` is the **complete document**: the YAML frontmatter block first (when there is one), then the markdown, normally starting with the title heading. The bytes are written to disk as given — nothing is added, nothing is moved.
+`--content` is the **complete document**: the YAML frontmatter block first (when there is one), then the markdown, normally starting with the title heading. The markdown body is normalized before it is written (the same formatting `iwe normalize` applies); the frontmatter is kept as given.
 
 ``` bash
 iwe create people/ada --content '---

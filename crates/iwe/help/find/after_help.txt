@@ -56,5 +56,5 @@ EXAMPLES:
   iwe find --included-by projects/alpha:0              # all descendants (unbounded)
   iwe find --references people/dmytro                  # docs that reference dmytro
   iwe find --filter 'priority: { $gt: 3 }' --sort modified_at:-1
-  iwe find --project title,status -f json              # only two fields
+  iwe find --project 'title=$title,status' -f json     # only two fields
   iwe find --add-fields 'body=$content' -f json        # default projection + body

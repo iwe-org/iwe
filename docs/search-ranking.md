@@ -21,9 +21,9 @@ IWE ranks with **two independent rankers**:
   rarity, and length normalization.
 
 When both are used for the same search, results are combined with **Reciprocal
-Rank Fusion (RRF)** — see [Fusion](#fusion-rrf). The BM25 index is built and
-maintained inside the document ingestion pipeline, so every surface reads the
-same, always-current relevance data.
+Rank Fusion (RRF)** — see [Fusion](#fusion-rrf). Every surface builds its BM25
+index from the same graph with the same code, so they share one relevance model
+(see [Where the index lives](#where-the-index-lives)).
 
 ## Surfaces
 
@@ -33,6 +33,7 @@ same, always-current relevance data.
 | MCP `iwe_find` | `fuzzy` · `lexical` | none — the caller picks a ranker explicitly |
 | Query [`search`](query-language.md#search-find-only) stage on `find` (CLI `iwe find`, MCP `iwe_query`) | `lexical` · `fuzzy` | none — a `search` clause names its rankers |
 | [`iwe retrieve`](cli-retrieve.md) seed query | `--lexical` · `--fuzzy` (`--limit` caps the seeds) | none — search runs only when a flag is given |
+| MCP `iwe_retrieve` seed query | `search` (lexical) · `fuzzy` | none — search runs only when one is given |
 | LSP workspace symbols | one query string | always fuzzy **and** lexical, fused |
 
 The query-language `search` stage and the `retrieve` seed query reuse this same ranking machinery — the `search` stage restricts membership and orders by relevance (see [Search](query-language.md#search-find-only)), and `retrieve` runs `search` over its candidate set to pick seeds before expanding the graph around them.
@@ -95,26 +96,29 @@ configured, including notes that mix scripts.
 
 ## Where the index lives
 
-The index is a field on the `Graph`, built and kept current by the same three
-mutators that own all document content:
+The index is a separate `Bm25Index` value, not part of the `Graph`. It is built
+from a loaded graph by `build_index` (in `diwe::search_query`), which indexes
+each document's title and plain-text body. Corpus extraction and embedding run
+in parallel above a 128-document threshold; the scorer is populated serially.
 
-- **build** — a full graph load (`from_state` / `from_path`) builds the index
-  once, after titles are resolved. Corpus extraction and embedding run in
-  parallel (above a 128-document threshold); the scorer is populated serially.
-- **insert / update** — re-indexes the single changed document. An update
-  removes the document's previous vector before inserting the new one, so terms
-  that were edited out do not linger.
-- **remove** — deletes the document's embedding and its inverted-index entries,
-  so a deleted document can never appear in later results.
+Each consumer decides when to build it:
 
-Because these three mutators are the only choke points for content, every
-consumer (CLI, MCP tools, the MCP file watcher, LSP save/change/delete handlers)
-keeps the index in sync with no extra wiring.
+- **CLI** — `iwe find` builds the index on every run. `iwe retrieve` builds it
+  only when `--lexical` or `--fuzzy` is given. Mutating commands build one to
+  compute their stats warnings, and `iwe stats similarity` builds its own.
+  Commands that never search pay nothing.
+- **MCP** — `iwe_find` builds the index per call when `fuzzy` or `lexical` is
+  set, `iwe_retrieve` when `search` or `fuzzy` is set, and `iwe_query` when the
+  operation has a `search` clause. The only index the server keeps between calls
+  is the one behind the stats warnings on mutating tools; it is built on first
+  use and then updated incrementally for the documents each mutation touches.
+- **LSP** — any document change marks the index stale, and the next request
+  rebuilds the whole index (BM25 and the section paths) from the current graph.
 
-Indexing is opt-in per graph. A graph built without a search language carries no
-index and its mutators do nothing search-related, so commands that never search
-pay nothing. The CLI enables the index only for `find`; the long-running MCP and
-LSP servers always enable it.
+The incrementally-maintained index (the MCP stats-warning index) re-indexes a
+single document on update, removing its previous vector first so terms that were
+edited out do not linger, and deletes a removed document's entries so it can
+never appear in later results.
 
 ## Fusion (RRF)
 
@@ -194,8 +198,9 @@ Corpus extraction and embedding run in parallel across documents (above a
 128-document threshold); the final scorer population is serial because it writes
 a shared inverted index.
 
-The CLI pays this once per `find` invocation; the LSP and MCP servers pay it once
-at startup and then only the per-edit cost of re-indexing a single document. See
+The CLI pays this once per searching invocation, and the MCP search tools once per
+call. The LSP pays it again on the first request after any document change, since
+it rebuilds the whole index. See
 [Benchmark](benchmark.md#stage-1--load) for the numbers.
 
 ## Caveats
@@ -205,9 +210,10 @@ at startup and then only the per-edit cost of re-indexing a single document. See
   ranker (the CLI default, `--fuzzy`, or the LSP) when you want partial-word and
   subsequence tolerance; fuse both when you want relevance *and* tolerance.
 - **avgdl drift** — the average document length used for length normalization is
-  fixed when the index is built. Over a very long editing session the
-  incrementally-maintained index (LSP, MCP) drifts slightly from the true
-  average, mildly degrading scores. The CLI rebuilds per run and never drifts.
+  fixed when the index is built. In the incrementally-maintained MCP
+  stats-warning index it drifts from the true average as documents change; once
+  the drift exceeds 25% of the fitted value, the index refits every weight to the
+  current average. Every other index is rebuilt from scratch and never drifts.
 - **CJK** — character pairs are less precise than dictionary-based word
   segmentation: pairs that cross a word boundary add some noise, and a
   single-character query only matches a character that stands alone in the text.

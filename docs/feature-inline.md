@@ -1,6 +1,6 @@
 # Inline Notes
 
-The `inline` action is a powerful feature for embedding content from one document directly into another. It replaces a link to a document with the actual content of that document. This is useful for consolidating notes, embedding sources, or restructuring your knowledge base.
+The `inline` action is a powerful feature for embedding content from one document directly into another. It replaces an [inclusion link](inclusion-links.md) (a link on its own line) with the actual content of the linked document. The action is not offered on inline links inside a paragraph. This is useful for consolidating notes, embedding sources, or restructuring your knowledge base.
 
 There are two primary ways to inline content, configured via the `inline_type` property:
 

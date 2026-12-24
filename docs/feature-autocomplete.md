@@ -4,18 +4,18 @@ IWE can suggest links as you type using the standard LSP code completion feature
 
 ## Trigger Characters
 
-IWE asks the editor to open the completion popup as soon as the user types one of the configured trigger characters. The default is `[`, so typing `[` (or `[[`) immediately offers the list of documents.
+IWE asks the editor to open the completion popup as soon as the user types one of the configured trigger characters. The default is `[` and `^`: typing `[` (or `[[`) immediately offers the list of documents, and typing `[^` offers the footnote labels defined in the current document.
 
 ``` toml
 [completion]
-trigger_characters = ["["]
+trigger_characters = ["[", "^"]
 ```
 
 The value is a list, so you can add any number of characters:
 
 ``` toml
 [completion]
-trigger_characters = ["[", "+", "@"]
+trigger_characters = ["[", "^", "+", "@"]
 ```
 
 Most editors also open the popup automatically as you type word characters (letters and digits), independently of this list — the list is only needed for non-word symbols. To restore the pre-0.1.7 behavior, set the list to `["+"]`.

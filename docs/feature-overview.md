@@ -26,7 +26,7 @@ See [Query Language](query-language.md) and the [formal specification](spec.md).
 - **Built-in prompts**: `explore`, `review`, and `refactor` guide agents through common workflows
 - **Resources**: documents, tree, stats, and config exposed as MCP resources
 - **File watching**: the in-memory graph stays in sync with editor edits — no restart needed
-- **Dry-run support**: every write and refactoring tool can preview its changes before applying
+- **Dry-run support**: delete, query, rename, extract, inline, and attach can preview their changes before applying
 
 See [MCP Server](mcp.md).
 
@@ -58,9 +58,9 @@ See [Custom Text Commands](feature-ai-commands.md).
 ## Markdown Normalization
 
 - **Batch operations**: normalize thousands of files in under a second
-- **Auto-formatting on save**: link titles, list numbering, and wrapping fixed in place
+- **Auto-formatting on save**: list numbering, indentation, and wrapping fixed in place
 - **Header hierarchy management**: keep document structure consistent as it grows
-- **Link title synchronization**: keep link text in step with the target document's title
+- **Link title synchronization**: with `refs_text = "normalize"`, keep link text in step with the target document's title (off by default)
 
 See [Text Structure Normalization](feature-auto-format.md) and [Header Levels](feature-normalization.md).
 

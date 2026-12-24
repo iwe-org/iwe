@@ -7,7 +7,7 @@ IWE provides a powerful command-line interface for managing markdown-based knowl
 1.  **Initialize a project**: `iwe init`
 2.  **Create a new document**: `iwe create --template default --var title="My Note"`
 3.  **Retrieve a document with context**: `iwe retrieve -k my-note`
-4.  **Find and search documents**: `iwe find "search term"`
+4.  **Find and search documents**: `iwe find --fuzzy "search term"`
 5.  **Count matching documents**: `iwe count --filter 'status: draft'`
 6.  **Normalize all documents**: `iwe normalize`
 7.  **View document hierarchy**: `iwe tree`
@@ -84,6 +84,7 @@ See the [Query Language](query-language.md) reference for the YAML syntax, opera
 | `create`    | Create a document from complete content, or from a template  | [IWE Create](cli-create.md)       |
 | `new`       | Create a new document from a title                           | [IWE New](cli-new.md)             |
 | `update`    | Overwrite a document body, or mutate frontmatter via filter  | [IWE Update](cli-update.md)       |
+| `attach`    | Attach a document via a configured attach action             | [IWE Attach](cli-attach.md)       |
 | `normalize` | Normalize all documents                                      | [IWE Normalize](cli-normalize.md) |
 
 
@@ -119,17 +120,18 @@ See the [Query Language](query-language.md) reference for the YAML syntax, opera
 
 ## Exit Codes
 
-| Code | Meaning                                                    |
-| ---- | ---------------------------------------------------------- |
-| `0`  | Success - command completed without errors                 |
-| `1`  | Error - invalid arguments, missing files, operation failed |
+| Code | Meaning                                                                                       |
+| ---- | --------------------------------------------------------------------------------------------- |
+| `0`  | Success - command completed without errors                                                    |
+| `1`  | Error - missing documents or files, operation failed, `schema validate` found violations      |
+| `2`  | Usage error - unknown flags or arguments, an invalid `--filter` expression, a violated `--expect` guard or `--strict` without one, `init` in an already initialized directory, `schema validate` config or schema errors |
 
 
-All commands return exit code `0` on success. On error, commands print a message to stderr and return exit code `1`.
+All commands return exit code `0` on success. On error, commands print a message to stderr and return a non-zero code from the table above.
 
 ``` bash
 # Check exit code
-iwe find "nonexistent-query"
+iwe find --fuzzy "nonexistent-query"
 echo $?  # Returns 0 (empty result is not an error)
 
 iwe retrieve --key "missing-doc"

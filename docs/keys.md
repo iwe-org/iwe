@@ -14,7 +14,7 @@ Each document is identified by a key — its path relative to the project root, 
 
 A key passed to a command either **names a document** or **filters a set**.
 
-- **Named keys** must exist. The command fails before doing anything and lists every missing key: `Document 'a' not found`, or `Documents not found: 'a', 'b'`. This covers `-k` / `keys` on `retrieve`, `tree`, `export`, and `update`, the `key` of single-document commands such as `delete`, `rename`, `extract`, `inline`, `squash`, `stats`, and `attach`, and the `review` / `refactor` MCP prompts.
+- **Named keys** must exist. The command fails before doing anything and lists every missing key: `Document 'a' not found`, or `Documents not found: 'a', 'b'`. The wording varies slightly by command: `attach` reports `Source document 'a' not found`, and `update -k a -c ...` reports `error: document 'a' not found`. This covers `-k` / `keys` on `retrieve`, `tree`, `export`, and `update`, the `key` of single-document commands such as `delete`, `rename`, `extract`, `inline`, `squash`, `stats`, and `attach`, and the `review` / `refactor` MCP prompts.
 - **Filters** narrow a set and may match nothing, which returns an empty result. This covers `find` / `count` `-k`, `--filter` and `$key`, structural anchors (`--included-by`, `--references`, …), `--exclude`, and `-k` / `keys` combined with `--lexical` / `--fuzzy` / `search`, where they are the candidate set searched within.
 
 When named keys are combined with a filter, the keys are checked first and the filter then narrows them.

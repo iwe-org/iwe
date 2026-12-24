@@ -166,7 +166,7 @@ The `key_template` supports several template variables for flexible file naming:
 
 - **`{{parent.title}}`**: Title of the parent section containing the extracted section, or the source document title for a top-level heading
 - **`{{parent.slug}}`**: URL-friendly version of the parent section title (lowercase, alphanumeric characters only, non-alphanumeric replaced with dashes, no consecutive dashes)
-- **`{{parent.key}}`**: Key of the parent document
+- **`{{parent.key}}`**: Directory of the source document (same as `{{source.path}}`), not a document key
 
 ### Source Document Variables
 
@@ -174,7 +174,7 @@ The `key_template` supports several template variables for flexible file naming:
 - **`{{source.file}}`**: Filename portion of the source document key
 - **`{{source.title}}`**: Title (first header) of the source document
 - **`{{source.slug}}`**: URL-friendly version of the source document title (lowercase, alphanumeric characters only, non-alphanumeric replaced with dashes, no consecutive dashes)
-- **`{{source.path}}`**: Directory path of the source document
+- **`{{source.path}}`**: Directory path of the source document. The rendered key is already placed in this directory, so using it in `key_template` repeats the folder
 
 ## Relative Path Behavior
 
@@ -322,7 +322,7 @@ Creates links like: `[[123]]` instead of `[Section Title](123)`
 ### 11. Complex Template Example
 
 ``` toml
-extract = { type = "extract", title = "Extract with full context", key_template = "{{source.path}}/{{today}}-{{parent.title}}-{{title}}" }
+extract = { type = "extract", title = "Extract with full context", key_template = "{{today}}-{{parent.title}}-{{title}}" }
 ```
 
 From `docs/tutorials/advanced.md` on 2024-01-15:
@@ -332,7 +332,7 @@ From `docs/tutorials/advanced.md` on 2024-01-15:
 ## Complex Features
 ```
 
-Creates: `docs/tutorials/2024-01-15-Advanced Tutorial-Complex Features.md`
+Creates: `docs/tutorials/2024-01-15-Advanced Tutorial-Complex Features.md` (the key is placed in the source document's directory, so no `{{source.path}}` prefix is needed)
 
 ## Key Collision Handling
 

@@ -132,13 +132,6 @@ require("iwe").setup({
   lsp = {
     -- Path to iwes binary (auto-detected if in PATH)
     cmd = { "iwes" },
-    
-    -- LSP server settings
-    settings = {
-      iwe = {
-        debug = false,
-      },
-    },
   },
   
   -- Keybindings (set to false to disable default bindings)
@@ -172,6 +165,8 @@ require("iwe").setup({
 
 ### Advanced Configuration
 
+`iwes` ignores LSP `settings` and `initializationOptions`; it is configured only through `.iwe/config.toml`, and debug logging is turned on with the `IWE_DEBUG` environment variable (see [Debug Mode](debug-mode.md)). The server uses its working directory as the workspace root and reads `.iwe/config.toml` from there, so `root_dir` only matters if your client starts `iwes` in that directory.
+
 ``` lua
 require("iwe").setup({
   -- LSP configuration
@@ -186,14 +181,6 @@ require("iwe").setup({
     
     -- Custom capabilities
     capabilities = require("cmp_nvim_lsp").default_capabilities(),
-    
-    -- LSP server settings
-    settings = {
-      iwe = {
-        debug = vim.env.IWE_DEBUG == "true",
-        trace = "off", -- or "messages", "verbose"
-      },
-    },
     
     -- Custom handlers
     handlers = {
@@ -292,10 +279,10 @@ require("which-key").register({
 
 ### Text Transform Actions (if configured)
 
-1.  Select text in visual mode
+1.  Place the cursor on the paragraph, list or header you want to modify
 2.  Press `<leader>ca` to show code actions
 3.  Choose from available transform actions
-4.  The text will be processed and replaced
+4.  The block around the cursor (the whole top-level list inside a list, the whole section on a header) is processed and replaced; a visual selection only matters for the line it starts on
 
 ## Telescope Commands
 

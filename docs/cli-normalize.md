@@ -1,12 +1,21 @@
 # IWE Normalize
 
-Performs comprehensive document normalization across all markdown files in your knowledge base.
+Performs comprehensive document normalization across all markdown files in your knowledge base, or over named documents only.
 
 ## Usage
 
 ``` bash
 iwe normalize
+iwe normalize -k <KEY> [-k <KEY> ...]
 ```
+
+## Options
+
+| Flag              | Description                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `-k, --key <KEY>` | Normalize only this document, leaving its frontmatter as written. Repeatable; omit to rewrite the whole workspace |
+
+Without `-k`, every document is rewritten, frontmatter is re-serialized along the way, and nothing is printed on success. With `-k`, only the named documents are touched, frontmatter is left exactly as written, and each document that actually changed prints its path, one per line. The result is the same as what `iwe create` and `iwe update --content` write. A named document is normalized on its own, without the rest of the workspace, so its link titles keep the text they were written with; with `refs_text = "normalize"`, only the unscoped run refreshes them.
 
 ## Operations Performed
 
@@ -107,6 +116,9 @@ Another paragraph.
 ``` bash
 # Basic normalization
 iwe normalize
+
+# Normalize two documents only
+iwe normalize -k notes/meeting -k notes/retro
 
 # With INFO level logging
 iwe -v 1 normalize

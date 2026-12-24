@@ -21,7 +21,7 @@ Configure link actions in your `.iwe/config.toml`:
 type = "link"
 title = "Link word"
 key_template = "{{id}}"           # Template for the new note's key
-link_type = "Markdown"            # Optional: "Markdown" or "WikiLink"
+link_type = "markdown"            # Optional: "markdown" or "wiki"
 ```
 
 ### Configuration Options
@@ -29,8 +29,8 @@ link_type = "Markdown"            # Optional: "Markdown" or "WikiLink"
 - **title**: The name displayed in your editor's code action menu
 - **key_template**: Template for generating the new note's key (supports template variables)
 - **link_type**: Optional link format
-  - `"Markdown"`: Creates `[text](key)` style links (default)
-  - `"WikiLink"`: Creates `[[key]]` style links
+  - `"markdown"`: Creates `[text](key)` style links (default)
+  - `"wiki"`: Creates `[[key]]` style links
 
 ## Common Use Cases
 
@@ -93,7 +93,7 @@ Use WikiLink style instead of Markdown:
 type = "link"
 title = "Link word (wiki)"
 key_template = "{{id}}"
-link_type = "WikiLink"
+link_type = "wiki"
 ```
 
 **Example:**

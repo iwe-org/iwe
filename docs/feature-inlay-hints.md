@@ -8,21 +8,21 @@ At the top of each document, IWE displays information about the note's position 
 
 ### What's Shown
 
-- **Parent document title**: Shows which document links to this note
-- **Links counter**: Number of incoming references (backlinks)
+- **Parent document titles**: One `↖Title` hint for each document that includes this note with an [inclusion link](inclusion-links.md)
+- **Links counter**: A `‹N›` hint, where N is the number of documents that link to this note with inline links
 
 ### Example
 
 When viewing `project-ideas.md`:
 
 ```
-                                    [linked from: Index] [3 links]
+                                    ↖Index ‹3›
 # Project Ideas
 
 Your content here...
 ```
 
-This tells you that "Index" links to this document and there are 3 total backlinks.
+This tells you that "Index" includes this document and 3 documents link to it with inline links.
 
 ## Inclusion Hints
 
@@ -30,17 +30,17 @@ When viewing an [Inclusion Links](inclusion-links.md), inlay hints show which no
 
 ### What's Shown
 
-- **Parent notes list**: The direct parent notes (one level up) that link to the referenced content
+- **Parent notes list**: One `↖Title` for each document (other than the current one) that includes the referenced note
 
 ### Example
 
 ``` markdown
 # Daily Notes
 
-[Meeting Notes](meeting-2024)           [Index, Journal]
+[Meeting Notes](meeting-2024)           ↖Index ↖Journal
 ```
 
-The hint `[Index, Journal]` shows that the linked note is referenced from both "Index" and "Journal" documents.
+The hint `↖Index ↖Journal` shows that the linked note is also included from the "Index" and "Journal" documents.
 
 ## Enabling Inlay Hints
 
@@ -70,7 +70,7 @@ end)
 
 ### Helix
 
-Inlay hints are enabled by default. Configure in `config.toml`:
+Inlay hints are disabled by default. Enable them in `config.toml`:
 
 ``` toml
 [editor.lsp]

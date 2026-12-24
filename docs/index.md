@@ -16,9 +16,17 @@
 
 [IWE Create](cli-create.md)
 
+[IWE New](cli-new.md)
+
+[IWE Update](cli-update.md)
+
+[IWE Attach](cli-attach.md)
+
 [IWE Retrieve](cli-retrieve.md)
 
 [IWE Find](cli-find.md)
+
+[IWE Count](cli-count.md)
 
 [IWE Normalize](cli-normalize.md)
 
@@ -31,6 +39,14 @@
 [IWE Stats](cli-stats.md)
 
 [IWE Export](cli-export.md)
+
+[IWE Rename](cli-rename.md)
+
+[IWE Delete](cli-delete.md)
+
+[IWE Extract](cli-extract.md)
+
+[IWE Inline](cli-inline.md)
 
 [CLI Workflow Examples](cli-workflows.md)
 

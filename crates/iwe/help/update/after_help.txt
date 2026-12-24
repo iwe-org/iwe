@@ -42,8 +42,9 @@ VALUE PARSING:
 
 NOTES:
 
-  - The --content mode overwrites the whole body and does not touch
-    frontmatter. Mutation mode combines frontmatter (--set/--unset) and
+  - The --content mode overwrites the whole document and normalizes the
+    body. The existing frontmatter is kept unless the content starts with
+    a frontmatter block of its own. Mutation mode combines frontmatter (--set/--unset) and
     block operators in one atomic update; frontmatter-only edits preserve
     the body verbatim, while any block edit re-normalizes the body.
   - Frontmatter is re-serialized as YAML 1.2 after mutation, so quote

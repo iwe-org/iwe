@@ -198,7 +198,7 @@ limit: 5
 - **`search` + `sort` is legal.** Search contributes membership and the default ordering; an explicit `sort` overrides the ordering only. "The 5 newest documents matching Q" is `search` + `sort: { modified_at: -1 }` + `limit: 5`.
 - **Corpus-global scores.** The BM25 index is fit to the whole workspace; IDF is not re-fit per filter (standard Lucene-style behavior). Searching within a filter is therefore not identical to searching a corpus of only the filtered documents.
 - **No searchable terms.** A `lexical` query that stems away to nothing (stop words only) matches nothing; the result carries a structured warning so callers see why it is empty.
-- **`find` only** — not `count` / `update` / `delete` — and it requires the search-indexed graph. The `iwe find --fuzzy` / `--lexical` flags and the [MCP](mcp.md) `iwe_query` `search` clause are the two surfaces.
+- **`find` only** — not `count` / `update` / `delete` — and it requires the search-indexed graph. The `iwe find --fuzzy` / `--lexical` flags and the [MCP](mcp.md) `iwe_query` `search` clause and `iwe_find` `fuzzy` / `lexical` parameters reach it directly. `iwe retrieve --lexical` / `--fuzzy` and the MCP `iwe_retrieve` `search` / `fuzzy` parameters run the same search to pick their seed documents.
 
 ## Projection (`find` only)
 

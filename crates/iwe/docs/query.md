@@ -255,6 +255,8 @@ limit: 5
   nothing; the result carries a structured warning so callers see why it is
   empty.
 - `search` is `find` only — not `count` / `update` / `delete`.
+  `iwe retrieve --lexical` / `--fuzzy` run the same search to pick their
+  seed documents.
 
 ## Projection (`find` only)
 

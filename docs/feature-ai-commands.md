@@ -6,11 +6,19 @@ Transform actions work by piping content through external commands. You can use 
 
 ## How It Works
 
-1.  Select or place cursor on a text block in your editor
+1.  Place the cursor on a text block in your editor
 2.  Open the code actions menu (`Ctrl+.` or `Cmd+.`)
 3.  Select a transform action (e.g., "Rewrite", "Expand")
-4.  The text is processed through your configured command
-5.  The result replaces the original content
+4.  IWE renders `input_template` and pipes it to your configured command
+5.  The command's output replaces the target block
+
+The target block is picked from the line where the cursor (or the start of the selection) is; the rest of a selection is ignored:
+
+- On a paragraph or other block, the target is that block
+- Inside a list, the target is the whole top-level list
+- On a header, the target is the whole section
+
+In `input_template`, `{{context}}` is the whole document with the target block wrapped in `<update_here>` … `</update_here>` markers. Ask the command to return only the new text for the marked part; everything outside the target block is left unchanged.
 
 ## Configuration
 

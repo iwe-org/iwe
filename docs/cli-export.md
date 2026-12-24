@@ -40,23 +40,24 @@ The DOT format produces Graphviz-compatible output:
 
 ``` dot
 digraph G {
-  rankdir="LR"
-  fontname="Verdana"
-  fontsize="13"
-  nodesep="0.7"
-  splines="polyline"
+  rankdir=LR
+  fontname=Verdana
+  fontsize=13
+  nodesep=0.7
+  splines=polyline
   pad="0.5,0.2"
-  ranksep="1.2"
-  overlap="false"
-  0 [label="Project Overview" fillcolor="#e8f0e8" fontsize="24" fontname="Verdana" color="#b3b3b3" penwidth="1.5" shape="note" style="filled"]
-  1 [label="Goals" fillcolor="#e8f0e8" fontsize="16" fontname="Verdana" color="#b3b3b3" penwidth="1.5" shape="note" style="filled"]
-  2 [label="Architecture" fillcolor="#e8f0e8" fontsize="16" fontname="Verdana" color="#b3b3b3" penwidth="1.5" shape="note" style="filled"]
-  0 -> 1 [color="#38546c66" arrowhead="normal" penwidth="1.2"]
-  0 -> 2 [color="#38546c66" arrowhead="normal" penwidth="1.2"]
+  ranksep=1.2
+  overlap=false
+  20[label="Project Overview" fillcolor="#f2fadf" fontsize=32 fontname=Verdana color="#b3b3b3" penwidth=1.5 shape=note style=filled]
+  15[label="Goals" fillcolor="#d9fae7" fontsize=24 fontname=Verdana color="#b3b3b3" penwidth=1.5 shape=note style=filled]
+  10[label="Notes" fillcolor="#eeebfa" fontsize=24 fontname=Verdana color="#b3b3b3" penwidth=1.5 shape=note style=filled]
+  3[label="Architecture" fillcolor="#eef2f5" fontsize=24 fontname=Verdana color="#b3b3b3" penwidth=1.5 shape=note style=filled]
+  20 -> 3 [color="#38546c66" arrowhead=normal penwidth=1.2]
+  20 -> 15 [color="#38546c66" arrowhead=normal penwidth=1.2]
 }
 ```
 
-Nodes represent documents, edges represent links between them.
+Nodes represent documents; edges are [inclusion links](inclusion-links.md), drawn from the including document to the included one. Inline references do not produce edges — above, `Project Overview` includes `Goals` and `Architecture` and mentions `Notes` inline, so `Notes` appears only as a separate root.
 
 ## Examples
 
@@ -133,7 +134,7 @@ The following flags pre-date the query language and remain accepted for backward
 | Deprecated         | Use instead                                                                 |
 | ------------------ | --------------------------------------------------------------------------- |
 | `--in KEY[:N]`     | `--included-by KEY[:N]`                                                     |
-| `--in-any K1 K2`   | `--filter '$or: [{ $includedBy: K1 }, { $includedBy: K2 }]'`                |
+| `--in-any K1 --in-any K2` | `--filter '$or: [{ $includedBy: K1 }, { $includedBy: K2 }]'`                |
 | `--not-in KEY`     | `--filter '$nor: [{ $includedBy: KEY }]'`                                   |
 | `--refs-to KEY`    | `--references KEY` (legacy semantics: ORs `$includes` and `$references`)    |
 | `--refs-from KEY`  | `--referenced-by KEY` (legacy semantics: ORs `$includedBy` and `$referencedBy`) |

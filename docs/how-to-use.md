@@ -21,7 +21,7 @@ IWE provides comprehensive features for markdown-based knowledge management:
 - 🧭 **Link Navigation**: Follow links between documents with Go To Definition
 - 👁️ **Hover Preview**: Preview linked notes without navigating away
 - 📥 **Extract/Inline Notes**: Split sections into separate files or merge them back
-- 📝 **Auto-Format**: Normalize document structure, headers, lists, and link titles
+- 📝 **Auto-Format**: Normalize document structure, headers, and lists, and optionally link titles
 - 🔄 **Rename Refactoring**: Rename files while automatically updating all references
 - 🔗 **Backlinks Discovery**: Find all documents that reference the current document
 - 💡 **Inlay Hints**: Display parent document references and link usage counts
@@ -43,7 +43,7 @@ Here's a reference connecting each LSP request with IWE features:
 | Backlinks            | Go To References    | Find all documents referencing current document      |
 | Document Outline     | Document Symbols    | View table of contents for navigation                |
 | Global Search        | Workspace Symbols   | Search through all notes with fuzzy matching         |
-| Auto-Format          | Document Formatting | Normalize structure, headers, and links              |
+| Auto-Format          | Document Formatting | Normalize structure, headers, and lists              |
 | File Renaming        | Rename Symbol       | Rename files and update all references               |
 | Link Completion      | Completion          | Auto-complete links as you type                      |
 | Visual Hints         | Inlay Hints         | Show parent references and link counts               |
@@ -77,7 +77,7 @@ With a list inside it:
 
 1.  Move your cursor to the `## Another section` line
 2.  Invoke the **Code Action** command (varies by editor)
-3.  Select "Extract section" from the options
+3.  Select "Extract" from the options
 4.  Your file will now look like this:
 
 ``` markdown
@@ -147,7 +147,7 @@ Use **Code Actions** to transform document structure:
 
 - Convert bullet lists to numbered lists
 - Transform lists into header hierarchies
-- Convert headers back to lists
+- Wrap a section into a list item
 - Change outline organization
 
 ### Auto-Formatting
@@ -156,7 +156,7 @@ The **Document Formatting** command will:
 
 - Normalize header formatting and spacing
 - Standardize list formatting
-- Update link titles automatically
+- Update link titles to match the target document (only with `refs_text = "normalize"`; by default link text is preserved)
 - Fix markdown syntax issues
 - Ensure consistent document structure
 

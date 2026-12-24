@@ -400,11 +400,11 @@ path like `frontmatter › status`. A `hint:` line follows when a hint is
 present:
 
 ```text
-journal/2026-01-05 › Tasks: header is 18 tokens (limit 12)
+journal/2026-01-05 › Tasks to finish before the end of the week: header is 9 tokens, greater than the maximum of 6
   hint: keep section headers short
-notes/intro: required section 'Summary' missing
+notes/intro › frontmatter › status: "wip" is not one of "draft" or "published"
+notes/intro: required section "Summary" is missing
   hint: every note opens with a summary
-notes/intro › frontmatter › status: not one of 'draft', 'published'
 ```
 
 The hint is the nearest `description` walking outward from the failing
