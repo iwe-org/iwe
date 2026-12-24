@@ -135,7 +135,7 @@ $includedBy: { match: { $key: projects/alpha }, maxDepth: 0 }  # whole tree
 
 `match` is optional and defaults to `{}` (any document); the empty mapping `$includedBy: {}` is still a parse error.
 
-A relational operator never matches a document in its own anchor set. To include the anchor, OR it in:
+A relational operator never matches a document through itself: `$includedBy: { match: { $key: projects/alpha } }` does not return `projects/alpha`. A document that matches `match` still matches when another such document reaches it, so `$includedBy: { match: {} }` selects every document that has a parent. To include the anchor, OR it in:
 
 ```yaml
 $or:

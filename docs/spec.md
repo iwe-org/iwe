@@ -651,7 +651,7 @@ filter:
 
 The four relational operators predicate that the document being filtered stands in a graph relation to documents matching an anchor specification. The anchor specification is a `match` filter document — the full filter language, evaluated to select an anchor set.
 
-A **walk** is a BFS traversal from the anchor set over the operator's edge type, bounded by min/max depth (inclusion) or distance (reference). Each node appears at most once in a walk's result; cycles terminate via visited-set tracking. The detailed semantics — set vs path-multiset, BFS vs DFS, anchor exclusion, self-loops — are in §5.5.1.
+A **walk** is a BFS traversal from the anchor set over the operator's edge type, bounded by min/max depth (inclusion) or distance (reference). Each node appears at most once in a walk's result; cycles terminate via visited-set tracking. The detailed semantics — set vs path-multiset, BFS vs DFS, self exclusion, self-loops — are in §5.5.1.
 
 | Operator | True when this document... | Edge type | Walk parameters |
 |---|---|---|---|
@@ -787,7 +787,7 @@ Value constraints on walk parameters:
 - `0` — meaningless as an edge count — is the single sentinel for "unconstrained", matching the CLI's `KEY:0` and the language's `limit: 0`.
 - A lone `minDepth`/`minDistance` ≥ 2 with no `maxDepth`/`maxDistance` is an inverted range (min > the defaulted max of 1) and is a parse-time error; set `maxDepth: 0` / `maxDistance: 0` to walk from that level to unbounded.
 
-Anchor exclusion: a relational operator never matches a document in its anchor set. `$includedBy: { match: { $key: K }, maxDepth: 5 }` matches the documents that K transitively includes within 5 levels but does not match K itself. More generally, a `match` that selects a set S contributes anchors S, and the walk's matches are documents reached *from* S — never S itself. To include the anchor set in the result, compose at the filter level:
+Self exclusion: a relational operator never matches a document through itself. A document matches when it stands in the named relation to at least one document of the anchor set *other than itself*. `$includedBy: { match: { $key: K }, maxDepth: 5 }` matches the documents that K transitively includes within 5 levels but not K itself, even when K sits in a cycle or `minDepth` is 0. A document that is itself an anchor still matches when another anchor reaches it: with `match: { kind: project }`, a project included by another project matches, and `$includedBy: { match: {} }` matches every document that has a parent. To include an anchor in the result, compose at the filter level:
 
 ```yaml
 $or:
@@ -982,16 +982,16 @@ Implementation requirements:
 - **Visit-set scope** — per-walk. Each relational operator evaluation maintains its own visit set; visit sets are not shared across nested or composed predicates.
 - **Traversal order** — BFS. Depth and distance bounds are well-defined under BFS and ambiguous under DFS.
 - **Depth / distance measure** — the shortest path from anchor to candidate (BFS-natural).
-- **Anchor self-results** — when a document has a self-edge, it does not appear in its own walk result. Anchor exclusion (§5.2.3) applies regardless of self-edges.
+- **Anchor self-results** — a document never appears in a walk started from itself, whether it is reached through a self-edge, a cycle, or `minDepth: 0`. Other anchors' walks may still reach it (§5.2.3).
 
-**Existential vs cardinality evaluation.** A `$size`-free relational predicate (§5.2.6) is evaluated anchor-first: the `match` filter resolves to an anchor set, one walk runs from each anchor, and the reached documents are the result. A `$size` predicate is evaluated per-candidate: the `match` filter resolves once to a key set, then for each candidate document a walk runs from *that document* in the relation's direction, the distinct reached documents within `[min, max]` that are in the key set are counted (self always excluded), and the count is tested against the predicate. With the default `maxDepth`/`maxDistance` of 1, this is a direct-edge lookup and never traverses beyond one hop; `maxDepth: 0` counts full per-document reachability and is the expensive path, always visible in the query.
+**Existential vs cardinality evaluation.** A `$size`-free relational predicate (§5.2.6) is evaluated anchor-first: the `match` filter resolves to an anchor set, one walk runs from each anchor, and the documents it reaches, other than that anchor itself, are the result. This selects the same documents as `$size: { $gte: 1 }`. A `$size` predicate is evaluated per-candidate: the `match` filter resolves once to a key set, then for each candidate document a walk runs from *that document* in the relation's direction, the distinct reached documents within `[min, max]` that are in the key set are counted (self always excluded), and the count is tested against the predicate. With the default `maxDepth`/`maxDistance` of 1, this is a direct-edge lookup and never traverses beyond one hop; `maxDepth: 0` counts full per-document reachability and is the expensive path, always visible in the query.
 
 #### 5.5.2 Other edge cases
 
 - **Empty corpus** — every relational predicate matches nothing.
 - **Empty anchor set** — a `match` filter that selects no documents (e.g. `match: { $key: typo }` against a corpus with no such key, or `match: { status: nonsense }`) contributes no anchors; the relational predicate matches nothing. Typos and stale references narrow the result rather than failing the operation.
 - **Disconnected graph** — walks operate per connected component; a walk anchored at K matches only documents reachable from K within bounds.
-- **Anchor exclusion** — a walk never matches a document in its anchor set. Use filter-level `$or` with `$key` (or with another predicate) to include the anchor set in the result.
+- **Self exclusion** — a document never matches through itself, but it still matches when another anchor reaches it. Use filter-level `$or` with `$key` (or with another predicate) to include an anchor in the result.
 - **Default walk depth** — scalar-key shorthand fixes `maxDepth: 1` / `maxDistance: 1` (direct edges only). The full mapping form also defaults omitted `maxDepth` / `maxDistance` to 1; set them to `0` for an unbounded walk. Omitted `minDepth` / `minDistance` always default to 1.
 - **Operators inside `$nor`** — `$nor: [{ $includedBy: { match: { $key: K }, maxDepth: 5 } }]` matches documents that are *not* descendants of K within 5 levels.
 

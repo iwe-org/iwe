@@ -733,7 +733,7 @@ fn included_by_match_anchors_by_key_in() {
 }
 
 #[test]
-fn included_by_match_excludes_anchor_set() {
+fn included_by_match_keeps_anchors_included_by_other_anchors() {
     assert_keys(
         indoc! {"
             ---
@@ -753,7 +753,7 @@ fn included_by_match_excludes_anchor_set() {
             1,
             5,
         ))),
-        &["3"],
+        &["2", "3"],
     );
 }
 
@@ -971,5 +971,114 @@ fn included_by_resolves_an_anchor_key_that_keeps_its_extension() {
         EXTENSION_KEY_DOCS,
         filter(included_by(InclusionAnchor::with_max("page.md", 1))),
         &["child"],
+    );
+}
+
+const CHAIN_AND_LOOSE: &str = "[b](2)\n_\n[c](3)\n_\n# C\n_\n# D\n";
+const REFERENCE_CHAIN: &str = "# A\n\nSee [b](2).\n_\n# B\n\nSee [c](3).\n_\n# C\n";
+
+#[test]
+fn included_by_any_document_selects_included_documents() {
+    assert_keys(
+        CHAIN_AND_LOOSE,
+        filter(included_by(InclusionAnchor::with_match(
+            any_document(),
+            1,
+            1,
+        ))),
+        &["2", "3"],
+    );
+}
+
+#[test]
+fn nor_included_by_any_document_selects_roots() {
+    assert_keys(
+        CHAIN_AND_LOOSE,
+        filter(nor(vec![included_by(InclusionAnchor::with_match(
+            any_document(),
+            1,
+            1,
+        ))])),
+        &["1", "4"],
+    );
+}
+
+#[test]
+fn included_by_without_size_agrees_with_size_at_least_one() {
+    let anchors = || key_in(&["1", "2"]);
+    assert_keys(
+        CHAIN_AND_LOOSE,
+        filter(included_by(InclusionAnchor::with_match(anchors(), 1, 2))),
+        &["2", "3"],
+    );
+    assert_keys(
+        CHAIN_AND_LOOSE,
+        filter(included_by(inclusion_count(
+            anchors(),
+            2,
+            CountPred::at_least_one(),
+        ))),
+        &["2", "3"],
+    );
+}
+
+#[test]
+fn includes_keeps_anchors_that_include_other_anchors() {
+    assert_keys(
+        CHAIN_AND_LOOSE,
+        filter(includes(InclusionAnchor::with_match(
+            key_in(&["2", "3"]),
+            1,
+            5,
+        ))),
+        &["1", "2"],
+    );
+}
+
+#[test]
+fn included_by_with_min_depth_zero_never_matches_the_anchor_itself() {
+    assert_keys(
+        CHAIN_AND_LOOSE,
+        filter(included_by(InclusionAnchor::with_match(key_eq("1"), 0, 5))),
+        &["2", "3"],
+    );
+}
+
+#[test]
+fn included_by_in_a_cycle_never_matches_the_anchor_itself() {
+    assert_keys(
+        indoc! {"
+            [b](2)
+            _
+            [a](1)
+        "},
+        filter(included_by(InclusionAnchor::with_match(key_eq("1"), 1, 5))),
+        &["2"],
+    );
+}
+
+#[test]
+fn referenced_by_any_document_selects_linked_documents() {
+    assert_keys(
+        REFERENCE_CHAIN,
+        filter(referenced_by(ReferenceAnchor::with_match(
+            any_document(),
+            1,
+            1,
+        ))),
+        &["2", "3"],
+    );
+}
+
+#[test]
+fn references_keeps_anchors_that_reference_other_anchors() {
+    assert_keys(
+        REFERENCE_CHAIN,
+        filter(references(ReferenceAnchor::with_match(
+            key_in(&["2", "3"]),
+            1,
+            1,
+        ))),
+        &["1", "2"],
     );
 }
