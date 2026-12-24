@@ -275,11 +275,9 @@ The `extract`, `extract_all`, and `link` key templates support `{{title}}`,
 `{{slug}}`, `{{today}}`, `{{id}}`, plus `{{parent.title}}`,
 `{{parent.slug}}`, `{{parent.key}}` and `{{source.key}}`,
 `{{source.title}}`, `{{source.slug}}`, `{{source.path}}`,
-`{{source.file}}`. `extract` and `extract_all` resolve the rendered key
-relative to the source document's directory; `link` resolves it from the
-workspace root (start the template with `{{source.path}}/` to keep the new
-document next to the source). For `link`, `{{parent.title}}` is the section
-that contains the text.
+`{{source.file}}`. All three resolve the rendered key relative to the
+source document's directory, so the new document lands next to the source.
+For `link`, `{{parent.title}}` is the section that contains the text.
 
 ```toml
 [actions.today]

@@ -142,14 +142,7 @@ Link actions support the same template variables as [extract](feature-extract.md
 - **{{source.slug}}**: Slugified version of the source document title
 - **{{source.path}}**: Directory path of the source document
 
-The rendered key is resolved from the workspace root, so `key_template = "{{slug}}"` creates the note at the root even when you link from a document in a subdirectory. To create the note next to the source document, start the template with `{{source.path}}/`:
-
-``` toml
-[actions.link_here]
-type = "link"
-title = "Link word here"
-key_template = "{{source.path}}/{{slug}}"
-```
+The rendered key is resolved relative to the source document's directory, as with extract, so `key_template = "{{slug}}"` creates the note next to the document you link from. `{{source.path}}` already names that directory, so starting the template with it repeats the folder.
 
 ## Key Collision Handling
 

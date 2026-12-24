@@ -267,16 +267,16 @@ fn link_word_with_collision() {
 }
 
 #[test]
-fn link_word_from_subdirectory_writes_relative_path() {
+fn link_word_from_subdirectory_creates_note_next_to_source() {
     let mut files = std::collections::HashMap::new();
     files.insert("d/1".to_string(), "# test\n\nword here\n".to_string());
 
     Fixture::with_options_and_client(files, link_config(), "", None).code_action(
         uri_from("d/1").to_code_action_params(2, "custom.link"),
         vec![
-            uri(2).to_create_file(),
-            uri(2).to_edit("# word\n"),
-            uri_from("d/1").to_edit("# test\n\n[word](../2) here\n"),
+            uri_from("d/2").to_create_file(),
+            uri_from("d/2").to_edit("# word\n"),
+            uri_from("d/1").to_edit("# test\n\n[word](2) here\n"),
         ]
         .to_workspace_edit()
         .to_code_action("Link word", "custom.link"),
@@ -284,7 +284,7 @@ fn link_word_from_subdirectory_writes_relative_path() {
 }
 
 #[test]
-fn link_word_from_subdirectory_writes_absolute_path() {
+fn link_word_from_subdirectory_writes_absolute_path_next_to_source() {
     let mut files = std::collections::HashMap::new();
     files.insert("d/1".to_string(), "# test\n\nword here\n".to_string());
 
@@ -294,9 +294,9 @@ fn link_word_from_subdirectory_writes_absolute_path() {
     Fixture::with_options_and_client(files, config, "", None).code_action(
         uri_from("d/1").to_code_action_params(2, "custom.link"),
         vec![
-            uri(2).to_create_file(),
-            uri(2).to_edit("# word\n"),
-            uri_from("d/1").to_edit("# test\n\n[word](/2) here\n"),
+            uri_from("d/2").to_create_file(),
+            uri_from("d/2").to_edit("# word\n"),
+            uri_from("d/1").to_edit("# test\n\n[word](/d/2) here\n"),
         ]
         .to_workspace_edit()
         .to_code_action("Link word", "custom.link"),
@@ -685,7 +685,7 @@ fn link_word_with_source_and_parent_template() {
 
     Fixture::with_options_and_client(
         files,
-        create_link_config("{{source.path}}/{{parent.title}}-{{title}}", None),
+        create_link_config("{{parent.title}}-{{title}}", None),
         "",
         None,
     )

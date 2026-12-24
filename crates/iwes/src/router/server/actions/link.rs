@@ -55,7 +55,10 @@ impl LinkAction {
             context.now(),
         );
 
-        ensure_unique_key(Key::name(&relative_key), context.graph())
+        ensure_unique_key(
+            Key::combine(&source_key.parent(), &relative_key),
+            context.graph(),
+        )
     }
 
     fn extract_selected_text(
