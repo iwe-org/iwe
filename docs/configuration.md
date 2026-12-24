@@ -354,8 +354,8 @@ Attach action parameters:
 
 - `type`: Must be `"attach"`
 - `title`: Display name in editor code actions
-- `key_template`: Template for target file key (supports `{{today}}` variable)
-- `document_template`: Template for new document content (supports `{{today}}` and `{{content}}` variables)
+- `key_template`: Template for target file key (supports `{{today}}` and `{{now}}` variables)
+- `document_template`: Template for new document content (supports `{{today}}`, `{{now}}` and `{{content}}` variables)
 
 ### Other Action Types
 
@@ -389,8 +389,8 @@ key_template = "{{id}}"
 
 **Attach Actions** support:
 
-- `{{today}}`: Current date formatted using `workspace.date_format` (for keys) or `markdown.date_format` (for content). Intended for date-only formatting.
-- `{{now}}`: Current date/time formatted using `workspace.time_format` (for keys) or `markdown.time_format` (for content). Falls back to `date_format` if `time_format` is not set. Intended for date+time formatting.
+- `{{today}}`: Current date formatted using `workspace.date_format` and `workspace.locale` (for keys) or the active format's `date_format` and `locale` — `markdown` or `djot` (for content). Intended for date-only formatting.
+- `{{now}}`: Current date/time formatted using `workspace.time_format` (for keys) or the active format's `time_format` (for content). Falls back to the matching `date_format` if `time_format` is not set. Intended for date+time formatting.
 - `{{content}}`: The content being attached
 
 **Transform Actions** support:

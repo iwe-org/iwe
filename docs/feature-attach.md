@@ -79,12 +79,17 @@ document_template = "# Meeting Notes - {{today}}\n\n{{content}}\n\n"
 
 ## Template Variables
 
-Attach actions support two template variables:
+Attach actions support these template variables:
 
 - `{{today}}`: Current date formatted using your configured date format
-  - In `key_template`: Uses `workspace.date_format` (default: `"%Y-%m-%d"`)
-  - In `document_template`: Uses `markdown.date_format` (default: `"%b %d, %Y"`)
-- `{{content}}`: The actual content being attached
+  - In `key_template`: Uses `workspace.date_format` (default: `"%Y-%m-%d"`) and `workspace.locale`
+  - In `document_template`: Uses the active format's options — `markdown.date_format` or `djot.date_format` (default: `"%b %d, %Y"`) and `markdown.locale` or `djot.locale`
+- `{{now}}`: Current date and time
+  - In `key_template`: Uses `workspace.time_format`, falling back to `workspace.date_format`
+  - In `document_template`: Uses `markdown.time_format` or `djot.time_format`, falling back to the matching `date_format`
+- `{{content}}`: The actual content being attached (only in `document_template`)
+
+The same rules apply in the editor code action, `iwe attach`, and the MCP `iwe_attach` tool.
 
 ## Editor Integration
 

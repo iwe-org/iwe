@@ -1,15 +1,13 @@
-use chrono::{DateTime, Local, Locale};
+use chrono::Locale;
 use diwe::config::Format;
 use diwe::config::LinkType as ConfigLinkType;
 use diwe::config::RefsPath;
 use diwe::config::WikiLinkPath;
 use liwe::model::Key;
 use liwe::model::key_index::KeyIndex;
-use liwe::operations::Changes;
-use minijinja::{Environment, context};
-use sanitize_filename::sanitize;
+use liwe::operations::{Changes, KeyFormatContext, ensure_unique_key, render_key_template};
 
-use super::{Action, ActionContext, ActionProvider, string_to_slug};
+use super::{Action, ActionContext, ActionProvider};
 use crate::router::server::extensions::utf16_to_byte_offset;
 
 pub struct LinkAction {
@@ -26,37 +24,38 @@ impl LinkAction {
         &self,
         context: &impl ActionContext,
         id: &str,
-        _parent_key: &str,
+        source_key: &Key,
+        line: usize,
         word: &str,
     ) -> Key {
-        let now: DateTime<Local> = context.now().into();
-        let formatted = now
-            .format_localized(&self.key_date_format, self.locale)
-            .to_string();
-        let slug = string_to_slug(word);
-
-        let relative_key = Environment::new()
-            .template_from_str(&self.key_template)
-            .expect("correct template")
-            .render(context! {
-                today => formatted,
-                id => id.to_string(),
-                title => sanitize(word),
-                slug => slug,
+        let parent_title = context
+            .get_node_id_at(source_key, line)
+            .and_then(|node_id| {
+                let tree = context.collect(source_key);
+                tree.enclosing_section_id(node_id)
+                    .and_then(|section_id| tree.find_id(section_id))
+                    .map(|section| section.node.plain_text())
             })
-            .expect("template to work");
+            .or_else(|| context.get_ref_text(source_key));
 
-        let base_key = Key::name(&relative_key);
+        let fmt_ctx = KeyFormatContext {
+            id,
+            title: word.to_string(),
+            parent_title,
+            parent_key: Some(source_key.parent()),
+            source_key,
+            source_title: context.get_ref_text(source_key),
+        };
 
-        std::iter::successors(Some((base_key.clone(), 1)), |(key, counter)| {
-            context.key_exists(key).then(|| {
-                let suffixed_name = format!("{}-{}", base_key, counter);
-                (Key::name(&suffixed_name), counter + 1)
-            })
-        })
-        .last()
-        .map(|(key, _)| key)
-        .unwrap_or(base_key)
+        let relative_key = render_key_template(
+            &self.key_template,
+            &self.key_date_format,
+            self.locale,
+            &fmt_ctx,
+            context.now(),
+        );
+
+        ensure_unique_key(Key::name(&relative_key), context.graph())
     }
 
     fn extract_selected_text(
@@ -204,7 +203,7 @@ impl ActionProvider for LinkAction {
                 .first()
                 .expect("to have one")
                 .to_string();
-            let new_key = self.format_target_key(&context, &id, &key.parent(), &word);
+            let new_key = self.format_target_key(&context, &id, &key, target_line, &word);
 
             let new_markdown = format!("# {}\n", word);
 

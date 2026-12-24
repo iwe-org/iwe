@@ -18,6 +18,7 @@ path = "src/lib.rs"
 
 [dependencies]
 liwe = { workspace = true, features = ["djot"] }
+chrono.workspace = true
 indoc.workspace = true
 serde.workspace = true
 serde_yaml.workspace = true

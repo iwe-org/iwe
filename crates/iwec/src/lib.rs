@@ -4,8 +4,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
+use std::time::SystemTime;
 
-use chrono::Local;
 use diwe::config::{
     ActionDefinition, CompletionOptions, Configuration, DEFAULT_KEY_DATE_FORMAT, MarkdownOptions,
     NoteTemplate, schemas_dir_in, workspace_path_in,
@@ -1359,13 +1359,7 @@ impl IweServer {
                     config.link_type.as_ref(),
                 )
             }
-            None => op_extract(
-                &graph,
-                &source_key,
-                section_id,
-                &config,
-                std::time::SystemTime::now(),
-            ),
+            None => op_extract(&graph, &source_key, section_id, &config, SystemTime::now()),
         }
         .map_err(op_error_to_mcp)?;
 
@@ -2141,39 +2135,25 @@ impl IweServer {
     }
 
     fn render_key_template(&self, template: &str) -> Result<String, String> {
-        let now = Local::now();
-        let date_format = self
-            .config
-            .workspace
-            .date_format
-            .as_deref()
-            .unwrap_or(DEFAULT_KEY_DATE_FORMAT);
-        let formatted = now.format(date_format).to_string();
+        let dates = self.config.template_dates(SystemTime::now());
         Environment::new()
             .template_from_str(template)
             .map_err(|e| format!("invalid key template: {}", e))?
             .render(context! {
-                today => &formatted,
-                now => &formatted,
+                today => &dates.key_today,
+                now => &dates.key_now,
             })
             .map_err(|e| format!("key template rendering failed: {}", e))
     }
 
     fn render_document_template(&self, template: &str, content: &str) -> Result<String, String> {
-        let now = Local::now();
-        let date_format = self
-            .config
-            .markdown
-            .date_format
-            .as_deref()
-            .unwrap_or("%b %d, %Y");
-        let formatted = now.format(date_format).to_string();
+        let dates = self.config.template_dates(SystemTime::now());
         Environment::new()
             .template_from_str(template)
             .map_err(|e| format!("invalid document template: {}", e))?
             .render(context! {
-                today => &formatted,
-                now => &formatted,
+                today => &dates.content_today,
+                now => &dates.content_now,
                 content => content,
             })
             .map_err(|e| format!("document template rendering failed: {}", e))

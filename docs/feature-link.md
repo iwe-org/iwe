@@ -127,12 +127,29 @@ The link action supports two modes:
 
 ## Template Variables
 
-Link actions support several template variables:
+Link actions support the same template variables as [extract](feature-extract.md):
 
 - **{{id}}**: Auto-generated unique numeric ID
 - **{{slug}}**: Slugified version of the text (lowercase, hyphens instead of spaces)
 - **{{title}}**: Sanitized version of the text (safe for filenames)
-- **{{today}}**: Current date formatted using your configured date format from `workspace.date_format` (default: `"%Y-%m-%d"`)
+- **{{today}}**: Current date formatted using your configured date format from `workspace.date_format` (default: `"%Y-%m-%d"`) and `workspace.locale`
+- **{{parent.title}}**: Title of the section that contains the text, or the source document title when the text is outside any section
+- **{{parent.slug}}**: Slugified version of `{{parent.title}}`
+- **{{parent.key}}**: Directory of the source document
+- **{{source.key}}**: Full key of the source document
+- **{{source.file}}**: Filename portion of the source document key
+- **{{source.title}}**: Title (first header) of the source document
+- **{{source.slug}}**: Slugified version of the source document title
+- **{{source.path}}**: Directory path of the source document
+
+The rendered key is resolved from the workspace root, so `key_template = "{{slug}}"` creates the note at the root even when you link from a document in a subdirectory. To create the note next to the source document, start the template with `{{source.path}}/`:
+
+``` toml
+[actions.link_here]
+type = "link"
+title = "Link word here"
+key_template = "{{source.path}}/{{slug}}"
+```
 
 ## Key Collision Handling
 

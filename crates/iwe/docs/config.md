@@ -254,7 +254,11 @@ type.
 - `attach`: link the content under the cursor into another document,
   creating it from a template when missing. Fields: `key_template`,
   `document_template`. Template variables: `{{today}}`, `{{now}}`,
-  `{{content}}`.
+  `{{content}}`. In `key_template`, `{{today}}` and `{{now}}` use
+  `workspace.date_format` and `workspace.time_format`; in
+  `document_template` they use the active format's (`markdown` or `djot`)
+  `date_format` and `time_format`. `{{now}}` falls back to `date_format`
+  when `time_format` is unset.
 - `sort`: sort the list under the cursor. Field: `reverse` (optional bool).
 - `inline`: inline the referenced document at the cursor. Fields:
   `inline_type` (`"section"` or `"quote"`), `keep_target` (optional bool —
@@ -271,7 +275,11 @@ The `extract`, `extract_all`, and `link` key templates support `{{title}}`,
 `{{slug}}`, `{{today}}`, `{{id}}`, plus `{{parent.title}}`,
 `{{parent.slug}}`, `{{parent.key}}` and `{{source.key}}`,
 `{{source.title}}`, `{{source.slug}}`, `{{source.path}}`,
-`{{source.file}}`.
+`{{source.file}}`. `extract` and `extract_all` resolve the rendered key
+relative to the source document's directory; `link` resolves it from the
+workspace root (start the template with `{{source.path}}/` to keep the new
+document next to the source). For `link`, `{{parent.title}}` is the section
+that contains the text.
 
 ```toml
 [actions.today]

@@ -9,6 +9,7 @@ use std::env;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::Command as ProcessCommand;
+use std::time::SystemTime;
 
 use clap::{Args, CommandFactory, Parser, Subcommand};
 use clap_complete::generate;
@@ -18,7 +19,7 @@ mod help;
 use itertools::Itertools;
 
 use diwe::config::{
-    ActionDefinition, Configuration, IWE_MARKER, InlineType, LinkType, load_config,
+    ActionDefinition, Configuration, IWE_MARKER, InlineType, LinkType, TemplateDates, load_config,
 };
 use diwe::fs::{key_escapes_workspace, workspace_document_path, write_file_if_changed};
 use diwe::schema::{
@@ -3590,7 +3591,7 @@ fn extract_command(args: Extract) {
             &source_key,
             section_id,
             &extract_config,
-            std::time::SystemTime::now(),
+            SystemTime::now(),
         ),
     };
 
@@ -4261,11 +4262,12 @@ fn parse_set_assignment(s: &str) -> Result<(String, serde_yaml::Value), String> 
 #[tracing::instrument(level = "debug")]
 fn attach_command(args: Attach) {
     let config = get_configuration();
+    let dates = config.template_dates(SystemTime::now());
 
     if args.list {
         for (name, action) in &config.actions {
             if let ActionDefinition::Attach(a) = action {
-                let target = match render_key_template(&a.key_template) {
+                let target = match render_attach_key(&a.key_template, &dates) {
                     Ok(target) => target,
                     Err(e) => {
                         eprintln!("Error: action '{}': {}", name, e);
@@ -4312,7 +4314,7 @@ fn attach_command(args: Attach) {
             }
         };
 
-        let target_key_str = match render_key_template(&attach.key_template) {
+        let target_key_str = match render_attach_key(&attach.key_template, &dates) {
             Ok(target) => target,
             Err(e) => {
                 eprintln!("Error: action '{}': {}", action_name, e);
@@ -4326,7 +4328,7 @@ fn attach_command(args: Attach) {
                 AttachTarget::AlreadyAttached => continue,
                 AttachTarget::Update(content) => (content, false),
                 AttachTarget::Create(body) => {
-                    match render_document_template(&attach.document_template, &body, &config) {
+                    match render_attach_document(&attach.document_template, &body, &dates) {
                         Ok(content) => (content, true),
                         Err(e) => {
                             eprintln!("Error: action '{}': {}", action_name, e);
@@ -4377,41 +4379,30 @@ fn attach_command(args: Attach) {
     }
 }
 
-fn render_key_template(template: &str) -> Result<String, String> {
-    use chrono::Local;
+fn render_attach_key(template: &str, dates: &TemplateDates) -> Result<String, String> {
     use minijinja::{Environment, context};
-    let now = Local::now();
-    let formatted = now.format("%Y-%m-%d").to_string();
     Environment::new()
         .template_from_str(template)
         .map_err(|e| format!("invalid key template: {}", e))?
         .render(context! {
-            today => &formatted,
-            now => &formatted,
+            today => &dates.key_today,
+            now => &dates.key_now,
         })
         .map_err(|e| format!("key template rendering failed: {}", e))
 }
 
-fn render_document_template(
+fn render_attach_document(
     template: &str,
     content: &str,
-    config: &Configuration,
+    dates: &TemplateDates,
 ) -> Result<String, String> {
-    use chrono::Local;
     use minijinja::{Environment, context};
-    let now = Local::now();
-    let date_format = config
-        .markdown
-        .date_format
-        .as_deref()
-        .unwrap_or("%b %d, %Y");
-    let formatted = now.format(date_format).to_string();
     Environment::new()
         .template_from_str(template)
         .map_err(|e| format!("invalid document template: {}", e))?
         .render(context! {
-            today => &formatted,
-            now => &formatted,
+            today => &dates.content_today,
+            now => &dates.content_now,
             content => content,
         })
         .map_err(|e| format!("document template rendering failed: {}", e))

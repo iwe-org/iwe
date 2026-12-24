@@ -1,17 +1,16 @@
 use std::collections::BTreeMap;
 use std::io::{self, Read, Write};
 use std::path::PathBuf;
+use std::time::SystemTime;
 
-use chrono::Local;
 use minijinja::Environment;
 use minijinja::value::{Serde, Value as TemplateValue};
 use rand::distr::{Alphanumeric, SampleString};
 use rand::rng;
 
-use diwe::config::{Configuration, DEFAULT_KEY_DATE_FORMAT, NoteTemplate};
+use diwe::config::{Configuration, NoteTemplate};
 use diwe::fs::{key_escapes_workspace, path_crosses_symlink};
 use liwe::graph::Graph;
-use liwe::locale::get_locale;
 use liwe::model::{
     Frontmatter, Key, prepend_frontmatter, split_raw_frontmatter, strip_doc_extension,
 };
@@ -204,48 +203,7 @@ impl<'a> DocumentCreator<'a> {
             })
             .ok_or_else(|| format!("Template '{}' not found in configuration", template_name))?;
 
-        let key_date_format = self
-            .config
-            .workspace
-            .date_format
-            .clone()
-            .unwrap_or_else(|| DEFAULT_KEY_DATE_FORMAT.to_string());
-
-        let format_options = self.config.format_options();
-
-        let content_date_format = format_options
-            .date_format()
-            .unwrap_or("%b %d, %Y")
-            .to_string();
-
-        let key_time_format = self
-            .config
-            .workspace
-            .time_format
-            .clone()
-            .unwrap_or_else(|| key_date_format.clone());
-
-        let content_time_format = format_options
-            .time_format()
-            .map(|format| format.to_string())
-            .unwrap_or_else(|| content_date_format.clone());
-
-        let key_locale = get_locale(self.config.workspace.locale.as_deref());
-        let content_locale = get_locale(format_options.locale());
-
-        let now = Local::now();
-        let key_today = now
-            .format_localized(&key_date_format, key_locale)
-            .to_string();
-        let content_today = now
-            .format_localized(&content_date_format, content_locale)
-            .to_string();
-        let key_now = now
-            .format_localized(&key_time_format, key_locale)
-            .to_string();
-        let content_now = now
-            .format_localized(&content_time_format, content_locale)
-            .to_string();
+        let dates = self.config.template_dates(SystemTime::now());
 
         let slug = string_to_slug(&scalar_text(options.variables.get(TITLE_VARIABLE)));
         let id = generate_random_id();
@@ -259,13 +217,25 @@ impl<'a> DocumentCreator<'a> {
             }
             None => render_template(
                 &template.key_template,
-                &template_context(&options.variables, &slug, &key_today, &key_now, &id),
+                &template_context(
+                    &options.variables,
+                    &slug,
+                    &dates.key_today,
+                    &dates.key_now,
+                    &id,
+                ),
             )?,
         };
 
         let document_content = render_template(
             &template.document_template,
-            &template_context(&options.variables, &slug, &content_today, &content_now, &id),
+            &template_context(
+                &options.variables,
+                &slug,
+                &dates.content_today,
+                &dates.content_now,
+                &id,
+            ),
         )?;
 
         let document_content = prepend_frontmatter(options.frontmatter, &document_content)?;

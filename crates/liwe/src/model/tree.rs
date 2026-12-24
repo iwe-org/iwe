@@ -689,6 +689,16 @@ impl Tree {
             .and_then(|child| child.get_surrounding_section_id(id))
     }
 
+    pub fn enclosing_section_id(&self, id: NodeId) -> Option<NodeId> {
+        if !self.contains(id) {
+            return None;
+        }
+        self.children
+            .iter()
+            .find_map(|child| child.enclosing_section_id(id))
+            .or_else(|| self.is_section().then_some(self.id))
+    }
+
     pub fn extraction_parent_id(&self, id: NodeId) -> Option<NodeId> {
         self.get_surrounding_section_id(id)
             .or_else(|| self.parent_of(id).then_some(self.id))

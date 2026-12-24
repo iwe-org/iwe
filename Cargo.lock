@@ -748,6 +748,7 @@ name = "diwe"
 version = "0.40.0"
 dependencies = [
  "bm25",
+ "chrono",
  "crossbeam-channel",
  "csv",
  "deunicode",
