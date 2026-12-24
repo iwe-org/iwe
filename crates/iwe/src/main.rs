@@ -3360,9 +3360,11 @@ fn delete_command(args: Delete) {
         std::process::exit(2);
     });
 
+    let keys_mode = args.format == MutationFormat::Keys || args.keys_legacy;
+
     if targets.is_empty() {
-        if !args.quiet {
-            eprintln!("No documents matched");
+        if !args.quiet && !keys_mode {
+            println!("No documents matched");
         }
         return;
     }
@@ -3375,8 +3377,6 @@ fn delete_command(args: Delete) {
     if args.strict {
         gate_pending(&config, &pending_from_changes(&combined));
     }
-
-    let keys_mode = args.format == MutationFormat::Keys || args.keys_legacy;
 
     if keys_mode {
         for key in combined.affected_keys() {
@@ -3417,8 +3417,13 @@ fn delete_command(args: Delete) {
 }
 
 fn resolve_delete_targets(args: &Delete, graph: &Graph) -> Vec<Key> {
+    let key = args.key.as_ref().or(args.key_flag.as_ref());
+    if key.is_none() && args.filter.is_none() {
+        eprintln!("Error: provide a KEY (positional or -k) or --filter");
+        std::process::exit(1);
+    }
     let mut targets: Vec<Key> = Vec::new();
-    if let Some(k) = args.key.as_ref().or(args.key_flag.as_ref()) {
+    if let Some(k) = key {
         targets.push(graph.resolve_existing_key(k));
     }
     if let Some(expr) = &args.filter {
@@ -3428,10 +3433,6 @@ fn resolve_delete_targets(args: &Delete, graph: &Graph) -> Vec<Key> {
         });
         let matched = liwe::query::evaluate(&filter, graph);
         targets.extend(matched);
-    }
-    if targets.is_empty() {
-        eprintln!("Error: provide a KEY (positional or -k) or --filter");
-        std::process::exit(1);
     }
     targets.sort();
     targets.dedup();

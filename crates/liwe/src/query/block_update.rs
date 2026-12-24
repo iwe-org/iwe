@@ -213,15 +213,19 @@ impl std::fmt::Display for EvalError {
                 expected,
                 actual,
                 documents,
-            } => write!(
-                f,
-                "{} expects {}, matched {}\n{}\n\
-                 hint: adjust the filter or raise expect",
-                op,
-                fmt_expect(expected, "document"),
-                actual,
-                docs_str(documents)
-            ),
+            } => {
+                writeln!(
+                    f,
+                    "{} expects {}, matched {}",
+                    op,
+                    fmt_expect(expected, "document"),
+                    actual
+                )?;
+                if !documents.is_empty() {
+                    writeln!(f, "{}", docs_str(documents))?;
+                }
+                write!(f, "hint: adjust the filter or raise expect")
+            }
             EvalError::UnparsedFrontmatter { documents } => write!(
                 f,
                 "frontmatter could not be parsed, fix it before changing its fields\n{}",

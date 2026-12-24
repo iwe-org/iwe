@@ -44,7 +44,7 @@ iwe delete --filter 'status: draft' --strict --expect '{ max: 5 }'
 
 ## How it works
 
-1. **Resolve the target set** — positional `KEY` and `--filter` matches are unioned, deduplicated, and sorted.
+1. **Resolve the target set** — positional `KEY` and `--filter` matches are unioned, deduplicated, and sorted. A filter that matches nothing is not an error: after the `--expect` guard is checked against `0`, `delete` prints `No documents matched` (nothing with `-f keys` or `--quiet`), writes nothing, and exits 0.
 2. **Delete the document files** — every target is removed from the filesystem.
 3. **Remove inclusion links** — [Inclusion Links](inclusion-links.md) pointing at any deleted document are dropped.
 4. **Convert inline references** — inline links to deleted documents become plain text (link text is preserved).

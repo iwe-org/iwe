@@ -556,3 +556,81 @@ fn document_expect_violation_fails_a_dry_run() {
         "}
     );
 }
+
+#[test]
+fn filter_matching_nothing_passes_expect_zero() {
+    let temp_dir = setup_workspace_with_docs(vec![("a", "# Alpha")]);
+    let temp_path = temp_dir.path();
+
+    let output = run_delete_command(
+        temp_path,
+        &["--filter", "status: draft", "--strict", "--expect", "0"],
+    );
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "No documents matched\n"
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+    assert_eq!(read_to_string(temp_path.join("a.md")).unwrap(), "# Alpha");
+}
+
+#[test]
+fn filter_matching_nothing_fails_expect_one() {
+    let temp_dir = setup_workspace_with_docs(vec![("a", "# Alpha")]);
+    let temp_path = temp_dir.path();
+
+    let output = run_delete_command(temp_path, &["--filter", "status: draft", "--expect", "1"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr),
+        "error: delete expects 1 document, matched 0\nhint: adjust the filter or raise expect\n"
+    );
+    assert!(temp_path.join("a.md").exists());
+}
+
+#[test]
+fn filter_matching_nothing_reports_no_matches() {
+    let temp_dir = setup_workspace_with_docs(vec![("a", "# Alpha")]);
+    let temp_path = temp_dir.path();
+
+    let output = run_delete_command(temp_path, &["--filter", "status: draft"]);
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "No documents matched\n"
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+
+    let dry_run = run_delete_command(temp_path, &["--filter", "status: draft", "--dry-run"]);
+    assert_eq!(dry_run.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&dry_run.stdout),
+        "No documents matched\n"
+    );
+
+    let keys = run_delete_command(temp_path, &["--filter", "status: draft", "-f", "keys"]);
+    assert_eq!(keys.status.code(), Some(0));
+    assert_eq!(String::from_utf8_lossy(&keys.stdout), "");
+
+    let quiet = run_delete_command(temp_path, &["--filter", "status: draft", "--quiet"]);
+    assert_eq!(quiet.status.code(), Some(0));
+    assert_eq!(String::from_utf8_lossy(&quiet.stdout), "");
+
+    assert!(temp_path.join("a.md").exists());
+}
+
+#[test]
+fn delete_without_key_or_filter_fails() {
+    let temp_dir = setup_workspace_with_docs(vec![("a", "# Alpha")]);
+    let temp_path = temp_dir.path();
+
+    let output = run_delete_command(temp_path, &[]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr),
+        "Error: provide a KEY (positional or -k) or --filter\n"
+    );
+    assert!(temp_path.join("a.md").exists());
+}
