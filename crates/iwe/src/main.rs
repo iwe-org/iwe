@@ -3453,13 +3453,19 @@ fn get_extract_config(
         std::process::exit(1);
     }
 
-    for action in config.actions.values() {
-        if let ActionDefinition::Extract(extract) = action {
-            return (extract.key_template.clone(), extract.link_type.clone());
-        }
-    }
+    let default_extract = config
+        .actions
+        .iter()
+        .filter_map(|(name, action)| match action {
+            ActionDefinition::Extract(extract) => Some((name, extract)),
+            _ => None,
+        })
+        .min_by_key(|(name, _)| *name);
 
-    ("{{slug}}".to_string(), Some(LinkType::Markdown))
+    match default_extract {
+        Some((_, extract)) => (extract.key_template.clone(), extract.link_type.clone()),
+        None => ("{{slug}}".to_string(), Some(LinkType::Markdown)),
+    }
 }
 
 fn get_inline_config(

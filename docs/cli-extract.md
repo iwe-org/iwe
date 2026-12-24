@@ -78,7 +78,7 @@ The `--action` flag uses extraction settings from `.iwe/config.toml`:
 extract = { type = "extract", title = "Extract", key_template = "{{slug}}", link_type = "markdown" }
 ```
 
-Without `--action`, the command uses the first `extract` action found in config, or defaults to:
+Without `--action`, the command uses the `extract` action from config. When several `extract` actions are configured, it uses the one whose name sorts first. With no `extract` action, it defaults to:
 
 - `key_template = "{{slug}}"` - URL-friendly version of the section title
 - `link_type = "markdown"` - Standard markdown links

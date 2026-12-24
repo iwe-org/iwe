@@ -6,4 +6,5 @@ parent, before the parent's first subsection. Use --list
 to show all sections with their block numbers, then use --section or
 --block to select which section to extract. Use --new-key to choose the
 key of the extracted document; otherwise it comes from the action's
-key_template.
+key_template. Without --action, the extract action whose name sorts
+first is used.

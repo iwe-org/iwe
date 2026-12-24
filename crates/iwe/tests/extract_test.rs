@@ -742,3 +742,59 @@ fn test_extract_section_with_empty_slug_fails() {
     entries.sort();
     assert_eq!(entries, vec![".iwe", "main.md"]);
 }
+
+#[test]
+fn test_extract_without_action_uses_lowest_named_extract_action() {
+    for _ in 0..8 {
+        let temp_dir = setup_workspace_with_docs(vec![("main", TWO_SECTIONS)]);
+        let temp_path = temp_dir.path();
+        write(
+            temp_path.join(".iwe").join("config.toml"),
+            indoc! {r#"
+                [markdown]
+                refs_extension = ""
+
+                [actions.extract-c]
+                type = "extract"
+                title = "Extract C"
+                key_template = "third/{{slug}}"
+                link_type = "markdown"
+
+                [actions.extract-a]
+                type = "extract"
+                title = "Extract A"
+                key_template = "first/{{slug}}"
+                link_type = "markdown"
+
+                [actions.extract-b]
+                type = "extract"
+                title = "Extract B"
+                key_template = "second/{{slug}}"
+                link_type = "markdown"
+            "#},
+        )
+        .expect("Should write config");
+
+        let output = run_extract_command(temp_path, &["main", "--section", "Section A"]);
+        assert!(output.status.success());
+        assert_eq!(
+            String::from_utf8(output.stdout).unwrap(),
+            indoc! {"
+                Extracting section 'Section A' to 'first/section-a'
+                Done
+            "}
+        );
+        assert_eq!(
+            read_to_string(temp_path.join("main.md")).unwrap(),
+            indoc! {"
+                # Main Title
+
+                [Section A](first/section-a)
+
+                ## Section B
+
+                Content B
+            "}
+        );
+    }
+}
