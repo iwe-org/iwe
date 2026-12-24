@@ -422,6 +422,7 @@ The following flags pre-date the query language and remain accepted as hidden al
 | `--not-in KEY`     | `--filter '$nor: [{ $includedBy: KEY }]'`                                   |
 | `--refs-to KEY`    | `--references KEY` (legacy semantics: ORs `$includes` and `$references`)    |
 | `--refs-from KEY`  | `--referenced-by KEY` (legacy semantics: ORs `$includedBy` and `$referencedBy`) |
+| `--roots`          | `--filter '$includedBy: { $size: 0 }'`                                      |
 
 `-d` / `-c` / `-l` keep their legacy **`0` = off** meaning — they never expressed unbounded, whereas the `--expand-*` flags treat `0` as the unbounded sentinel. Passing a legacy alias together with the `--expand-*` flag for the same direction (e.g. `-d` and `--expand-includes`) is an error.
 

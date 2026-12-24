@@ -2948,6 +2948,7 @@ fn apply_roots(base: Option<Filter>, roots: bool, graph: &Graph) -> Option<Filte
     if !roots {
         return base;
     }
+    eprintln!("warning: --roots is deprecated; use --filter '$includedBy: {{ $size: 0 }}'");
     let roots_filter = Filter::Key(liwe::query::KeyOp::In(graph.root_keys()));
     Some(match base {
         Some(f) => Filter::And(vec![f, roots_filter]),

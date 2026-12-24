@@ -1682,6 +1682,7 @@ These flags predate the language and remain accepted on the commands they origin
 | `--not-in KEY` | `$nor: [{ $includedBy: KEY }]` (scalar shorthand) |
 | `--refs-to KEY` | `$or: [{ $includes: KEY }, { $references: KEY }]` (scalar shorthand; legacy mixed-edge) |
 | `--refs-from KEY` | `$or: [{ $includedBy: KEY }, { $referencedBy: KEY }]` (scalar shorthand; legacy mixed-edge) |
+| `--roots` | `$includedBy: { $size: 0 }` |
 | `--keys` (on `delete`, `rename`, `extract`, `inline`) | `-f keys` |
 | `-d, --depth N` (on `retrieve`) | `--expand-includes N` (legacy `0` = off, not unbounded) |
 | `-c, --context N` (on `retrieve`) | `--expand-included-by N` (legacy `0` = off) |

@@ -104,7 +104,7 @@ iwe find                           # list all documents
 iwe find --fuzzy project           # fuzzy match on title and key
 iwe find --lexical "search query"  # full-text match on title and body
 iwe find --filter 'status: draft'  # frontmatter filter
-iwe find --roots                   # only root documents (no incoming refs)
+iwe find --filter '$includedBy: { $size: 0 }'  # only root documents (no incoming inclusion links)
 iwe find --references project      # documents that link to "project"
 iwe find --referenced-by project   # documents "project" links to
 iwe find -l 10                     # limit results
@@ -115,7 +115,6 @@ Options:
 - `--fuzzy <QUERY>` - fuzzy match on document title and key
 - `--lexical <QUERY>` - full-text (BM25) match on title and body
 - `--filter <EXPR>` - filter expression (inline YAML)
-- `--roots` - only root documents (no incoming inclusion links)
 - `--references <KEY>` - documents that reference this key
 - `--referenced-by <KEY>` - documents this key references
 - `-l, --limit <N>` - maximum results (0 = unlimited)

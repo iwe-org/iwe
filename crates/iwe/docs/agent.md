@@ -62,7 +62,7 @@ iwe find --lexical "<distinctive terms>" --limit 5 --project 'key=$key,title=$ti
 - **A2 Partial identity:** fuzzy title/key fragment, limit 1–5.
 - **A3 Body concept:** lexical nouns and compact projection.
 - **A4 Typed cohort:** Semantic entity class (project/task/person/meeting) means `type`; combine its filter with lexical terms.
-- **A5 Roots:** roots selector for flat entry-point list; use tree only when hierarchy is requested.
+- **A5 Roots:** `--filter '$includedBy: { $size: 0 }'` for flat entry-point list; use tree only when hierarchy is requested.
 - **A6 Inclusion neighborhood:** included-by for descendants, includes for containers; positive depth.
 - **A7 Reference neighborhood:** for known anchors, query them directly and add relationship fields in one call, for example `iwe find --key <key> --key <key> --limit 2 --add-fields 'references=$references,referencedBy=$referencedBy,includes=$includes,includedBy=$includedBy' --format json`. Direction is literal: references current→target; referencedBy source→current; includes current→child; includedBy parent→current. For a relationship-only request, explain only this graph picture and stop; do not lexical-search or retrieve bodies.
 - **A8 Unknown source plus known heading:** combine descriptor and heading in one lexical query, limit 1, project key/title, use `--blocks '{ $header: "<heading>" }'`. Never query the descriptor or heading alone; never project `$blocks`.

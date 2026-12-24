@@ -158,3 +158,4 @@ The following flags pre-date the query language and remain accepted for backward
 | `--not-in KEY`     | `--filter '$nor: [{ $includedBy: KEY }]'`                                   |
 | `--refs-to KEY`    | `--references KEY` (legacy semantics: ORs `$includes` and `$references`)    |
 | `--refs-from KEY`  | `--referenced-by KEY` (legacy semantics: ORs `$includedBy` and `$referencedBy`) |
+| `--roots`          | `--filter '$includedBy: { $size: 0 }'`                                      |

@@ -241,7 +241,7 @@ iwe find --lexical "session token"
 iwe find --fuzzy auth --filter 'status: draft'
 
 # Roots — documents with no incoming inclusion edges
-iwe find --filter '$nor: [{ $includedBy: { match: {} } }]'
+iwe find --filter '$includedBy: { $size: 0 }'
 
 # Limit
 iwe find --limit 10
@@ -274,7 +274,7 @@ The following flags pre-date the query language and remain accepted for backward
 | `--not-in KEY`     | `--filter '$nor: [{ $includedBy: KEY }]'`                                   |
 | `--refs-to KEY`    | `--references KEY` (legacy semantics: ORs `$includes` and `$references`)    |
 | `--refs-from KEY`  | `--referenced-by KEY` (legacy semantics: ORs `$includedBy` and `$referencedBy`) |
-| `--roots`          | `--filter '$nor: [{ $includedBy: { match: {} } }]'`                         |
+| `--roots`          | `--filter '$includedBy: { $size: 0 }'`                                      |
 
 ## Technical notes
 

@@ -21,9 +21,10 @@ iwe schema validate [OPTIONS]
 | `--included-by <KEY[:DEPTH]>`   | `$includedBy` anchor. Repeatable; anchors are ANDed.                    | none       |
 | `--references <KEY[:DIST]>`     | `$references` anchor. Repeatable; anchors are ANDed.                    | none       |
 | `--referenced-by <KEY[:DIST]>`  | `$referencedBy` anchor. Repeatable; anchors are ANDed.                  | none       |
-| `--roots`                       | Only documents with no incoming inclusion edges                         | false      |
 | `--max-depth <N>`               | Default depth for inclusion anchor flags without a colon-suffix. `0` = unbounded. | 1          |
 | `--max-distance <N>`            | Default distance for reference anchor flags without a colon-suffix. `0` = unbounded. | 1          |
+
+The deprecated `--roots` flag still works and prints `warning: --roots is deprecated; use --filter '$includedBy: { $size: 0 }'` to stderr; use that filter instead.
 
 The `--project` and `--add-fields` flags accepted by `find` and `tree` do not apply here -- schema operates on raw frontmatter.
 
@@ -119,7 +120,7 @@ iwe schema validate [OPTIONS]
 | `-k, --key <KEY>`       | Match by document key. Repeatable.                         | none    |
 | `--explain`             | Print the binding trace — which section or block bound to which schema entry — instead of validating. | false   |
 
-The same structural anchor flags as `iwe schema` (`--includes`, `--included-by`, `--references`, `--referenced-by`, `--roots`, `--max-depth`, `--max-distance`) also apply; with no selector, every document is checked.
+The same structural anchor flags as `iwe schema` (`--includes`, `--included-by`, `--references`, `--referenced-by`, `--max-depth`, `--max-distance`) also apply; with no selector, every document is checked.
 
 `--explain` prints, for each selected document and bound schema, the document's sections and blocks with the schema entry each one binds to:
 

@@ -1925,9 +1925,13 @@ fn test_find_roots_flag() {
     )
     .unwrap();
 
-    let (stdout, _, success) = run_iwe(dir.path(), &["--roots", "-f", "keys"]);
+    let (stdout, stderr, success) = run_iwe(dir.path(), &["--roots", "-f", "keys"]);
     assert!(success);
     assert_eq!(stdout, "root\nstandalone\n");
+    assert_eq!(
+        stderr,
+        "warning: --roots is deprecated; use --filter '$includedBy: { $size: 0 }'\n"
+    );
 }
 
 #[test]
