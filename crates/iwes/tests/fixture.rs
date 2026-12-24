@@ -499,11 +499,25 @@ impl Fixture {
         Self::with_options_and_client(from_indoc(indoc), Configuration::default(), client, None)
     }
 
+    pub fn with_flat_document_symbols(indoc: &str) -> Fixture {
+        Self::start(from_indoc(indoc), Configuration::default(), "", None, false)
+    }
+
     pub fn with_options_and_client(
+        state: HashMap<String, String>,
+        configuration: Configuration,
+        lsp_client_name: &str,
+        override_now: Option<SystemTime>,
+    ) -> Fixture {
+        Self::start(state, configuration, lsp_client_name, override_now, true)
+    }
+
+    fn start(
         state: HashMap<String, String>,
         mut configuration: Configuration,
         lsp_client_name: &str,
         override_now: Option<SystemTime>,
+        hierarchical_document_symbols: bool,
     ) -> Fixture {
         configuration
             .workspace
@@ -524,6 +538,7 @@ impl Fixture {
                             Some(state.clone())
                         },
                         client_name,
+                        hierarchical_document_symbols,
                         sequential_ids: Some(true),
                         base_path: server_base_path(),
                         configuration,
@@ -563,6 +578,7 @@ impl Fixture {
                     ServerParams {
                         state: None,
                         client_name: Some(String::new()),
+                        hierarchical_document_symbols: true,
                         sequential_ids: Some(true),
                         base_path,
                         configuration: Configuration::default(),

@@ -1,7 +1,6 @@
 use extend::ext;
 use itertools::Itertools;
 use liwe::graph::path::NodePath;
-use liwe::model::node::NodePointer;
 use lsp_types::*;
 
 use liwe::graph::GraphContext;
@@ -309,53 +308,6 @@ pub impl NodePath {
             .rev()
             .collect_vec()
             .join(" • ")
-    }
-
-    fn nested_render(&self, context: impl GraphContext) -> String {
-        let last = self
-            .ids()
-            .last()
-            .map(|id| context.get_text(*id).trim().to_string())
-            .unwrap();
-
-        self.ids()
-            .iter()
-            .skip(1)
-            .map(|_| "  ")
-            .collect_vec()
-            .join("")
-            + &last
-    }
-
-    #[allow(deprecated)]
-    fn to_nested_symbol(
-        &self,
-        context: impl GraphContext,
-        base_path: &BasePath,
-    ) -> Option<SymbolInformation> {
-        let target = self.target()?;
-        let line = context.node_line_number(target).unwrap_or(0);
-
-        Some(SymbolInformation {
-            name: self.nested_render(context),
-            kind: SymbolKind::OBJECT,
-            deprecated: None,
-            tags: None,
-            location: Location {
-                uri: base_path.key_to_url(&context.node(target).node_key()),
-                range: Range::new(
-                    Position {
-                        line: (line as u32),
-                        character: 0,
-                    },
-                    Position {
-                        line: (line as u32) + 1,
-                        character: 0,
-                    },
-                ),
-            },
-            container_name: None,
-        })
     }
 }
 

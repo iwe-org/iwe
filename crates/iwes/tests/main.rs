@@ -9,6 +9,7 @@ mod custom_actions_test;
 mod delete_test;
 mod did_change_test;
 mod did_save_test;
+mod document_symbol_test;
 mod extract_all_test;
 mod extract_test;
 mod folding_range_test;
