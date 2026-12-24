@@ -3857,7 +3857,7 @@ fn update_command(args: Update) {
     let mutation_mode =
         !args.set.is_empty() || !args.unset.is_empty() || !args.block_edits().is_empty();
 
-    if body_mode && mutation_mode {
+    if body_mode && (mutation_mode || args.filter.is_some()) {
         eprintln!("error: --content cannot be combined with mutation flags");
         std::process::exit(1);
     }
