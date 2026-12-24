@@ -326,3 +326,52 @@ fn run_attach(work_dir: &std::path::Path, args: &[&str]) -> std::process::Output
 
     command.output().expect("Failed to execute iwe attach")
 }
+
+#[test]
+fn attach_list_prints_actions_sorted_by_name() {
+    let temp_dir = TempDir::new().expect("Failed to create temp directory");
+    let temp_path = temp_dir.path();
+    create_dir_all(temp_path.join(".iwe")).expect("Failed to create .iwe directory");
+    write(
+        temp_path.join(".iwe").join("config.toml"),
+        indoc! {r#"
+            [markdown]
+            refs_extension = ""
+
+            [actions.gamma]
+            type = "attach"
+            title = "Gamma"
+            key_template = "gamma-target"
+            document_template = "{{content}}"
+
+            [actions.alpha]
+            type = "attach"
+            title = "Alpha"
+            key_template = "alpha-target"
+            document_template = "{{content}}"
+
+            [actions.delta]
+            type = "sort"
+            title = "Delta"
+
+            [actions.beta]
+            type = "attach"
+            title = "Beta"
+            key_template = "beta-target"
+            document_template = "{{content}}"
+        "#},
+    )
+    .expect("Should write config");
+
+    let output = run_attach(temp_path, &["--list"]);
+
+    assert!(
+        output.status.success(),
+        "attach --list should succeed: stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "alpha\tAlpha\talpha-target\nbeta\tBeta\tbeta-target\ngamma\tGamma\tgamma-target\n"
+    );
+}

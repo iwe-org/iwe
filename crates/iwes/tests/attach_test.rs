@@ -3,6 +3,7 @@ use std::time::SystemTime;
 use chrono::{Local, TimeZone};
 use diwe::config::{ActionDefinition, Attach, Configuration};
 use indoc::indoc;
+use lsp_types::{CodeActionKind, request::CodeActionRequest};
 
 fn fixed_now() -> SystemTime {
     Local
@@ -453,4 +454,46 @@ fn attach_inline_link_no_action_outside_link() {
         configuration,
     )
     .no_code_action(uri(1).to_code_action_params_at_position(2, 5, "custom.attach"));
+}
+
+#[test]
+fn attach_code_actions_sorted_by_name() {
+    let mut configuration = Configuration::default();
+    for name in ["gamma", "alpha", "beta"] {
+        configuration.actions.insert(
+            name.into(),
+            ActionDefinition::Attach(Attach {
+                title: name.to_uppercase(),
+                key_template: format!("{name}-target"),
+                document_template: "{{content}}".into(),
+            }),
+        );
+    }
+
+    let mut params = uri(1).to_code_action_params(2, "custom.gamma");
+    params.context.only = Some(vec![
+        CodeActionKind::from("custom.gamma".to_string()),
+        CodeActionKind::from("custom.alpha".to_string()),
+        CodeActionKind::from("custom.beta".to_string()),
+    ]);
+
+    let actual = Fixture::with_config(
+        indoc! {"
+            # title a
+
+            [title b](2)
+            _
+            # title b
+            "},
+        configuration,
+    )
+    .send_request::<CodeActionRequest>(params);
+
+    let titles: Vec<&str> = actual
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|action| action["title"].as_str().unwrap())
+        .collect();
+    assert_eq!(titles, vec!["ALPHA", "BETA", "GAMMA"]);
 }

@@ -262,3 +262,32 @@ async fn attach_templates_use_date_and_time_formats() {
         }])
     );
 }
+
+#[tokio::test]
+async fn list_attach_actions_sorted_by_name() {
+    let mut config = Configuration::default();
+    for name in ["gamma", "alpha", "beta"] {
+        config.actions.insert(
+            name.to_string(),
+            ActionDefinition::Attach(Attach {
+                title: name.to_uppercase(),
+                key_template: format!("{name}-target"),
+                document_template: "{{content}}".to_string(),
+            }),
+        );
+    }
+    let f = crate::fixture::Fixture::with_documents_and_config(vec![("1", "# Doc")], config).await;
+
+    let result = f
+        .call_tool("iwe_attach", serde_json::json!({"list": true}))
+        .await;
+
+    assert_eq!(
+        crate::fixture::Fixture::result_json(&result),
+        serde_json::json!([
+            {"name": "alpha", "title": "ALPHA", "target_key": "alpha-target"},
+            {"name": "beta", "title": "BETA", "target_key": "beta-target"},
+            {"name": "gamma", "title": "GAMMA", "target_key": "gamma-target"},
+        ])
+    );
+}

@@ -3,7 +3,7 @@ use diwe::config::{Configuration, Patterns, SchemaBinding, WorkspaceOptions};
 use rmcp::ServiceError;
 use rmcp::model::ErrorData;
 use serde_json::json;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::fs::{create_dir_all, read_to_string, write};
 use tempfile::TempDir;
 
@@ -318,7 +318,7 @@ fn setup(schema: &str) -> TempDir {
 }
 
 fn config(name: &str, pattern: &str) -> Configuration {
-    let mut schemas = HashMap::new();
+    let mut schemas = BTreeMap::new();
     schemas.insert(
         name.to_string(),
         SchemaBinding {

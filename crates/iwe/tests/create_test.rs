@@ -4,7 +4,7 @@ use diwe::config::{
 use indoc::indoc;
 use iwe::new::{DocumentCreator, IfExists, PreparedDocument};
 use liwe::model::Key;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::fs::{create_dir_all, read_to_string, write};
 use std::io::Write;
 use std::path::Path;
@@ -475,7 +475,7 @@ fn setup_with_schema() -> TempDir {
     let temp = TempDir::new().expect("tempdir");
     create_dir_all(temp.path().join(".iwe/schemas")).unwrap();
     create_dir_all(temp.path().join("docs")).unwrap();
-    let mut schemas = HashMap::new();
+    let mut schemas = BTreeMap::new();
     schemas.insert(
         "person".to_string(),
         SchemaBinding {

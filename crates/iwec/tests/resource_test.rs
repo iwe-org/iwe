@@ -143,3 +143,35 @@ async fn read_config_resource_with_malformed_key_template_errors_without_panic()
         ResourceContents::TextResourceContents { .. }
     ));
 }
+
+#[tokio::test]
+async fn read_config_resource_lists_actions_sorted_by_name() {
+    let mut config = Configuration::default();
+    for name in ["gamma", "alpha", "beta"] {
+        config.actions.insert(
+            name.to_string(),
+            ActionDefinition::Attach(Attach {
+                title: name.to_uppercase(),
+                key_template: format!("{name}-target"),
+                document_template: "{{content}}".to_string(),
+            }),
+        );
+    }
+
+    let f = Fixture::with_documents_and_config(vec![("1", "# Doc\n")], config).await;
+
+    let result = f.read_resource("iwe://config").await;
+    let text = match &result.contents[0] {
+        ResourceContents::TextResourceContents { text, .. } => text.clone(),
+        _ => panic!("expected text resource"),
+    };
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(
+        json["actions"],
+        serde_json::json!([
+            {"name": "alpha", "action_type": "attach", "title": "ALPHA", "target_key": "alpha-target"},
+            {"name": "beta", "action_type": "attach", "title": "BETA", "target_key": "beta-target"},
+            {"name": "gamma", "action_type": "attach", "title": "GAMMA", "target_key": "gamma-target"},
+        ])
+    );
+}

@@ -3,7 +3,7 @@ use indoc::indoc;
 use liwe::locale::{get_locale, is_valid_date_format};
 use log::debug;
 use std::{
-    collections::HashMap,
+    collections::{BTreeMap, HashMap},
     env,
     fs::read_to_string,
     path::{Path, PathBuf},
@@ -97,13 +97,13 @@ pub struct Configuration {
     #[serde(default)]
     pub search: SearchOptions,
     #[serde(default)]
-    pub commands: HashMap<String, Command>,
+    pub commands: BTreeMap<String, Command>,
     #[serde(default)]
-    pub actions: HashMap<String, ActionDefinition>,
+    pub actions: BTreeMap<String, ActionDefinition>,
     #[serde(default)]
-    pub templates: HashMap<String, NoteTemplate>,
+    pub templates: BTreeMap<String, NoteTemplate>,
     #[serde(default)]
-    pub schemas: HashMap<String, SchemaBinding>,
+    pub schemas: BTreeMap<String, SchemaBinding>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default, Deserialize, Serialize)]

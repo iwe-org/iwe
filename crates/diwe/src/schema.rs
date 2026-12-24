@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::read_to_string;
 use std::path::Path;
 
@@ -19,15 +19,12 @@ pub struct SchemaBindings {
 }
 
 impl SchemaBindings {
-    pub fn compile(schemas: &HashMap<String, SchemaBinding>) -> Result<Self, Vec<String>> {
-        let mut names: Vec<&String> = schemas.keys().collect();
-        names.sort();
-
+    pub fn compile(schemas: &BTreeMap<String, SchemaBinding>) -> Result<Self, Vec<String>> {
         let mut rules = Vec::new();
         let mut errors = Vec::new();
 
-        for name in names {
-            let patterns = compile_patterns(name, schemas[name].r#match.as_slice(), &mut errors);
+        for (name, binding) in schemas {
+            let patterns = compile_patterns(name, binding.r#match.as_slice(), &mut errors);
             rules.push((name.clone(), patterns));
         }
 
@@ -312,15 +309,12 @@ fn validate_documents_in(
 
 fn compile_schemas(
     dir: &Path,
-    schemas: &HashMap<String, SchemaBinding>,
+    schemas: &BTreeMap<String, SchemaBinding>,
 ) -> Result<HashMap<String, CompiledSchema>, Vec<String>> {
-    let mut names: Vec<&String> = schemas.keys().collect();
-    names.sort();
-
     let mut compiled = HashMap::new();
     let mut errors = Vec::new();
 
-    for name in names {
+    for name in schemas.keys() {
         let path = dir.join(format!("{name}.yaml"));
         let source = match read_to_string(&path) {
             Ok(source) => source,
@@ -445,7 +439,7 @@ mod tests {
 
     #[test]
     fn invalid_negated_patterns_report_with_their_bang_prefix() {
-        let schemas = HashMap::from([(
+        let schemas = BTreeMap::from([(
             "broken".to_string(),
             SchemaBinding {
                 r#match: Patterns::Many(vec!["data/**".to_string(), "!data/[".to_string()]),
@@ -531,7 +525,7 @@ match = [\"data/**\", \"!data/index\"]
 
     #[test]
     fn invalid_globs_report_every_bad_pattern() {
-        let schemas = HashMap::from([(
+        let schemas = BTreeMap::from([(
             "broken".to_string(),
             SchemaBinding {
                 r#match: Patterns::Many(vec!["[".to_string(), "people/[".to_string()]),

@@ -1,6 +1,6 @@
 pub mod watcher;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Arc;
@@ -669,7 +669,7 @@ struct ConfigResource {
     workspace: WorkspaceResourceView,
     library: WorkspaceResourceView,
     completion: CompletionOptions,
-    templates: HashMap<String, NoteTemplate>,
+    templates: BTreeMap<String, NoteTemplate>,
     actions: Vec<ActionResourceView>,
 }
 

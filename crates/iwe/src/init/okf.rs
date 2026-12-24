@@ -128,8 +128,7 @@ mod tests {
     #[test]
     fn bindings_parse_as_configuration_schema_entries() {
         let config: diwe::config::Configuration = toml::from_str(BINDINGS).expect("parses");
-        let mut names: Vec<&String> = config.schemas.keys().collect();
-        names.sort();
+        let names: Vec<&String> = config.schemas.keys().collect();
         assert_eq!(names, vec!["okf", "okf-index", "okf-log"]);
         assert_eq!(
             config.schemas["okf"],
