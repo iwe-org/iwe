@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0](https://github.com/iwe-org/iwe/compare/iwes-v0.40.0...iwes-v0.41.0) - 2026-12-24
+
+### Changed
+- The link action creates the new note in the source document's folder, like extract (previously at the workspace root)
+- Document symbols are returned as a nested tree to clients that support it (previously always a flat list)
+
+### Fixed
+- The link action's key template supports `{{parent.title}}`, `{{parent.slug}}`, `{{parent.key}}` and the `{{source.*}}` variables, like extract (previously these variables were not available)
+- The document outline lists every header in document order, nested at any depth, including the title, a second top-level section and headers after leading text (previously several were missing and the order was reversed)
+- Code actions from the config appear sorted by name (previously in random order)
+
 ## [0.40.0](https://github.com/iwe-org/iwe/compare/iwes-v0.39.1...iwes-v0.40.0) - 2026-12-20
 
 ### Changed

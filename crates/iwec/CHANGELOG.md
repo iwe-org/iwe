@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0](https://github.com/iwe-org/iwe/compare/iwec-v0.40.0...iwec-v0.41.0) - 2026-12-24
+
+### Changed
+- Relational filters in `iwe_find`, `iwe_query` and the other tools that take a filter skip only the document itself, not every document matching `match` (previously every matching document was dropped from the result)
+
+### Fixed
+- `iwe_attach` formats `{{today}}` and `{{now}}` with the configured date format, time format and locale (previously keys always used `%Y-%m-%d` and `{{now}}` matched `{{today}}`)
+- `iwe_attach` list mode and the config resource list actions and templates sorted by name (previously in random order)
+
 ## [0.40.0](https://github.com/iwe-org/iwe/compare/iwec-v0.39.1...iwec-v0.40.0) - 2026-12-20
 
 ### Changed

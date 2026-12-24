@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0](https://github.com/iwe-org/iwe/compare/diwe-v0.40.0...diwe-v0.41.0) - 2026-12-24
+
+### Added
+- `Configuration::template_dates` formats today and now for keys and content with the configured formats and locales
+
+### Changed
+- `Configuration` `commands`, `actions`, `templates` and `schemas` are `BTreeMap` (were `HashMap`), and `SchemaBindings::compile` takes `&BTreeMap`
+
 ## [0.40.0](https://github.com/iwe-org/iwe/compare/diwe-v0.39.1...diwe-v0.40.0) - 2026-12-20
 
 ### Added

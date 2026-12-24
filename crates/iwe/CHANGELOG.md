@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0](https://github.com/iwe-org/iwe/compare/iwe-v0.40.0...iwe-v0.41.0) - 2026-12-24
+
+### Changed
+- `$includedBy`, `$includes`, `$references` and `$referencedBy` filters skip only the document itself, so a document that matches `match` is still found when another matching document reaches it, and `$includedBy: { match: {} }` selects every document with a parent (previously every document matching `match` was dropped from the result)
+
+### Fixed
+- `iwe init` in an empty folder says no notes were found and suggests `iwe new` (previously it printed "0 files here" and hints for commands with nothing to work on)
+- `iwe init` no longer suggests `iwe normalize --dry-run`, which does not exist
+- `update` and `normalize` help no longer claim that `_` and `@` fields are protected or that link titles are updated by default
+- `update -c` with `--filter` fails with an error (previously the filter was ignored and the document was overwritten)
+- `delete --filter` that matches nothing prints `No documents matched` and honors `--expect 0` (previously it failed with "provide a KEY or --filter")
+- `extract` without `--action` uses the extract action whose name sorts first (previously the choice was random when several were configured)
+- `create --set` rejects field names starting with `$`, as `update --set` does (previously they were written to the frontmatter)
+- `attach` formats `{{today}}` and `{{now}}` with the configured date format, time format and locale (previously keys always used `%Y-%m-%d` and `{{now}}` matched `{{today}}`)
+- `attach --list` prints actions sorted by name (previously in random order)
+
+### Deprecated
+- `--roots` — use `--filter '$includedBy: { $size: 0 }'`; it still works and prints a warning
+
 ## [0.40.0](https://github.com/iwe-org/iwe/compare/iwe-v0.39.1...iwe-v0.40.0) - 2026-12-20
 
 ### Changed

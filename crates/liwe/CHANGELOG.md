@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0](https://github.com/iwe-org/iwe/compare/liwe-v0.40.0...liwe-v0.41.0) - 2026-12-24
+
+### Added
+- `render_key_template` and `ensure_unique_key` in `liwe::operations`, and `Tree::enclosing_section_id`
+
+### Changed
+- Relational filters without `$size` skip only the anchor a walk started from, giving the same documents as `$size: { $gte: 1 }` (previously the whole anchor set was dropped)
+
+### Fixed
+- `EvalError` messages for a failed `expect` with zero matched documents no longer contain a blank line before the hint
+
 ## [0.40.0](https://github.com/iwe-org/iwe/compare/liwe-v0.39.1...liwe-v0.40.0) - 2026-12-20
 
 ### Added
