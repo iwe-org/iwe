@@ -185,13 +185,10 @@ fn eval_inclusion_existential(
             descendants_inclusion(graph, ak, anchor.max_depth)
         };
         for (k, d) in walk {
-            if d >= anchor.min_depth && d <= anchor.max_depth {
+            if d >= anchor.min_depth && d <= anchor.max_depth && k != *ak {
                 combined.insert(k);
             }
         }
-    }
-    for ak in &anchor_keys {
-        combined.remove(ak);
     }
     if let Some(s) = scope {
         combined.retain(|k| s.contains(k));
@@ -241,13 +238,10 @@ fn eval_reference_existential(
             outbound_reference(graph, ak, anchor.max_distance)
         };
         for (k, d) in walk {
-            if d >= anchor.min_distance && d <= anchor.max_distance {
+            if d >= anchor.min_distance && d <= anchor.max_distance && k != *ak {
                 combined.insert(k);
             }
         }
-    }
-    for ak in &anchor_keys {
-        combined.remove(ak);
     }
     if let Some(s) = scope {
         combined.retain(|k| s.contains(k));
