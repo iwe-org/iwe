@@ -255,7 +255,7 @@ require("which-key").register({
 
 1.  Place cursor on a header line (e.g., `## Section Title`)
 2.  Press `<leader>ca` to open code actions
-3.  Select "Extract section" from the list
+3.  Select "Extract" from the list
 4.  Neovim will create a new buffer with the extracted content
 
 ### Following Links
