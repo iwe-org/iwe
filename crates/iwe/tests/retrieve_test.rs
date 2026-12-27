@@ -3160,3 +3160,77 @@ fn test_retrieve_exclude_keeps_an_edge_that_only_shares_the_stripped_key() {
 
     assert_eq!(stdout, expected);
 }
+
+#[test]
+fn retrieve_names_every_section_that_links_to_the_document() {
+    let dir = setup_workspace();
+    write(
+        dir.path().join("index.md"),
+        indoc! {"
+            # Index
+
+            ## Second
+
+            [Item](item)
+
+            - See [Item](item)
+
+            ## First
+
+            [Item](item)
+
+            - See [Item](item)
+        "},
+    )
+    .unwrap();
+    write(dir.path().join("item.md"), "# Item\n").unwrap();
+
+    let (stdout, stderr, success) = run_iwe(dir.path(), &["-k", "item", "-f", "json"]);
+
+    assert!(success, "stderr: {}", stderr);
+    let expected = indoc! {r##"
+        [
+          {
+            "key": "item",
+            "title": "Item",
+            "content": "# Item\n",
+            "references": [],
+            "includes": [],
+            "referencedBy": [
+              {
+                "key": "index",
+                "title": "Index",
+                "sectionPath": [
+                  "First"
+                ]
+              },
+              {
+                "key": "index",
+                "title": "Index",
+                "sectionPath": [
+                  "Second"
+                ]
+              }
+            ],
+            "includedBy": [
+              {
+                "key": "index",
+                "title": "Index",
+                "sectionPath": [
+                  "First"
+                ]
+              },
+              {
+                "key": "index",
+                "title": "Index",
+                "sectionPath": [
+                  "Second"
+                ]
+              }
+            ]
+          }
+        ]
+    "##};
+
+    assert_eq!(stdout, expected);
+}

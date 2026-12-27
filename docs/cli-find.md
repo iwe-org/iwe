@@ -172,7 +172,7 @@ A compact index — one line per document, meant to be scanned:
 Each line is `- [title](key)`, followed by any projected edge and scalar fields:
 
 - **Link text** is the `title`. When `title` is not projected (e.g. `--project 'key=$key'`), the key string is used instead.
-- **Edge fields** render as arrows after the link, by direction: incoming (`includedBy`, `referencedBy`) as `<- [Title](key)`, outgoing (`includes`, `references`) as `-> [Title](key)`. Multiple targets in one field are comma-joined after a single arrow. Empty edges are omitted.
+- **Edge fields** render as arrows after the link, by direction: incoming (`includedBy`, `referencedBy`) as `<- [Title](key)`, outgoing (`includes`, `references`) as `-> [Title](key)`. Multiple targets in one field are comma-joined after a single arrow, each document named once. Empty edges are omitted.
 - **Scalar fields** render as ` · name: value`. Arrays of scalars join with `, `; richer values fall back to compact inline YAML (use `-f json`/`yaml` for those).
 
 The index never prints document bodies. Projecting a `$content`-shaped field (via `--project` or `--add-fields`, bare or narrowed) switches the whole invocation to the fenced document block that [`iwe retrieve`](cli-retrieve.md) emits, with content as the body and other projected fields as frontmatter. A narrowed `{ $content: PREDICATE }` puts the narrowed rendering in the body; several `$content`-shaped fields concatenate in projection order. `$blocks` / `$matches` fields render as grep lines instead (see [Block projection](#block-projection)).
@@ -217,7 +217,7 @@ One key per line; suitable for piping.
 ]
 ```
 
-The top-level value is a bare array of result objects. Each object carries the system fields `key`, `title`, the four edge fields `references`, `includes`, `referencedBy` and `includedBy`, and every user-frontmatter field merged at the top level. Edge entries are `EdgeRef { key, title, sectionPath }`. The merge is flat, so a frontmatter `title` field replaces the document title, in the markdown index as well as in JSON and YAML.
+The top-level value is a bare array of result objects. Each object carries the system fields `key`, `title`, the four edge fields `references`, `includes`, `referencedBy` and `includedBy`, and every user-frontmatter field merged at the top level. Edge entries are `EdgeRef { key, title, sectionPath }`. In `includes`, `referencedBy` and `includedBy`, a document linked through several sections appears once per distinct `sectionPath`, so a `key` can repeat; count distinct keys to count documents. The merge is flat, so a frontmatter `title` field replaces the document title, in the markdown index as well as in JSON and YAML.
 
 `--project 'title=$title,status'` projects only those fields into each result, in the listed order. A bare name projects the frontmatter field of that name; system fields need a `$`-selector, so bare `title` reads the frontmatter `title` and is `null` for documents whose title comes from their first header — use `title=$title` (or `$title`) for the document title.
 

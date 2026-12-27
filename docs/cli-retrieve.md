@@ -310,7 +310,7 @@ One key per line, suitable for piping to other commands or building exclude list
 ]
 ```
 
-The top-level value is a bare array of document objects. Each carries `key`, `title`, `content`, and four edge arrays — `references`, `includes`, `referencedBy`, `includedBy` — using the same `EdgeRef { key, title, sectionPath }` shape. Empty arrays are emitted explicitly. `frontmatter` holds the document's own frontmatter and is omitted when the document has none (or with `--frontmatter false`).
+The top-level value is a bare array of document objects. Each carries `key`, `title`, `content`, and four edge arrays — `references`, `includes`, `referencedBy`, `includedBy` — using the same `EdgeRef { key, title, sectionPath }` shape. In `includes`, `referencedBy` and `includedBy`, a document linked through several sections appears once per distinct `sectionPath`, so a `key` can repeat; count distinct keys to count documents. Empty arrays are emitted explicitly. `frontmatter` holds the document's own frontmatter and is omitted when the document has none (or with `--frontmatter false`).
 
 `includes` is populated only when `--children` is passed, and `references` only with `--expand-references`.
 
