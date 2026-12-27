@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.1](https://github.com/iwe-org/iwe/compare/iwes-v0.41.0...iwes-v0.41.1) - 2026-12-27
+
+Workspace version bump — no user-visible changes in this crate.
+
 ## [0.41.0](https://github.com/iwe-org/iwe/compare/iwes-v0.40.0...iwes-v0.41.0) - 2026-12-24
 
 ### Changed

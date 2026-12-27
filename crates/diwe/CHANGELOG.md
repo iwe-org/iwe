@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.1](https://github.com/iwe-org/iwe/compare/diwe-v0.41.0...diwe-v0.41.1) - 2026-12-27
+
+### Fixed
+- `DocumentOutput` edge lists `includes`, `included_by` and `referenced_by` hold one `EdgeRef` per document and distinct `section_path`, sorted by key and then by path (previously one per document, with an arbitrary section)
+
 ## [0.41.0](https://github.com/iwe-org/iwe/compare/diwe-v0.40.0...diwe-v0.41.0) - 2026-12-24
 
 ### Added

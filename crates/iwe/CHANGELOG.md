@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.1](https://github.com/iwe-org/iwe/compare/iwe-v0.41.0...iwe-v0.41.1) - 2026-12-27
+
+### Fixed
+- `find` and `retrieve` edge lists (`includes`, `includedBy`, `referencedBy`) name every section that links to a document, in a stable order, so the same `key` can appear more than once (previously only one section was listed, and which one could change between runs)
+
 ## [0.41.0](https://github.com/iwe-org/iwe/compare/iwe-v0.40.0...iwe-v0.41.0) - 2026-12-24
 
 ### Changed

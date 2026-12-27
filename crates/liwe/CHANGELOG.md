@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.1](https://github.com/iwe-org/iwe/compare/liwe-v0.41.0...liwe-v0.41.1) - 2026-12-27
+
+### Fixed
+- `included_by`, `includes` and `referenced_by` in `query::edges` return one `EdgeRef` per document and distinct `section_path`, sorted by key and then by path (previously one per document, with an arbitrary section)
+
 ## [0.41.0](https://github.com/iwe-org/iwe/compare/liwe-v0.40.0...liwe-v0.41.0) - 2026-12-24
 
 ### Added
