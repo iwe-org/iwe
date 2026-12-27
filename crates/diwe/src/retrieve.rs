@@ -3,12 +3,16 @@ use std::collections::HashSet;
 use crate::tokens::{
     Budget, Truncation, apply_budget, count_tokens, truncate_to_tokens, truncation_marker,
 };
+use liwe::graph::Graph;
 use liwe::graph::walk::{
     ancestors_inclusion, descendants_inclusion, inbound_reference, outbound_reference,
 };
-use liwe::graph::Graph;
 use liwe::model::Key;
-use liwe::query::{self, Filter, edges};
+use liwe::query::edges::{
+    included_by as included_by_edges, includes as includes_edges,
+    referenced_by as referenced_by_edges, references as references_edges,
+};
+use liwe::query::{self, Filter};
 use serde::Serialize;
 use serde_yaml::Mapping;
 
@@ -209,22 +213,22 @@ impl<'a> DocumentReader<'a> {
             .unwrap_or_else(|| key.to_string());
 
         let content = self.get_document_content(key);
-        let included_by = edges::included_by(self.graph, key);
+        let included_by = included_by_edges(self.graph, key);
 
         let includes = if options.children {
-            edges::includes(self.graph, key)
+            includes_edges(self.graph, key)
         } else {
             Vec::new()
         };
 
         let referenced_by = if options.backlinks {
-            edges::referenced_by(self.graph, key)
+            referenced_by_edges(self.graph, key)
         } else {
             Vec::new()
         };
 
         let references = if options.references > 0 {
-            edges::references(self.graph, key)
+            references_edges(self.graph, key)
         } else {
             Vec::new()
         };

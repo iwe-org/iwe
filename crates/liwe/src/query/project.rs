@@ -9,7 +9,10 @@ use crate::query::document::{
     FieldPath, Projection, ProjectionBase, ProjectionField, ProjectionSource, PseudoField,
     is_operator_segment,
 };
-use crate::query::edges::EdgeRef;
+use crate::query::edges::{
+    EdgeRef, included_by as included_by_edges, includes as includes_edges,
+    referenced_by as referenced_by_edges, references as references_edges,
+};
 
 pub struct ProjectionContext<'a> {
     pub graph: &'a Graph,
@@ -122,16 +125,10 @@ fn resolve_pseudo(ctx: &ProjectionContext<'_>, p: PseudoField) -> Value {
         PseudoField::Frontmatter => {
             Value::Mapping(ctx.graph.frontmatter(ctx.key).cloned().unwrap_or_default())
         }
-        PseudoField::IncludedBy => {
-            edges_to_value(crate::query::edges::included_by(ctx.graph, ctx.key))
-        }
-        PseudoField::Includes => edges_to_value(crate::query::edges::includes(ctx.graph, ctx.key)),
-        PseudoField::ReferencedBy => {
-            edges_to_value(crate::query::edges::referenced_by(ctx.graph, ctx.key))
-        }
-        PseudoField::References => {
-            edges_to_value(crate::query::edges::references(ctx.graph, ctx.key))
-        }
+        PseudoField::IncludedBy => edges_to_value(included_by_edges(ctx.graph, ctx.key)),
+        PseudoField::Includes => edges_to_value(includes_edges(ctx.graph, ctx.key)),
+        PseudoField::ReferencedBy => edges_to_value(referenced_by_edges(ctx.graph, ctx.key)),
+        PseudoField::References => edges_to_value(references_edges(ctx.graph, ctx.key)),
     }
 }
 

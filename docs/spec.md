@@ -1829,7 +1829,7 @@ Used wherever one document references another *by identity* without carrying any
 
 `KeyTitleRef` extended with `sectionPath`: the chain of section header texts (root-to-leaf) under which the edge appears in the source document. Empty array when the edge sits at the document root.
 
-`includedBy`, `includes` and `referencedBy` carry one entry per document and section: a document that links from two sections appears twice, with a different `sectionPath` each time, and several links in one section give one entry. Entries are sorted by `key`, then by `sectionPath`. `references` carries one entry per target document, always with an empty `sectionPath`. To count documents, use `$size` (§5.2.6) or count distinct keys.
+`includedBy`, `includes` and `referencedBy` carry one entry per document and distinct `sectionPath`: a document linked through two sections appears twice, with a different `sectionPath` each time. Several links under the same path give one entry, and so do sections whose heading paths are identical. Entries are sorted by `key`, then by `sectionPath`. `references` carries one entry per target document, always with an empty `sectionPath`. To count the documents in a projected list, count distinct keys. `$size` (§5.2.6) can give a different number: it leaves out the document itself and missing link targets, which the lists include.
 
 Used for every inclusion or reference edge surfaced in structured output: `includedBy`, `includes`, `referencedBy`.
 
