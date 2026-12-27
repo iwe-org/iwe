@@ -850,3 +850,94 @@ fn assert_parsed_keys(docs: &str, yaml: &str, expected: &[&str]) {
     let expected: Vec<String> = expected.iter().map(|s| s.to_string()).collect();
     assert_eq!(actual, expected);
 }
+
+fn edge_places(docs: &str, key: &str, field: PseudoField) -> Vec<(String, Vec<String>)> {
+    let matches = run_find(
+        docs,
+        filter(Filter::all()).project(projection(
+            &[("edges", ProjectionSource::Pseudo(field))],
+            ProjectionBase::Empty,
+        )),
+    );
+    let (_, document) = matches
+        .iter()
+        .find(|(k, _)| k == key)
+        .expect("expected the document");
+    document["edges"]
+        .as_sequence()
+        .expect("edges should be a sequence")
+        .iter()
+        .map(|edge| {
+            let path = edge["sectionPath"]
+                .as_sequence()
+                .expect("sectionPath should be a sequence")
+                .iter()
+                .map(|title| title.as_str().unwrap().to_string())
+                .collect();
+            (edge["key"].as_str().unwrap().to_string(), path)
+        })
+        .collect()
+}
+
+fn place(key: &str, path: &[&str]) -> (String, Vec<String>) {
+    (key.into(), path.iter().map(|s| s.to_string()).collect())
+}
+
+#[test]
+fn referenced_by_names_every_section_that_links_to_the_document() {
+    let docs = indoc! {"
+        # Index
+
+        ## Questions
+
+        - [B](2): which one?
+
+        ## Merged
+
+        ### Navigation
+
+        - [B](2): done, see [B](2)
+        - [B](2) again
+        _
+        # B
+        _
+        # Other
+
+        See [B](2).
+    "};
+    assert_eq!(
+        edge_places(docs, "2", PseudoField::ReferencedBy),
+        vec![
+            place("1", &["Merged", "Navigation"]),
+            place("1", &["Questions"]),
+            place("3", &[]),
+        ],
+    );
+}
+
+#[test]
+fn inclusion_edges_name_every_section_that_includes_the_document() {
+    let docs = indoc! {"
+        # Index
+
+        ## Second
+
+        [B](2)
+
+        ## First
+
+        [B](2)
+
+        [B](2)
+        _
+        # B
+    "};
+    assert_eq!(
+        edge_places(docs, "2", PseudoField::IncludedBy),
+        vec![place("1", &["First"]), place("1", &["Second"])],
+    );
+    assert_eq!(
+        edge_places(docs, "1", PseudoField::Includes),
+        vec![place("2", &["First"]), place("2", &["Second"])],
+    );
+}

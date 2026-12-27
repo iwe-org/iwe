@@ -1,5 +1,6 @@
 use diwe::config::MarkdownOptions;
 use diwe::retrieve::{DocumentOutput, EdgeRef, RetrieveOutput};
+use itertools::Itertools;
 use liwe::graph::{Graph, GraphContext};
 use liwe::model::Key;
 use liwe::model::node::NodePointer;
@@ -263,6 +264,7 @@ fn render_edge_field(dir: &str, v: &Value) -> Option<String> {
                 .unwrap_or(key);
             Some(format!("[{}]({})", title, key))
         })
+        .unique()
         .collect();
     if targets.is_empty() {
         return None;

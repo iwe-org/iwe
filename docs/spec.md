@@ -1829,6 +1829,8 @@ Used wherever one document references another *by identity* without carrying any
 
 `KeyTitleRef` extended with `sectionPath`: the chain of section header texts (root-to-leaf) under which the edge appears in the source document. Empty array when the edge sits at the document root.
 
+`includedBy`, `includes` and `referencedBy` carry one entry per document and section: a document that links from two sections appears twice, with a different `sectionPath` each time, and several links in one section give one entry. Entries are sorted by `key`, then by `sectionPath`. `references` carries one entry per target document, always with an empty `sectionPath`. To count documents, use `$size` (§5.2.6) or count distinct keys.
+
 Used for every inclusion or reference edge surfaced in structured output: `includedBy`, `includes`, `referencedBy`.
 
 #### 13.2.3 User frontmatter merging
@@ -1866,7 +1868,7 @@ User frontmatter inside markdown documents is emitted as the document carries it
 
 **Markdown:** `find` markdown is a compact index — one `- [title](key)` line per result, meant to be scanned. No header line. No `(showing M)` / `for "Q"` annotation — counts and query metadata live in `-f json|yaml`. Result order matches the find result order (filter / sort / limit applied upstream).
 
-Each line is `- [title](key)`, where the link text falls back to the key string when `title` is not projected. Non-empty edge fields render after the link as arrows keyed on direction — incoming (`includedBy`, `referencedBy`) as `<- [Title](key)`, outgoing (`includes`, `references`) as `-> [Title](key)`, multiple targets comma-joined after one arrow, empty edges omitted. Arrows are chosen by output name: only these four names render as arrows, so an edge source projected under another name (`parents=$includedBy`) renders as ` · parents: [...]`. Other fields render as ` · name: value`; arrays of scalars join with `, `, and richer values fall back to compact inline YAML.
+Each line is `- [title](key)`, where the link text falls back to the key string when `title` is not projected. Non-empty edge fields render after the link as arrows keyed on direction — incoming (`includedBy`, `referencedBy`) as `<- [Title](key)`, outgoing (`includes`, `references`) as `-> [Title](key)`, multiple targets comma-joined after one arrow, each document named once whatever the number of sections, empty edges omitted. Arrows are chosen by output name: only these four names render as arrows, so an edge source projected under another name (`parents=$includedBy`) renders as ` · parents: [...]`. Other fields render as ` · name: value`; arrays of scalars join with `, `, and richer values fall back to compact inline YAML.
 
 Projecting a `$content`-shaped field switches the whole invocation to a fenced-block form like the one `retrieve` emits: each result is a four-backtick fenced block with info string `markdown #<key>` and the `$content` field as the body. The frontmatter inside the block is the projected result, not the §13.3.4 shape: user frontmatter is flat-merged rather than nested under `frontmatter:`, and edge fields follow the projection rather than the `retrieve` flags. Empty values are omitted. This is the only way `find` markdown emits document bodies — see §6.5.
 

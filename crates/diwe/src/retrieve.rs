@@ -3,14 +3,12 @@ use std::collections::HashSet;
 use crate::tokens::{
     Budget, Truncation, apply_budget, count_tokens, truncate_to_tokens, truncation_marker,
 };
-use itertools::Itertools;
 use liwe::graph::walk::{
     ancestors_inclusion, descendants_inclusion, inbound_reference, outbound_reference,
 };
-use liwe::graph::{Graph, GraphContext};
-use liwe::model::node::{NodeIter, NodePointer};
-use liwe::model::{Key, NodeId};
-use liwe::query::{self, Filter};
+use liwe::graph::Graph;
+use liwe::model::Key;
+use liwe::query::{self, Filter, edges};
 use serde::Serialize;
 use serde_yaml::Mapping;
 
@@ -211,22 +209,22 @@ impl<'a> DocumentReader<'a> {
             .unwrap_or_else(|| key.to_string());
 
         let content = self.get_document_content(key);
-        let included_by = self.get_parent_documents(key);
+        let included_by = edges::included_by(self.graph, key);
 
         let includes = if options.children {
-            self.get_child_documents(key)
+            edges::includes(self.graph, key)
         } else {
             Vec::new()
         };
 
         let referenced_by = if options.backlinks {
-            self.get_backlinks(key)
+            edges::referenced_by(self.graph, key)
         } else {
             Vec::new()
         };
 
         let references = if options.references > 0 {
-            liwe::query::edges::references(self.graph, key)
+            edges::references(self.graph, key)
         } else {
             Vec::new()
         };
@@ -249,122 +247,6 @@ impl<'a> DocumentReader<'a> {
 
     fn get_document_content(&self, key: &Key) -> String {
         self.graph.to_markdown_skip_frontmatter(key)
-    }
-
-    fn get_parent_documents(&self, key: &Key) -> Vec<EdgeRef> {
-        let refs = self.graph.get_inclusion_edges_to(key);
-        let mut parents = Vec::new();
-
-        for ref_id in refs {
-            let node = self.graph.node(ref_id);
-
-            if let Some(doc_node) = node.to_document()
-                && let Some(doc_key) = doc_node.document_key()
-            {
-                let title = self
-                    .graph
-                    .get_key_title(&doc_key)
-                    .unwrap_or_else(|| doc_key.to_string());
-
-                let section_path = self.get_section_path(ref_id);
-
-                parents.push(EdgeRef {
-                    key: doc_key.to_string(),
-                    title,
-                    section_path,
-                });
-            }
-        }
-
-        let mut parents: Vec<EdgeRef> = parents.into_iter().unique_by(|p| p.key.clone()).collect();
-        parents.sort_by(|a, b| a.key.cmp(&b.key));
-        parents
-    }
-
-    fn get_child_documents(&self, key: &Key) -> Vec<EdgeRef> {
-        let refs = self.graph.get_inclusion_edges_in(key);
-        let mut children = Vec::new();
-
-        for ref_id in refs {
-            if let Some(ref_key) = self.graph.reference_target_key(ref_id) {
-                let title = self
-                    .graph
-                    .get_key_title(&ref_key)
-                    .unwrap_or_else(|| ref_key.to_string());
-
-                let section_path = self.get_section_path(ref_id);
-
-                children.push(EdgeRef {
-                    key: ref_key.to_string(),
-                    title,
-                    section_path,
-                });
-            }
-        }
-
-        let mut children: Vec<EdgeRef> =
-            children.into_iter().unique_by(|c| c.key.clone()).collect();
-        children.sort_by(|a, b| a.key.cmp(&b.key));
-        children
-    }
-
-    fn get_backlinks(&self, key: &Key) -> Vec<EdgeRef> {
-        let inline_refs = self.graph.get_reference_edges_to(key);
-
-        let mut backlinks = Vec::new();
-        let mut seen_keys = HashSet::new();
-
-        for ref_id in inline_refs {
-            let node = self.graph.node(ref_id);
-
-            if let Some(doc_node) = node.to_document()
-                && let Some(doc_key) = doc_node.document_key()
-            {
-                if seen_keys.contains(&doc_key) {
-                    continue;
-                }
-                seen_keys.insert(doc_key.clone());
-
-                let title = self
-                    .graph
-                    .get_key_title(&doc_key)
-                    .unwrap_or_else(|| doc_key.to_string());
-
-                let section_path = self.get_section_path(ref_id);
-
-                backlinks.push(EdgeRef {
-                    key: doc_key.to_string(),
-                    title,
-                    section_path,
-                });
-            }
-        }
-
-        backlinks.sort_by(|a, b| a.key.cmp(&b.key));
-        backlinks
-    }
-
-    fn get_section_path(&self, node_id: NodeId) -> Vec<String> {
-        let mut path = Vec::new();
-        let mut current = self.graph.node(node_id);
-
-        while let Some(parent) = current.to_parent() {
-            if parent.is_section()
-                && parent.is_header()
-                && let Some(grandparent) = parent.to_parent()
-                && !grandparent.is_document()
-            {
-                let text = parent.plain_text().trim().to_string();
-                path.push(text);
-            }
-            if parent.is_document() {
-                break;
-            }
-            current = parent;
-        }
-
-        path.reverse();
-        path
     }
 }
 

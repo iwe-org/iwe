@@ -2518,3 +2518,27 @@ fn test_find_included_by_resolves_a_key_that_keeps_its_extension() {
     assert!(success, "stderr: {}", stderr);
     assert_eq!(stdout, "child\n");
 }
+
+#[test]
+fn markdown_index_names_a_document_once_when_several_sections_link_to_it() {
+    let dir = setup_workspace();
+    write(
+        dir.path().join("index.md"),
+        "# Index\n\n## Open\n\n- See [Task](task)\n\n## Done\n\n- See [Task](task)\n",
+    )
+    .unwrap();
+    write(dir.path().join("task.md"), "# Task\n").unwrap();
+
+    let (stdout, stderr, success) = run_iwe(
+        dir.path(),
+        &[
+            "-k",
+            "task",
+            "--project",
+            "title=$title,referencedBy=$referencedBy",
+        ],
+    );
+
+    assert!(success, "stderr: {}", stderr);
+    assert_eq!(stdout, "- [Task](task) <- [Index](index)\n");
+}
