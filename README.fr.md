@@ -14,7 +14,7 @@ Dans les deux cas, votre agent peut retrouver des décisions passées, suivre le
 [![GitHub stars](https://img.shields.io/github/stars/iwe-org/iwe?style=flat)](https://github.com/iwe-org/iwe/stargazers)
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![GitHub downloads](https://img.shields.io/github/downloads/iwe-org/iwe/total?label=GitHub%20downloads)](https://github.com/iwe-org/iwe/releases)
-[![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
+[![Crates.io downloads](https://img.shields.io/crates/d/iwe.svg?label=crates.io%20downloads)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
 
 **[Ouvrir iWe dans le navigateur](https://app.iwe.md/?ref=readme-quickstart) · [Télécharger pour Mac](https://iwe.md/app/?ref=readme-download) · [Connecter un agent IA](#agents-ia) · [Installer la CLI](#démarrage-rapide)**

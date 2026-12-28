@@ -14,7 +14,7 @@ IWE превращает папку с файлами Markdown в граф зн�
 [![GitHub stars](https://img.shields.io/github/stars/iwe-org/iwe?style=flat)](https://github.com/iwe-org/iwe/stargazers)
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![GitHub downloads](https://img.shields.io/github/downloads/iwe-org/iwe/total?label=GitHub%20downloads)](https://github.com/iwe-org/iwe/releases)
-[![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
+[![Crates.io downloads](https://img.shields.io/crates/d/iwe.svg?label=crates.io%20downloads)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
 
 **[Открыть iWe в браузере](https://app.iwe.md/?ref=readme-quickstart) · [Скачать для Mac](https://iwe.md/app/?ref=readme-download) · [Подключить ИИ-агента](#ии-агенты) · [Установить CLI](#быстрый-старт)**

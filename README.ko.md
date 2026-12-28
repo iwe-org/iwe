@@ -14,7 +14,7 @@ IWE는 Markdown 파일이 담긴 폴더를 당신과 AI 에이전트가 함께 �
 [![GitHub stars](https://img.shields.io/github/stars/iwe-org/iwe?style=flat)](https://github.com/iwe-org/iwe/stargazers)
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
 [![GitHub downloads](https://img.shields.io/github/downloads/iwe-org/iwe/total?label=GitHub%20downloads)](https://github.com/iwe-org/iwe/releases)
-[![Downloads](https://img.shields.io/crates/d/iwe.svg)](https://crates.io/crates/iwe)
+[![Crates.io downloads](https://img.shields.io/crates/d/iwe.svg?label=crates.io%20downloads)](https://crates.io/crates/iwe)
 [![License](https://img.shields.io/crates/l/iwe.svg)](https://github.com/iwe-org/iwe/blob/master/LICENSE-APACHE)
 
 **[브라우저에서 iWe 열기](https://app.iwe.md/?ref=readme-quickstart) · [Mac용 다운로드](https://iwe.md/app/?ref=readme-download) · [AI 에이전트 연결](#ai-에이전트) · [CLI 설치](#빠른-시작)**
