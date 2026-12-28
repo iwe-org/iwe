@@ -4,7 +4,12 @@
 
 IWE 能將存放 Markdown 檔案的資料夾轉成知識圖譜，讓你和 AI 代理一起查詢和維護。筆記仍是一般的 Markdown 檔案，可以用 Git 管理版本，也能用任何工具編輯。
 
-你可以在 Mac 或瀏覽器上使用 iWe 撰寫筆記。AI 代理可以透過 CLI 或 MCP 伺服器查找過去的決策、沿著連結閱讀相關筆記，並更新專案計畫。IWE 以 Rust 開發，在本機執行，無需資料庫。
+你可以使用開源工具、免費的 iWe 應用程式，也可以讓兩者共用同一批筆記：
+
+- **IWE 引擎**就在這個儲存庫中，包括以 Rust 開發的 CLI、MCP 伺服器和語言伺服器。它們在本機執行，無需資料庫。
+- **[iWe 應用程式](#瀏覽器和-mac-上的-iwe-應用程式)** 是 Mac 和瀏覽器上的編輯器，內建 AI 代理。它可以離線使用，支援本機模型，也能透過選用的免費帳號同步你的裝置。
+
+無論使用哪一種，代理都能查找過去的決策、沿著連結閱讀相關筆記，並更新專案計畫。
 
 [![GitHub stars](https://img.shields.io/github/stars/iwe-org/iwe?style=flat)](https://github.com/iwe-org/iwe/stargazers)
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
@@ -13,7 +18,7 @@ IWE 能將存放 Markdown 檔案的資料夾轉成知識圖譜，讓你和 AI �
 
 **[在瀏覽器開啟 iWe](https://app.iwe.md/?ref=readme-quickstart) · [下載 Mac 版](https://iwe.md/app/?ref=readme-download) · [連接 AI 代理](#ai-代理) · [安裝 CLI](#快速入門)**
 
-<a href="https://iwe.md/app/?ref=readme-shot"><img src="https://iwe.md/images/app/GH-screen-1.1.png" alt="Mac 版 iWe 顯示專案計畫和相互連結的文件" width="820"></a>
+<a href="https://iwe.md/app/?ref=readme-shot"><img src="https://iwe.md/images/app/GH-screen-1.1.png?v=1.31.0" alt="Mac 版 iWe 顯示專案計畫和相互連結的文件" width="820"></a>
 
 找出專案中所有的草稿，不論它們位於哪一層。
 
@@ -72,7 +77,7 @@ See the [research notes](research.md) for background.
 
 在我們的[效能測試](docs/benchmark.md)中，IWE 在筆記型電腦上花了不到一秒，就為 20,000 則筆記建立了圖譜。
 
-[比較 IWE、Marksman、Markdown Oxide、Obsidian 和 zk](docs/comparison.md)。
+[比較 IWE、Marksman、Markdown Oxide、Obsidian 和 zk](https://iwe.md/docs/compare/)。
 
 ## AI 代理
 
@@ -83,6 +88,8 @@ See the [research notes](research.md) for background.
 - 請把身分驗證需求移到獨立的筆記，並確保所有連結仍然有效。
 
 透過 IWE 重新命名筆記時，所有指向該筆記的連結都會更新。使用 `iwe update` 編輯時，代理可以依照[文件結構描述](https://iwe.md/docs/concepts/document-schema/)驗證結果，並指定預計變更的文件或區塊數量。如果數量不符，IWE 會在寫入前停止操作。
+
+### 本機資料夾中的筆記
 
 同一批筆記可搭配 Claude Code、Claude Desktop、Codex、Gemini、Cursor，以及任何支援 [Model Context Protocol](https://modelcontextprotocol.io) 的工具使用。
 
@@ -122,21 +129,45 @@ npm install -g @iwe-org/iwe 或 cargo install iwe iwes iwec 安裝。
 
 </details>
 
+### 線上工作區中的筆記
+
+如果你將筆記存放在 iwe.md，每個線上工作區都有自己的 MCP 伺服器，不需要安裝任何東西。若要連接 Claude Code，請將 `your-workspace` 換成你的網址中 `.iwe.md` 之前的部分：
+
+```bash
+claude mcp add --transport http my-notes https://your-workspace.iwe.md/mcp
+```
+
+接著在 Claude Code 中執行 `/mcp`，選擇 `my-notes` 並登入。你可以決定 Claude 只能讀取筆記，或是也能編輯筆記，並可隨時在帳號頁面中斷連線。詳情請見[線上連線指南](https://iwe.md/docs/using-iwe/connect-your-agent/?ref=readme-online-mcp)。
+
 ## 瀏覽器和 Mac 上的 iWe 應用程式
 
-iWe 是一款區塊編輯器，採用與 CLI 相同的 Rust 引擎。你可以使用 Modern 或 Vim 快速鍵，按 ⌘K 跳到某則筆記或建立指向它的連結。重新命名筆記時，相關連結也會更新。圖表和 Mermaid 圖都會直接顯示在頁面上。
+iWe 是一款區塊編輯器，採用與 CLI 相同的 Rust 引擎。你可以使用 Modern 或 Vim 快速鍵，按 ⌘K 跳到某則筆記或建立指向它的連結。重新命名筆記時，相關連結也會更新。圖表和 Mermaid 圖都會直接顯示在頁面上。兩款應用程式都免費，也都能離線使用。
 
 **瀏覽器版 · [app.iwe.md](https://app.iwe.md/?ref=readme-web)** · 無需安裝 · 可選擇是否登入
 
 你可以從空白工作區、範本或存放 Markdown 檔案的資料夾開始。筆記會儲存在瀏覽器中。登入後可使用雲端儲存與同步功能，也能將筆記發佈至 `<name>.iwe.pub`。你隨時都能匯出 ZIP 壓縮檔。
 
-**Mac 版 · [下載 DMG](https://iwe.md/app/?ref=readme-download)** · 免費 · macOS 15 或以上版本 · 可離線編輯資料夾中的檔案
+<a href="https://iwe.md/web/?ref=readme-shot-web"><img src="docs/iwe-web.webp" alt="Safari 中的 iWe：依階段統計功能的圖表，下方是相互連結的筆記清單" width="820"></a>
+
+**Mac 版 · [下載 DMG](https://iwe.md/app/?ref=readme-download)** · macOS 15 或以上版本 · 可離線編輯你自己的資料夾 · 支援本機模型 · 同步帳號可選用
 
 這款以 SwiftUI 開發的原生應用程式會直接編輯原始檔案，其他工具仍可使用同一個資料夾。你可以即時查看 Claude Code 或 Codex 如何編輯開啟中的文件，也能一次復原代理在該次執行中所做的所有變更。
 
-**代理直接在頁面上撰寫內容**（2 分鐘）— Claude Code 精簡一個段落、撰寫新章節，再加入一張顯示待修正錯誤的圖表。每當錯誤的處理狀態改變，圖表就會更新。
+<a href="https://iwe.md/app/?ref=readme-shot-mac"><img src="https://iwe.md/images/app/GH-screen-4.png?v=1.31.0" alt="Mac 版 iWe 開啟一篇功能筆記，標題上方顯示其屬性" width="820"></a>
 
-https://github.com/user-attachments/assets/e57763df-46c9-4aea-92a2-ddd0d1010091
+### 與代理一起寫作
+
+請代理撰寫摘要、計畫或圖表，它會直接寫進你的筆記。代理工作時，你可以繼續在同一則筆記中輸入。在 Mac 上，如果你們修改了相同的文字，會保留你的修改，代理的修改則會另外保存，供你檢視。
+
+- **內建的 iWe 代理**需要免費帳號，但不需要 API 金鑰。目前在每月額度內免費。在瀏覽器中，它會在線上工作區裡運作。
+- **自己的金鑰或本機模型**：在 Mac 上，你可以連接 Anthropic、OpenAI 或 OpenRouter，也可以用 Ollama 或 LM Studio 執行模型。
+- **Claude Code、Codex 或 Antigravity**：在 Mac 上，可以沿用現有的登入，直接使用你已有的代理。
+
+### 同步你的裝置
+
+同步功能可自由選用，而且免費。將 Mac 上的資料夾連結到線上工作區後，變更就會雙向同步。在 Mac 和瀏覽器中開啟同一則筆記，只要 Mac 應用程式已開啟自動儲存，你在一邊輸入的內容就會即時出現在另一邊。
+
+免費帳號包含三個線上工作區，每個 100 MB。圖片和其他附件目前還不會同步，同步也沒有端對端加密。[了解同步的運作方式](https://iwe.md/docs/using-iwe/sync-your-mac/?ref=readme-sync)。
 
 **[前往 iwe.md 查看更多螢幕截圖和影片 →](https://iwe.md/app/?ref=readme-video#videos)**
 
@@ -198,4 +229,4 @@ IWE 的 Markdown 語言伺服器支援導覽、反向連結、自動完成和格
 
 ## 授權條款
 
-[Apache License 2.0](LICENSE-APACHE)
+這個儲存庫中的引擎、CLI、語言伺服器和 MCP 伺服器皆為開源軟體，採用 [Apache License 2.0](LICENSE-APACHE) 授權。Mac 和瀏覽器版 iWe 應用程式可免費使用，但不開源。

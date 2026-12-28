@@ -60,7 +60,7 @@
 
 ## Concepts
 
-[How IWE Compares](comparison.md)
+[How IWE Compares](https://iwe.md/docs/compare/)
 
 [Inclusion Links](inclusion-links.md)
 

@@ -4,7 +4,12 @@
 
 IWE turns a folder of Markdown files into a knowledge graph you and your AI agents can search and maintain together. Your notes stay ordinary Markdown files you can keep in Git and edit with any tool.
 
-Write in the iWe app on Mac or in the browser. Your agent can use the CLI or MCP server to find past decisions, follow links to related notes, and update a project plan. IWE is written in Rust and runs locally without a database.
+Use the open-source tools, the free iWe app, or both on the same notes:
+
+- **The IWE engine** is this repository: a CLI, an MCP server and a language server, written in Rust. They run locally without a database.
+- **[The iWe app](#iwe-apps-browser-and-mac)** is an editor for Mac and the browser, with an agent built in. It works offline, supports local models, and can sync your devices through an optional free account.
+
+Either way, your agent can find past decisions, follow links to related notes, and update a project plan.
 
 [![GitHub stars](https://img.shields.io/github/stars/iwe-org/iwe?style=flat)](https://github.com/iwe-org/iwe/stargazers)
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
@@ -13,7 +18,7 @@ Write in the iWe app on Mac or in the browser. Your agent can use the CLI or MCP
 
 **[Open iWe in your browser](https://app.iwe.md/?ref=readme-quickstart) · [Download for Mac](https://iwe.md/app/?ref=readme-download) · [Connect an AI agent](#ai-agents) · [Install the CLI](#quick-start)**
 
-<a href="https://iwe.md/app/?ref=readme-shot"><img src="https://iwe.md/images/app/GH-screen-1.1.png" alt="iWe for Mac showing project plans and connected documents" width="820"></a>
+<a href="https://iwe.md/app/?ref=readme-shot"><img src="https://iwe.md/images/app/GH-screen-1.1.png?v=1.31.0" alt="iWe for Mac showing project plans and connected documents" width="820"></a>
 
 Find every draft in a project, even several levels deep.
 
@@ -72,7 +77,7 @@ A link in its own paragraph is an [inclusion link](https://iwe.md/docs/concepts/
 
 In our [benchmark](docs/benchmark.md), IWE built a graph of 20,000 notes in under a second on a laptop.
 
-[Compare IWE with Marksman, Markdown Oxide, Obsidian, and zk](docs/comparison.md).
+[Compare IWE with Marksman, Markdown Oxide, Obsidian, and zk](https://iwe.md/docs/compare/).
 
 ## AI agents
 
@@ -83,6 +88,8 @@ Keep decisions, specs and plans in Markdown so your agent can pick up where it l
 - Move the authentication requirements into their own note and keep every link working.
 
 Rename a note through IWE and every link to it is updated. For edits with `iwe update`, your agent can check the result against a [document schema](https://iwe.md/docs/concepts/document-schema/) and specify how many documents or blocks it expects to change. If the counts differ, IWE stops before writing.
+
+### Notes in a local folder
 
 The same notes work with Claude Code, Claude Desktop, Codex, Gemini, Cursor, and any tool that supports the [Model Context Protocol](https://modelcontextprotocol.io).
 
@@ -122,21 +129,45 @@ Docs: https://iwe.md/docs/agentic/
 
 </details>
 
+### Notes in an online workspace
+
+If you keep notes on iwe.md, each online workspace has its own MCP server and there's nothing to install. To connect Claude Code, replace `your-workspace` with the part before `.iwe.md` in your address:
+
+```bash
+claude mcp add --transport http my-notes https://your-workspace.iwe.md/mcp
+```
+
+Then run `/mcp` in Claude Code, choose `my-notes` and sign in. You decide whether Claude may only read your notes or edit them too, and you can disconnect it from your account page. More in the [online connection guide](https://iwe.md/docs/using-iwe/connect-your-agent/?ref=readme-online-mcp).
+
 ## iWe apps: browser and Mac
 
-iWe is a block editor built on the same Rust engine as the CLI. Use Modern or Vim shortcuts and press ⌘K to jump to a note or link to it. Renaming a note updates its links. Charts and Mermaid diagrams render in the page.
+iWe is a block editor built on the same Rust engine as the CLI. Use Modern or Vim shortcuts and press ⌘K to jump to a note or link to it. Renaming a note updates its links. Charts and Mermaid diagrams render in the page. Both apps are free and work offline.
 
 **In the browser: [app.iwe.md](https://app.iwe.md/?ref=readme-web)** · no install · sign-in optional
 
-Start with an empty workspace, a template, or a folder of Markdown files. Notes stay in your browser unless you sign in for cloud storage, sync, and publishing at `<name>.iwe.pub`. You can export a zip at any time.
+Start with an empty workspace, a template, or a folder of Markdown files. Notes stay in your browser unless you sign in for online workspaces, sync, and publishing at `<name>.iwe.pub`. You can export a zip at any time.
 
-**On the Mac: [download the DMG](https://iwe.md/app/?ref=readme-download)** · free · macOS 15 or later · works on your folder, offline
+<a href="https://iwe.md/web/?ref=readme-shot-web"><img src="docs/iwe-web.webp" alt="iWe in Safari with a chart of features by stage above a list of linked notes" width="820"></a>
+
+**On the Mac: [download the DMG](https://iwe.md/app/?ref=readme-download)** · macOS 15 or later · works on your own folder, offline · supports local models · optional sync account
 
 The native SwiftUI app edits files in place, so your other tools can keep using the same folder. Watch Claude Code or Codex edit the open document and undo an entire agent run in one step.
 
-**Your agent, writing in the page** (2 min) — Claude Code tightens a paragraph, writes a new section, then adds a chart of the open bugs that redraws as each bug changes stage.
+<a href="https://iwe.md/app/?ref=readme-shot-mac"><img src="https://iwe.md/images/app/GH-screen-4.png?v=1.31.0" alt="iWe for Mac with a feature note open and its properties shown above the title" width="820"></a>
 
-https://github.com/user-attachments/assets/e57763df-46c9-4aea-92a2-ddd0d1010091
+### Write with an agent
+
+Ask for a summary, a plan or a chart, and the agent writes it into your note. You can keep typing in the same note while it works. If you both change the same words on the Mac, yours stay and the agent's are kept for you to review.
+
+- **The built-in iWe agent** needs a free account and no API key. It's currently free up to a monthly limit. In the browser, it works in online workspaces.
+- **Your own key or a local model:** on the Mac, connect Anthropic, OpenAI or OpenRouter, or run a model with Ollama or LM Studio.
+- **Claude Code, Codex or Antigravity:** on the Mac, use the agent you already have, with its existing login.
+
+### Sync your devices
+
+Sync is optional and free. Link a Mac folder to an online workspace and changes go both ways. Open the same note on your Mac and in a browser, and what you type in one appears in the other as you type, as long as Auto-save is on in the Mac app.
+
+A free account includes three online workspaces of 100 MB each. Images and other attachments don't sync yet, and sync isn't end-to-end encrypted. [How sync works](https://iwe.md/docs/using-iwe/sync-your-mac/?ref=readme-sync).
 
 **[More screenshots and videos on iwe.md →](https://iwe.md/app/?ref=readme-video#videos)**
 
@@ -198,4 +229,4 @@ If IWE is useful to you, a star helps other people find it.
 
 ## License
 
-[Apache License 2.0](LICENSE-APACHE)
+The engine, CLI, language server and MCP server in this repository are open source under the [Apache License 2.0](LICENSE-APACHE). The iWe apps for Mac and the browser are free to use but not open source.

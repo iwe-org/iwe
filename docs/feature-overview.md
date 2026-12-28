@@ -2,7 +2,7 @@
 
 IWE turns a directory of markdown files into a knowledge graph — a connected structure you browse from your editor and your AI queries from the command line. This page is the catalogue: the capabilities that do not exist in a markdown language server at all, and where each one is documented.
 
-For how IWE stacks up against marksman, markdown-oxide, Obsidian, zk, and mdbase — including where IWE is weaker — see [How IWE Compares](comparison.md).
+For how IWE stacks up against marksman, markdown-oxide, Obsidian, zk, and mdbase — including where IWE is weaker — see [How IWE Compares](https://iwe.md/docs/compare/).
 
 ## Graph Transformations
 

@@ -4,7 +4,12 @@
 
 IWE는 Markdown 파일이 담긴 폴더를 당신과 AI 에이전트가 함께 검색하고 관리할 수 있는 지식 그래프로 바꿉니다. 노트는 일반 Markdown 파일 그대로이므로 Git으로 관리하고 어떤 도구로든 편집할 수 있습니다.
 
-Mac이나 브라우저에서 iWe 앱으로 노트를 작성하세요. 에이전트는 CLI나 MCP 서버를 통해 이전 결정 사항을 찾고, 링크를 따라 관련 노트를 읽고, 프로젝트 계획을 업데이트할 수 있습니다. IWE는 Rust로 작성되었으며 데이터베이스 없이 로컬에서 실행됩니다.
+오픈 소스 도구와 무료 iWe 앱 중 하나만 쓰거나, 같은 노트에서 둘 다 사용할 수 있습니다.
+
+- **IWE 엔진**은 이 저장소에 있습니다. Rust로 작성된 CLI, MCP 서버, 언어 서버이며 데이터베이스 없이 로컬에서 실행됩니다.
+- **[iWe 앱](#브라우저와-mac용-iwe-앱)** 은 에이전트가 내장된 Mac 및 브라우저용 편집기입니다. 오프라인에서 작동하고 로컬 모델을 지원하며, 선택 사항인 무료 계정으로 기기를 동기화할 수 있습니다.
+
+어느 쪽을 쓰든 에이전트는 이전 결정 사항을 찾고, 링크를 따라 관련 노트를 읽고, 프로젝트 계획을 업데이트할 수 있습니다.
 
 [![GitHub stars](https://img.shields.io/github/stars/iwe-org/iwe?style=flat)](https://github.com/iwe-org/iwe/stargazers)
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
@@ -13,7 +18,7 @@ Mac이나 브라우저에서 iWe 앱으로 노트를 작성하세요. 에이전�
 
 **[브라우저에서 iWe 열기](https://app.iwe.md/?ref=readme-quickstart) · [Mac용 다운로드](https://iwe.md/app/?ref=readme-download) · [AI 에이전트 연결](#ai-에이전트) · [CLI 설치](#빠른-시작)**
 
-<a href="https://iwe.md/app/?ref=readme-shot"><img src="https://iwe.md/images/app/GH-screen-1.1.png" alt="프로젝트 계획과 연결된 문서를 보여주는 Mac용 iWe" width="820"></a>
+<a href="https://iwe.md/app/?ref=readme-shot"><img src="https://iwe.md/images/app/GH-screen-1.1.png?v=1.31.0" alt="프로젝트 계획과 연결된 문서를 보여주는 Mac용 iWe" width="820"></a>
 
 프로젝트의 모든 하위 단계에서 초안을 찾아보세요.
 
@@ -72,7 +77,7 @@ See the [research notes](research.md) for background.
 
 [벤치마크](docs/benchmark.md)에서 IWE는 노트북으로 노트 20,000개의 그래프를 1초 안에 만들었습니다.
 
-[IWE를 Marksman, Markdown Oxide, Obsidian, zk와 비교해 보기](docs/comparison.md).
+[IWE를 Marksman, Markdown Oxide, Obsidian, zk와 비교해 보기](https://iwe.md/docs/compare/).
 
 ## AI 에이전트
 
@@ -83,6 +88,8 @@ See the [research notes](research.md) for background.
 - 인증 요구 사항을 별도 노트로 옮기고 모든 링크를 유지해 줘.
 
 IWE로 노트 이름을 바꾸면 해당 노트로 연결되는 모든 링크가 업데이트됩니다. `iwe update`로 편집할 때 에이전트는 [문서 스키마](https://iwe.md/docs/concepts/document-schema/)에 따라 결과를 검증하고 변경할 문서나 블록 수를 지정할 수 있습니다. 개수가 다르면 IWE는 쓰기 전에 작업을 중단합니다.
+
+### 로컬 폴더의 노트
 
 같은 노트를 Claude Code, Claude Desktop, Codex, Gemini, Cursor, 그리고 [Model Context Protocol](https://modelcontextprotocol.io)을 지원하는 모든 도구에서 사용할 수 있습니다.
 
@@ -122,21 +129,45 @@ npm install -g @iwe-org/iwe, 또는 cargo install iwe iwes iwec), 내 노트
 
 </details>
 
+### 온라인 워크스페이스의 노트
+
+노트를 iwe.md에 보관한다면 온라인 워크스페이스마다 자체 MCP 서버가 있으므로 설치할 것이 없습니다. Claude Code를 연결하려면 `your-workspace`를 주소에서 `.iwe.md` 앞부분으로 바꾸세요.
+
+```bash
+claude mcp add --transport http my-notes https://your-workspace.iwe.md/mcp
+```
+
+그런 다음 Claude Code에서 `/mcp`를 실행하고 `my-notes`를 선택해 로그인하세요. Claude가 노트를 읽기만 할지 편집도 할 수 있을지 직접 정하며, 계정 페이지에서 연결을 해제할 수 있습니다. 자세한 내용은 [온라인 연결 가이드](https://iwe.md/docs/using-iwe/connect-your-agent/?ref=readme-online-mcp)를 참고하세요.
+
 ## 브라우저와 Mac용 iWe 앱
 
-iWe는 CLI와 같은 Rust 엔진 위에 만들어진 블록 편집기입니다. Modern 또는 Vim 단축키를 사용하고, ⌘K를 눌러 노트로 이동하거나 노트를 링크하세요. 노트 이름을 바꾸면 해당 노트의 링크가 업데이트됩니다. 차트와 Mermaid 다이어그램은 페이지 안에서 렌더링됩니다.
+iWe는 CLI와 같은 Rust 엔진 위에 만들어진 블록 편집기입니다. Modern 또는 Vim 단축키를 사용하고, ⌘K를 눌러 노트로 이동하거나 노트를 링크하세요. 노트 이름을 바꾸면 해당 노트의 링크가 업데이트됩니다. 차트와 Mermaid 다이어그램은 페이지 안에서 렌더링됩니다. 두 앱 모두 무료이며 오프라인에서 작동합니다.
 
 **브라우저에서: [app.iwe.md](https://app.iwe.md/?ref=readme-web)** · 설치 불필요 · 로그인 선택 사항
 
 빈 워크스페이스, 템플릿, 또는 Markdown 파일 폴더로 시작하세요. 노트는 브라우저에 보관되며, 로그인하면 클라우드 저장, 동기화, `<name>.iwe.pub` 게시를 사용할 수 있습니다. 언제든 zip으로 내보낼 수 있습니다.
 
-**Mac에서: [DMG 다운로드](https://iwe.md/app/?ref=readme-download)** · 무료 · macOS 15 이상 · 폴더를 오프라인으로 편집
+<a href="https://iwe.md/web/?ref=readme-shot-web"><img src="docs/iwe-web.webp" alt="Safari에서 연 iWe. 단계별 기능 차트와 그 아래에 연결된 노트 목록이 있는 화면" width="820"></a>
+
+**Mac에서: [DMG 다운로드](https://iwe.md/app/?ref=readme-download)** · macOS 15 이상 · 내 폴더를 오프라인으로 편집 · 로컬 모델 지원 · 동기화 계정은 선택 사항
 
 네이티브 SwiftUI 앱이 파일을 그 자리에서 편집하므로 다른 도구들도 같은 폴더를 계속 사용할 수 있습니다. Claude Code나 Codex가 열려 있는 문서를 편집하는 모습을 지켜볼 수 있습니다. 에이전트가 한 번의 실행에서 변경한 내용을 한꺼번에 되돌릴 수 있습니다.
 
-**페이지 안에서 글을 쓰는 에이전트** (2분) — Claude Code가 문단을 다듬고, 새 섹션을 쓰고, 미해결 버그 차트를 추가합니다. 버그의 단계가 바뀔 때마다 차트가 다시 그려집니다.
+<a href="https://iwe.md/app/?ref=readme-shot-mac"><img src="https://iwe.md/images/app/GH-screen-4.png?v=1.31.0" alt="기능 노트를 연 Mac용 iWe. 제목 위에 속성이 표시된 화면" width="820"></a>
 
-https://github.com/user-attachments/assets/e57763df-46c9-4aea-92a2-ddd0d1010091
+### 에이전트와 함께 쓰기
+
+요약, 계획, 차트를 요청하면 에이전트가 노트에 직접 작성합니다. 에이전트가 작업하는 동안에도 같은 노트에 계속 입력할 수 있습니다. Mac에서 같은 단어를 함께 수정하면 내 수정이 남고, 에이전트의 수정은 나중에 검토할 수 있도록 보관됩니다.
+
+- **내장 iWe 에이전트**에는 무료 계정이 필요하지만 API 키는 필요 없습니다. 현재 월 한도까지 무료입니다. 브라우저에서는 온라인 워크스페이스에서 작동합니다.
+- **내 키 또는 로컬 모델:** Mac에서 Anthropic, OpenAI, OpenRouter를 연결하거나 Ollama 또는 LM Studio로 모델을 실행하세요.
+- **Claude Code, Codex, Antigravity:** Mac에서 이미 사용 중인 에이전트를 기존 로그인 그대로 사용하세요.
+
+### 기기 동기화
+
+동기화는 선택 사항이며 무료입니다. Mac 폴더를 온라인 워크스페이스에 연결하면 변경 사항이 양방향으로 반영됩니다. 같은 노트를 Mac과 브라우저에서 열면 한쪽에 입력한 내용이 바로 다른 쪽에 나타납니다. Mac 앱에서 자동 저장이 켜져 있어야 합니다.
+
+무료 계정에는 각각 100MB인 온라인 워크스페이스 3개가 포함됩니다. 이미지와 기타 첨부 파일은 아직 동기화되지 않으며, 동기화는 종단 간 암호화되지 않습니다. [동기화 작동 방식](https://iwe.md/docs/using-iwe/sync-your-mac/?ref=readme-sync).
 
 **[더 많은 스크린샷과 영상은 iwe.md에서 →](https://iwe.md/app/?ref=readme-video#videos)**
 
@@ -198,4 +229,4 @@ IWE가 유용하다면 star를 눌러 주세요. 다른 사람들이 찾는 데 
 
 ## 라이선스
 
-[Apache License 2.0](LICENSE-APACHE)
+이 저장소의 엔진, CLI, 언어 서버, MCP 서버는 [Apache License 2.0](LICENSE-APACHE)에 따라 공개된 오픈 소스입니다. Mac 및 브라우저용 iWe 앱은 무료로 사용할 수 있지만 오픈 소스는 아닙니다.

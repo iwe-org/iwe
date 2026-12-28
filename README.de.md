@@ -4,7 +4,12 @@
 
 IWE macht aus einem Ordner mit Markdown-Dateien einen Wissensgraphen, den du und deine KI-Agenten gemeinsam durchsuchen und pflegen könnt. Deine Notizen bleiben gewöhnliche Markdown-Dateien, die du in Git ablegen und mit jedem Werkzeug bearbeiten kannst.
 
-Schreibe in der iWe-App auf dem Mac oder im Browser. Über die CLI oder den MCP-Server kann dein Agent frühere Entscheidungen finden, Links zu verwandten Notizen folgen und den Projektplan aktualisieren. IWE ist in Rust geschrieben und läuft lokal ohne Datenbank.
+Nutze die Open-Source-Werkzeuge, die kostenlose iWe-App oder beides mit denselben Notizen:
+
+- **Die IWE-Engine** liegt in diesem Repository: eine CLI, ein MCP-Server und ein Language Server, geschrieben in Rust. Sie laufen lokal ohne Datenbank.
+- **[Die iWe-App](#iwe-apps-für-browser-und-mac)** ist ein Editor für den Mac und den Browser mit eingebautem Agenten. Sie funktioniert offline, unterstützt lokale Modelle und kann deine Geräte über ein optionales kostenloses Konto synchronisieren.
+
+In beiden Fällen kann dein Agent frühere Entscheidungen finden, Links zu verwandten Notizen folgen und den Projektplan aktualisieren.
 
 [![GitHub stars](https://img.shields.io/github/stars/iwe-org/iwe?style=flat)](https://github.com/iwe-org/iwe/stargazers)
 [![Crates.io](https://img.shields.io/crates/v/iwe.svg)](https://crates.io/crates/iwe)
@@ -13,7 +18,7 @@ Schreibe in der iWe-App auf dem Mac oder im Browser. Über die CLI oder den MCP-
 
 **[iWe im Browser öffnen](https://app.iwe.md/?ref=readme-quickstart) · [Für Mac herunterladen](https://iwe.md/app/?ref=readme-download) · [KI-Agenten verbinden](#ki-agenten) · [CLI installieren](#schnellstart)**
 
-<a href="https://iwe.md/app/?ref=readme-shot"><img src="https://iwe.md/images/app/GH-screen-1.1.png" alt="iWe für Mac mit Projektplänen und verknüpften Dokumenten" width="820"></a>
+<a href="https://iwe.md/app/?ref=readme-shot"><img src="https://iwe.md/images/app/GH-screen-1.1.png?v=1.31.0" alt="iWe für Mac mit Projektplänen und verknüpften Dokumenten" width="820"></a>
 
 Finde alle Entwürfe eines Projekts, auch über mehrere Ebenen hinweg.
 
@@ -72,7 +77,7 @@ Ein Link in einem eigenen Absatz ist ein [Einbindungslink](https://iwe.md/docs/c
 
 In unserem [Benchmark](docs/benchmark.md) hat IWE den Graphen für 20.000 Notizen auf einem Laptop in unter einer Sekunde aufgebaut.
 
-[IWE im Vergleich mit Marksman, Markdown Oxide, Obsidian und zk](docs/comparison.md).
+[IWE im Vergleich mit Marksman, Markdown Oxide, Obsidian und zk](https://iwe.md/docs/compare/).
 
 ## KI-Agenten
 
@@ -83,6 +88,8 @@ Halte Entscheidungen, Spezifikationen und Pläne in Markdown fest, damit dein Ag
 - Verschiebe die Anforderungen an die Authentifizierung in eine eigene Notiz und halte alle Links intakt.
 
 Benennst du eine Notiz über IWE um, werden alle Links darauf aktualisiert. Bei Änderungen mit `iwe update` kann dein Agent das Ergebnis anhand eines [Dokumentschemas](https://iwe.md/docs/concepts/document-schema/) prüfen und angeben, wie viele Dokumente oder Blöcke er ändern will. Bei Abweichungen bricht IWE vor dem Schreiben ab.
+
+### Notizen in einem lokalen Ordner
 
 Dieselben Notizen funktionieren mit Claude Code, Claude Desktop, Codex, Gemini, Cursor und jedem Werkzeug, das das [Model Context Protocol](https://modelcontextprotocol.io) unterstützt.
 
@@ -122,21 +129,45 @@ Dokumentation: https://iwe.md/docs/agentic/
 
 </details>
 
+### Notizen in einem Online-Workspace
+
+Liegen deine Notizen auf iwe.md, hat jeder Online-Workspace einen eigenen MCP-Server, und du musst nichts installieren. Um Claude Code zu verbinden, ersetze `your-workspace` durch den Teil deiner Adresse vor `.iwe.md`:
+
+```bash
+claude mcp add --transport http my-notes https://your-workspace.iwe.md/mcp
+```
+
+Führe dann in Claude Code `/mcp` aus, wähle `my-notes` und melde dich an. Du entscheidest, ob Claude deine Notizen nur lesen oder auch bearbeiten darf, und kannst die Verbindung auf deiner Kontoseite wieder trennen. Mehr dazu in der [Anleitung zur Online-Verbindung](https://iwe.md/docs/using-iwe/connect-your-agent/?ref=readme-online-mcp).
+
 ## iWe-Apps für Browser und Mac
 
-iWe ist ein Block-Editor, gebaut auf derselben Rust-Engine wie die CLI. Nutze Modern- oder Vim-Tastenkürzel und drücke ⌘K, um zu einer Notiz zu springen oder sie zu verlinken. Beim Umbenennen einer Notiz werden ihre Links aktualisiert. Grafiken und Mermaid-Diagramme erscheinen direkt auf der Seite.
+iWe ist ein Block-Editor, gebaut auf derselben Rust-Engine wie die CLI. Nutze Modern- oder Vim-Tastenkürzel und drücke ⌘K, um zu einer Notiz zu springen oder sie zu verlinken. Beim Umbenennen einer Notiz werden ihre Links aktualisiert. Grafiken und Mermaid-Diagramme erscheinen direkt auf der Seite. Beide Apps sind kostenlos und funktionieren offline.
 
 **Im Browser: [app.iwe.md](https://app.iwe.md/?ref=readme-web)** · keine Installation · Anmeldung optional
 
 Beginne mit einem leeren Workspace, einer Vorlage oder einem Ordner mit Markdown-Dateien. Die Notizen bleiben in deinem Browser, solange du dich nicht für Cloud-Speicher, Synchronisierung und die Veröffentlichung unter `<name>.iwe.pub` anmeldest. Ein ZIP-Export ist jederzeit möglich.
 
-**Auf dem Mac: [DMG herunterladen](https://iwe.md/app/?ref=readme-download)** · kostenlos · macOS 15 oder neuer · arbeitet offline mit deinem Ordner
+<a href="https://iwe.md/web/?ref=readme-shot-web"><img src="docs/iwe-web.webp" alt="iWe in Safari mit einem Diagramm der Features nach Phase über einer Liste verknüpfter Notizen" width="820"></a>
+
+**Auf dem Mac: [DMG herunterladen](https://iwe.md/app/?ref=readme-download)** · macOS 15 oder neuer · arbeitet offline mit deinem eigenen Ordner · unterstützt lokale Modelle · optionales Konto für die Synchronisierung
 
 Die native SwiftUI-App bearbeitet die Dateien direkt im Ordner, sodass deine anderen Werkzeuge denselben Ordner weiter nutzen können. Sieh zu, wie Claude Code oder Codex das geöffnete Dokument bearbeitet, und mach einen ganzen Agentenlauf in einem Schritt rückgängig.
 
-**Dein Agent schreibt direkt in der Seite** (2 Min.) – Claude Code strafft einen Absatz, schreibt einen neuen Abschnitt und fügt dann ein Diagramm der offenen Bugs hinzu, das sich neu zeichnet, sobald ein Bug die Phase wechselt.
+<a href="https://iwe.md/app/?ref=readme-shot-mac"><img src="https://iwe.md/images/app/GH-screen-4.png?v=1.31.0" alt="iWe für Mac mit einer geöffneten Feature-Notiz, deren Eigenschaften über dem Titel stehen" width="820"></a>
 
-https://github.com/user-attachments/assets/e57763df-46c9-4aea-92a2-ddd0d1010091
+### Mit einem Agenten schreiben
+
+Bitte um eine Zusammenfassung, einen Plan oder ein Diagramm, und der Agent schreibt das Ergebnis in deine Notiz. Du kannst in derselben Notiz weiterschreiben, während er arbeitet. Ändert ihr auf dem Mac dieselben Wörter, bleiben deine stehen, und die des Agenten werden aufbewahrt, damit du sie prüfen kannst.
+
+- **Der eingebaute iWe-Agent** braucht ein kostenloses Konto, aber keinen API-Schlüssel. Er ist derzeit bis zu einem monatlichen Limit kostenlos. Im Browser arbeitet er in Online-Workspaces.
+- **Eigener Schlüssel oder lokales Modell:** Verbinde auf dem Mac Anthropic, OpenAI oder OpenRouter, oder nutze ein Modell mit Ollama oder LM Studio.
+- **Claude Code, Codex oder Antigravity:** Nutze auf dem Mac den Agenten, den du schon hast, mit deiner bestehenden Anmeldung.
+
+### Geräte synchronisieren
+
+Die Synchronisierung ist optional und kostenlos. Verknüpfe einen Ordner auf dem Mac mit einem Online-Workspace, und Änderungen werden in beide Richtungen übertragen. Öffne dieselbe Notiz auf dem Mac und im Browser: Was du an einer Stelle tippst, erscheint sofort an der anderen, solange in der Mac-App das automatische Sichern eingeschaltet ist.
+
+Ein kostenloses Konto umfasst drei Online-Workspaces mit je 100 MB. Bilder und andere Anhänge werden noch nicht synchronisiert, und die Synchronisierung ist nicht Ende-zu-Ende-verschlüsselt. [So funktioniert die Synchronisierung](https://iwe.md/docs/using-iwe/sync-your-mac/?ref=readme-sync).
 
 **[Mehr Screenshots und Videos auf iwe.md →](https://iwe.md/app/?ref=readme-video#videos)**
 
@@ -198,4 +229,4 @@ Wenn IWE dir nützt, hilft ein Stern anderen, es zu finden.
 
 ## Lizenz
 
-[Apache License 2.0](LICENSE-APACHE)
+Die Engine, die CLI, der Language Server und der MCP-Server in diesem Repository sind Open Source unter der [Apache License 2.0](LICENSE-APACHE). Die iWe-Apps für Mac und Browser sind kostenlos nutzbar, aber nicht Open Source.
